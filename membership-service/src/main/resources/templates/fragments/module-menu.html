@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="menu">
+    <div class="tc-sidebar-section">Club Membership</div>
+    <a th:replace="~{common/fragments :: navItem('/', 'bi-speedometer2', 'Membership Dashboard')}"></a>
+    <a th:replace="~{common/fragments :: navItem('/members', 'bi-people', 'Members')}"></a>
+    <a th:replace="~{common/fragments :: navItem('/renewals', 'bi-arrow-repeat', 'Renewals')}"></a>
+    <a th:replace="~{common/fragments :: navItem('/plans', 'bi-card-checklist', 'Membership Plans')}"></a>
+</div>
+</body>
+</html>

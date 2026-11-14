@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="menu">
+    <div class="tc-sidebar-section">Wagering</div>
+    <a th:replace="~{common/fragments :: navItem('/', 'bi-speedometer2', 'Wagering Dashboard')}"></a>
+    <a th:replace="~{common/fragments :: navItem('/races', 'bi-flag', 'Race Board')}"></a>
+    <a th:replace="~{common/fragments :: navItem('/pools', 'bi-collection', 'Betting Pools')}"></a>
+    <a th:replace="~{common/fragments :: navItem('/tickets', 'bi-ticket-perforated', 'Tickets')}"></a>
+
+    <div class="tc-sidebar-section">Reports</div>
+    <a th:replace="~{common/fragments :: navItem('/settlements', 'bi-calculator', 'Pool Settlements')}"></a>
+</div>
+</body>
+</html>

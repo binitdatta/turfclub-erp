@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Fee</title></head>
+<body>
+<div layout:fragment="content">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a th:href="@{/admin/fees}">Fee Schedule</a></li>
+            <li class="breadcrumb-item active" th:text="${form.id == null} ? 'New' : |${form.moduleCode} / ${form.feeCode}|">Fee</li>
+        </ol>
+    </nav>
+    <div class="tc-page-header">
+        <h1><i class="bi bi-cash-stack"></i> <span th:text="${form.id == null} ? 'New fee' : 'Edit fee'">Fee</span></h1>
+    </div>
+    <div class="card" style="max-width: 900px;">
+        <div class="card-body">
+            <form class="tc-form" method="post" th:action="@{/admin/fees/save}" th:object="${form}">
+                <div th:replace="~{common/fragments :: globalErrors}"></div>
+                <input type="hidden" th:field="*{id}">
+                <input type="hidden" th:field="*{versionNo}">
+                <fieldset th:disabled="${!@access.canManage()}">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label" for="entityId">Legal entity<span class="tc-req">*</span></label>
+                        <select class="form-select" th:field="*{entityId}" th:disabled="${form.id != null}" th:errorclass="is-invalid">
+                            <option th:each="ent : ${entities}" th:value="${ent.id}" th:text="|${ent.code} - ${ent.name}|">RSTC</option>
+                        </select>
+                        <input type="hidden" th:if="${form.id != null}" name="entityId" th:value="${form.entityId}">
+                        <div class="invalid-feedback" th:errors="*{entityId}"></div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="moduleCode">Module<span class="tc-req">*</span></label>
+                        <select class="form-select" th:field="*{moduleCode}" th:disabled="${form.id != null or !central}" th:errorclass="is-invalid">
+                            <option th:each="m : ${modules}" th:value="${m.code}" th:text="|${m.code} - ${m.name}|">CORE</option>
+                        </select>
+                        <input type="hidden" th:if="${form.id != null or !central}" name="moduleCode" th:value="${form.moduleCode}">
+                        <div class="invalid-feedback" th:errors="*{moduleCode}"></div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="feeCode">Fee code<span class="tc-req">*</span></label>
+                        <input type="text" class="form-control" th:field="*{feeCode}" maxlength="60" th:readonly="${form.id != null}" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{feeCode}"></div>
+                    </div>
+                    <div class="col-md-12">
+                        <label class="form-label" for="description">Description</label>
+                        <input type="text" class="form-control" th:field="*{description}" maxlength="250" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{description}"></div>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label" for="currency">Currency<span class="tc-req">*</span></label>
+                        <select class="form-select" th:field="*{currency}" th:errorclass="is-invalid">
+                            <option th:each="o : ${@ref.options('CURRENCY')}" th:value="${o.valueKey}" th:text="|${o.valueKey} - ${o.valueLabel}|">USD</option>
+                        </select>
+                        <div class="invalid-feedback" th:errors="*{currency}"></div>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label" for="amount">Amount<span class="tc-req">*</span></label>
+                        <input type="number" step="0.01" min="0" class="form-control text-end" th:field="*{amount}" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{amount}"></div>
+                    </div>
+                    <div class="col-md-6 d-flex align-items-end">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" th:field="*{active}">
+                            <label class="form-check-label" th:for="${#ids.prev('active')}">Active (an inactive fee is not charged)</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="tc-form-actions">
+                    <button class="btn btn-primary" type="submit" th:if="${@access.canManage()}"><i class="bi bi-check2 me-1"></i>Save</button>
+                    <a class="btn btn-outline-secondary" th:href="@{/admin/fees}">Back to list</a>
+                </div>
+                </fieldset>
+            </form>
+            <div th:replace="~{common/fragments :: recordMeta(${fee})}"></div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

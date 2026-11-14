@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title th:text="${domain.name}">Values</title></head>
+<body>
+<div layout:fragment="content">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a th:href="@{/admin/reference-data}">Reference Data</a></li>
+            <li class="breadcrumb-item active" th:text="${domain.domainCode}">CODE</li>
+        </ol>
+    </nav>
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-list-columns-reverse"></i> <span th:text="${domain.name}">Domain</span></h1>
+            <div class="tc-subtitle">
+                <code th:text="${domain.domainCode}">CODE</code> &middot; module <b th:text="${domain.moduleCode}">CORE</b>
+                <span th:if="${domain.description}"> &middot; <span th:text="${domain.description}"></span></span>
+            </div>
+        </div>
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-success btn-excel" th:href="@{/admin/reference-data/{id}/export(id=${domain.id})}">
+                <i class="bi bi-file-earmark-excel me-1"></i>Export
+            </a>
+            <a class="btn btn-outline-secondary" th:if="${@access.canManage()}"
+               th:href="@{/admin/reference-data/{id}/edit(id=${domain.id})}"><i class="bi bi-pencil me-1"></i>Edit domain</a>
+            <a class="btn btn-primary" th:if="${@access.canManage() and !domain.systemManaged}"
+               th:href="@{/admin/reference-data/{id}/values/new(id=${domain.id})}"><i class="bi bi-plus-lg me-1"></i>New value</a>
+        </div>
+    </div>
+
+    <div class="alert alert-info small" th:if="${domain.systemManaged}">
+        <i class="bi bi-info-circle me-1"></i>This domain is system managed; its values are maintained by the application.
+    </div>
+
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table table-hover table-tc">
+                <thead>
+                <tr>
+                    <th style="width: 90px;">Sort</th>
+                    <th>Key</th>
+                    <th>Label</th>
+                    <th>Active</th>
+                    <th>Updated</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(values)}">
+                    <td colspan="6" class="tc-empty"><i class="bi bi-inbox"></i>No values in this domain yet.</td>
+                </tr>
+                <tr th:each="v : ${values}" th:classappend="${!v.active} ? 'text-muted'">
+                    <td th:text="${v.sortOrder}">10</td>
+                    <td><code th:text="${v.valueKey}">KEY</code></td>
+                    <td th:text="${v.valueLabel}">Label</td>
+                    <td><span th:replace="~{common/fragments :: yesNo(${v.active})}"></span></td>
+                    <td class="small text-muted">
+                        <span th:text="${#temporals.format(v.updatedAt, 'yyyy-MM-dd HH:mm')}"></span>
+                        &middot; <span th:text="${v.updatedBy}"></span>
+                    </td>
+                    <td class="tc-actions">
+                        <th:block th:if="${@access.canManage() and !domain.systemManaged}">
+                            <a class="btn btn-sm btn-outline-primary"
+                               th:href="@{/admin/reference-data/{id}/values/{vid}/edit(id=${domain.id},vid=${v.id})}"><i class="bi bi-pencil"></i></a>
+                            <form class="d-inline" method="post"
+                                  th:action="@{/admin/reference-data/{id}/values/{vid}/delete(id=${domain.id},vid=${v.id})}"
+                                  th:attr="data-confirm=|Delete value ${v.valueKey}? Records already using it keep the stored key.|">
+                                <button class="btn btn-sm btn-outline-danger" type="submit"><i class="bi bi-trash"></i></button>
+                            </form>
+                        </th:block>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+</body>
+</html>

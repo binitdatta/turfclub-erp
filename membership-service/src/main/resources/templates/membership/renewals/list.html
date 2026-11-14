@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Renewals</title></head>
+<body>
+<div layout:fragment="content">
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-arrow-repeat"></i> Renewals</h1>
+            <div class="tc-subtitle">Membership years: DUE, INVOICED (MEMBERSHIP_FEE), PAID (MEMBERSHIP_RECEIPT) or WAIVED</div>
+        </div>
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-success btn-excel" th:href="${@urls.export('/renewals/export')}"><i class="bi bi-file-earmark-excel me-1"></i>Export</a>
+            <th:block th:if="${@access.canManage()}">
+                <form method="post" th:action="@{/renewals/generate}">
+                    <button class="btn btn-outline-primary" type="submit"><i class="bi bi-plus-lg me-1"></i>Generate renewals due</button>
+                </form>
+                <form method="post" th:action="@{/renewals/invoice-all}" data-confirm="Invoice every DUE renewal now?">
+                    <button class="btn btn-primary" type="submit"><i class="bi bi-receipt me-1"></i>Invoice all due</button>
+                </form>
+            </th:block>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-body border-bottom">
+            <form class="tc-toolbar" method="get" th:action="@{/renewals}">
+                <div class="flex-grow-1" style="max-width: 240px;">
+                    <label class="form-label small mb-1" for="q">Search</label>
+                    <input type="search" class="form-control form-control-sm" id="q" name="q" th:value="${filter.q()}" placeholder="Member no or name">
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="status">Status</label>
+                    <select class="form-select form-select-sm" id="status" name="status" data-autosubmit>
+                        <option value="">All</option>
+                        <option th:each="st : ${statuses}" th:value="${st.name()}" th:text="${st.name()}" th:selected="${st.name() == filter.status()}">DUE</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="from">Starting from</label>
+                    <input type="date" class="form-control form-control-sm" id="from" name="from" th:value="${filter.from()}">
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="to">To</label>
+                    <input type="date" class="form-control form-control-sm" id="to" name="to" th:value="${filter.to()}">
+                </div>
+                <div class="d-flex gap-1">
+                    <button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-search"></i> Search</button>
+                    <a class="btn btn-sm btn-outline-secondary" th:href="@{/renewals}">Reset</a>
+                </div>
+            </form>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover table-tc">
+                <thead>
+                <tr>
+                    <th>Ref</th>
+                    <th th:replace="~{common/fragments :: sortHeader('member.memberNumber', 'Member')}"></th>
+                    <th>Plan</th>
+                    <th th:replace="~{common/fragments :: sortHeader('periodStart', 'Period')}"></th>
+                    <th class="text-end">Fee</th>
+                    <th th:replace="~{common/fragments :: sortHeader('status', 'Status')}"></th>
+                    <th></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${page.totalElements == 0}"><td colspan="7" class="tc-empty"><i class="bi bi-inbox"></i>No renewals match the filter.</td></tr>
+                <tr th:each="r : ${page.content}">
+                    <td th:text="${r.reference}">REN-1</td>
+                    <td><a th:href="@{/members/{id}(id=${r.member.id})}" th:text="${r.member.label}">member</a></td>
+                    <td th:text="${r.member.plan.code}">FULL</td>
+                    <td th:text="|${r.periodStart} - ${r.periodEnd}|">period</td>
+                    <td class="text-end tc-num" th:text="${#numbers.formatDecimal(r.feeAmount, 1, 'COMMA', 2, 'POINT')}">0</td>
+                    <td><span th:replace="~{common/fragments :: status(${r.status})}"></span></td>
+                    <td class="tc-actions text-nowrap">
+                        <th:block th:if="${@access.canManage()}">
+                            <form class="d-inline" method="post" th:action="@{/renewals/{id}/status(id=${r.id})}" th:if="${r.status == 'DUE'}">
+                                <input type="hidden" name="versionNo" th:value="${r.versionNo}">
+                                <button class="btn btn-sm btn-outline-primary" name="action" value="INVOICE" type="submit" title="Invoice"><i class="bi bi-receipt"></i></button>
+                                <button class="btn btn-sm btn-outline-secondary" name="action" value="WAIVE" type="submit" title="Waive"><i class="bi bi-gift"></i></button>
+                            </form>
+                            <form class="d-inline" method="post" th:action="@{/renewals/{id}/status(id=${r.id})}" th:if="${r.status == 'INVOICED'}">
+                                <input type="hidden" name="versionNo" th:value="${r.versionNo}">
+                                <button class="btn btn-sm btn-outline-success" name="action" value="PAID" type="submit" title="Mark paid"><i class="bi bi-cash-coin"></i></button>
+                            </form>
+                        </th:block>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div th:replace="~{common/fragments :: pagination(${page})}"></div>
+    </div>
+</div>
+</body>
+</html>

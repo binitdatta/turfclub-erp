@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Horse</title></head>
+<body>
+<div layout:fragment="content">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a th:href="@{/horses}">Horses</a></li>
+            <li class="breadcrumb-item" th:if="${horse != null}"><a th:href="@{/horses/{id}(id=${horse.id})}" th:text="${horse.registeredName}">Horse</a></li>
+            <li class="breadcrumb-item active" th:text="${form.id == null} ? 'Register' : 'Edit'">Edit</li>
+        </ol>
+    </nav>
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-award"></i> <span th:text="${form.id == null} ? 'Register a horse' : |Edit ${horse.registeredName}|">Horse</span></h1>
+            <div class="tc-subtitle" th:if="${form.id == null}">A new horse starts as PENDING. Record its owners, then activate it - activation charges the registration fee.</div>
+        </div>
+    </div>
+    <div class="card" style="max-width: 1000px;">
+        <div class="card-body">
+            <form class="tc-form" method="post" th:action="@{/horses/save}" th:object="${form}">
+                <div th:replace="~{common/fragments :: globalErrors}"></div>
+                <input type="hidden" th:field="*{id}">
+                <input type="hidden" th:field="*{versionNo}">
+                <fieldset th:disabled="${!@access.canManage()}">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label" for="registrationNo">Registration no<span class="tc-req">*</span></label>
+                        <input type="text" class="form-control text-uppercase" th:field="*{registrationNo}" maxlength="50" th:errorclass="is-invalid" placeholder="RSTC-H-0005">
+                        <div class="invalid-feedback" th:errors="*{registrationNo}"></div>
+                    </div>
+                    <div class="col-md-8">
+                        <label class="form-label" for="registeredName">Registered name<span class="tc-req">*</span></label>
+                        <input type="text" class="form-control" th:field="*{registeredName}" maxlength="160" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{registeredName}"></div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="sex">Sex<span class="tc-req">*</span></label>
+                        <select class="form-select" th:field="*{sex}" th:errorclass="is-invalid">
+                            <option value="">-- select --</option>
+                            <option th:each="sx : ${sexes}" th:value="${sx.name()}" th:text="${sx.label}">Colt</option>
+                        </select>
+                        <div class="invalid-feedback" th:errors="*{sex}"></div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="birthDate">Foaling date</label>
+                        <input type="date" class="form-control" th:field="*{birthDate}" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{birthDate}"></div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="countryOfBirth">Country of birth</label>
+                        <select class="form-select" th:field="*{countryOfBirth}" th:errorclass="is-invalid">
+                            <option value="">-- unknown --</option>
+                            <option th:each="o : ${@ref.options('COUNTRY')}" th:value="${o.valueKey}" th:text="|${o.valueKey} - ${o.valueLabel}|">US</option>
+                        </select>
+                        <div class="invalid-feedback" th:errors="*{countryOfBirth}"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="breed">Breed<span class="tc-req">*</span></label>
+                        <select class="form-select" th:field="*{breed}" th:errorclass="is-invalid">
+                            <option value="">-- select --</option>
+                            <option th:each="o : ${@ref.options('HORSE_BREED')}" th:value="${o.valueKey}" th:text="${o.valueLabel}">Thoroughbred</option>
+                        </select>
+                        <div class="invalid-feedback" th:errors="*{breed}"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="color">Colour</label>
+                        <select class="form-select" th:field="*{color}" th:errorclass="is-invalid">
+                            <option value="">-- unknown --</option>
+                            <option th:each="o : ${@ref.options('HORSE_COLOR')}" th:value="${o.valueKey}" th:text="${o.valueLabel}">Bay</option>
+                        </select>
+                        <div class="invalid-feedback" th:errors="*{color}"></div>
+                    </div>
+                    <div class="col-12"><hr class="my-1"><div class="small fw-semibold text-muted text-uppercase">Pedigree</div></div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="sireLookup">Sire <span class="text-muted fw-normal">(HORSE or COLT)</span></label>
+                        <div class="tc-lookup">
+                            <input type="text" class="form-control" id="sireLookup" autocomplete="off"
+                                   th:classappend="${#fields.hasErrors('sireId')} ? 'is-invalid'"
+                                   th:value="${@lookups.horseLabel(form.sireId)}"
+                                   data-lookup="/lookup/horses?gender=M" data-target="sireId"
+                                   placeholder="Type 2+ letters of the name or registration no">
+                            <input type="hidden" th:field="*{sireId}">
+                            <div class="invalid-feedback" th:errors="*{sireId}"></div>
+                        </div>
+                        <div class="form-text">Clear the text to remove the sire.</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="damLookup">Dam <span class="text-muted fw-normal">(MARE or FILLY)</span></label>
+                        <div class="tc-lookup">
+                            <input type="text" class="form-control" id="damLookup" autocomplete="off"
+                                   th:classappend="${#fields.hasErrors('damId') or #fields.hasErrors('parentsDifferent')} ? 'is-invalid'"
+                                   th:value="${@lookups.horseLabel(form.damId)}"
+                                   data-lookup="/lookup/horses?gender=F" data-target="damId"
+                                   placeholder="Type 2+ letters of the name or registration no">
+                            <input type="hidden" th:field="*{damId}">
+                            <div class="invalid-feedback" th:errors="*{damId}"></div>
+                            <div class="invalid-feedback" th:errors="*{parentsDifferent}"></div>
+                        </div>
+                        <div class="form-text">Parents must be foaled before this horse.</div>
+                    </div>
+                </div>
+                <div class="tc-form-actions">
+                    <button class="btn btn-primary" type="submit" th:if="${@access.canManage()}"><i class="bi bi-check2 me-1"></i>Save</button>
+                    <a class="btn btn-outline-secondary" th:href="${horse != null} ? @{/horses/{id}(id=${horse.id})} : @{/horses}">Cancel</a>
+                </div>
+                </fieldset>
+            </form>
+            <div th:replace="~{common/fragments :: recordMeta(${horse})}"></div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

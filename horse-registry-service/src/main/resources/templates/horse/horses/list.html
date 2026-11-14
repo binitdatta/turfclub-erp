@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Horses</title></head>
+<body>
+<div layout:fragment="content">
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-award"></i> Horses</h1>
+            <div class="tc-subtitle">Registered horses with pedigree, status and medical withdrawal flag</div>
+        </div>
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-success btn-excel" th:href="${@urls.export('/horses/export')}"><i class="bi bi-file-earmark-excel me-1"></i>Export</a>
+            <a class="btn btn-primary" th:if="${@access.canManage()}" th:href="@{/horses/new}"><i class="bi bi-plus-lg me-1"></i>Register horse</a>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-body border-bottom">
+            <form class="tc-toolbar" method="get" th:action="@{/horses}">
+                <div class="flex-grow-1" style="max-width: 280px;">
+                    <label class="form-label small mb-1" for="q">Search</label>
+                    <input type="search" class="form-control form-control-sm" id="q" name="q" th:value="${filter.q()}" placeholder="Name or registration no">
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="status">Status</label>
+                    <select class="form-select form-select-sm" id="status" name="status" data-autosubmit>
+                        <option value="">All</option>
+                        <option th:each="st : ${statuses}" th:value="${st.name()}" th:text="${st.name()}" th:selected="${st.name() == filter.status()}">ACTIVE</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="sex">Sex</label>
+                    <select class="form-select form-select-sm" id="sex" name="sex" data-autosubmit>
+                        <option value="">All</option>
+                        <option th:each="sx : ${sexes}" th:value="${sx.name()}" th:text="${sx.name()}" th:selected="${sx.name() == filter.sex()}">COLT</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="breed">Breed</label>
+                    <select class="form-select form-select-sm" id="breed" name="breed" data-autosubmit>
+                        <option value="">All</option>
+                        <option th:each="o : ${@ref.options('HORSE_BREED')}" th:value="${o.valueKey}" th:text="${o.valueLabel}" th:selected="${o.valueKey == filter.breed()}">Thoroughbred</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="withdrawn">Medical</label>
+                    <select class="form-select form-select-sm" id="withdrawn" name="withdrawn" data-autosubmit>
+                        <option value="">All</option>
+                        <option value="true" th:selected="${filter.withdrawn() == true}">Withdrawn now</option>
+                        <option value="false" th:selected="${filter.withdrawn() == false}">Not withdrawn</option>
+                    </select>
+                </div>
+                <div class="d-flex gap-1">
+                    <button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-search"></i> Search</button>
+                    <a class="btn btn-sm btn-outline-secondary" th:href="@{/horses}">Reset</a>
+                </div>
+            </form>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover table-tc">
+                <thead>
+                <tr>
+                    <th th:replace="~{common/fragments :: sortHeader('registeredName', 'Horse')}"></th>
+                    <th th:replace="~{common/fragments :: sortHeader('registrationNo', 'Reg. no')}"></th>
+                    <th th:replace="~{common/fragments :: sortHeader('sex', 'Sex')}"></th>
+                    <th th:replace="~{common/fragments :: sortHeader('birthDate', 'Foaled')}"></th>
+                    <th>Breed / colour</th>
+                    <th>Sire</th>
+                    <th>Dam</th>
+                    <th th:replace="~{common/fragments :: sortHeader('status', 'Status')}"></th>
+                    <th class="text-end"></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${page.totalElements == 0}"><td colspan="9" class="tc-empty"><i class="bi bi-inbox"></i>No horses match the filter.</td></tr>
+                <tr th:each="h : ${page.content}">
+                    <td>
+                        <a class="fw-semibold" th:href="@{/horses/{id}(id=${h.id})}" th:text="${h.registeredName}">Horse</a>
+                        <span class="badge badge-status rounded-pill badge-WITHDRAWN ms-1" th:if="${withdrawnIds.contains(h.id)}" title="Under medical withdrawal">WITHDRAWN</span>
+                    </td>
+                    <td class="small" th:text="${h.registrationNo}">REG</td>
+                    <td th:text="${h.sex}">COLT</td>
+                    <td class="small" th:text="${h.birthDate}">2023-01-01</td>
+                    <td class="small"><span th:text="${@ref.label('HORSE_BREED', h.breed)}">Thoroughbred</span><span class="text-muted" th:if="${h.color != null}" th:text="| / ${@ref.label('HORSE_COLOR', h.color)}|"></span></td>
+                    <td class="small"><a th:if="${h.sire != null}" th:href="@{/horses/{id}(id=${h.sire.id})}" th:text="${h.sire.registeredName}">sire</a><span th:if="${h.sire == null}" class="text-muted">-</span></td>
+                    <td class="small"><a th:if="${h.dam != null}" th:href="@{/horses/{id}(id=${h.dam.id})}" th:text="${h.dam.registeredName}">dam</a><span th:if="${h.dam == null}" class="text-muted">-</span></td>
+                    <td><span th:replace="~{common/fragments :: status(${h.status})}"></span></td>
+                    <td class="tc-actions text-nowrap">
+                        <a class="btn btn-sm btn-outline-secondary" th:href="@{/horses/{id}/pedigree(id=${h.id})}" title="Pedigree"><i class="bi bi-diagram-3"></i></a>
+                        <a class="btn btn-sm btn-outline-primary" th:href="@{/horses/{id}(id=${h.id})}" title="Open"><i class="bi bi-eye"></i></a>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div th:replace="~{common/fragments :: pagination(${page})}"></div>
+    </div>
+</div>
+</body>
+</html>

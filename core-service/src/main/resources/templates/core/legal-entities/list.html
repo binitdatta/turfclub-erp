@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Legal Entities</title></head>
+<body>
+<div layout:fragment="content">
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-buildings"></i> Legal Entities</h1>
+            <div class="tc-subtitle">Companies that own venues, employ staff and keep their own books</div>
+        </div>
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-success btn-excel" th:href="${@urls.export('/legal-entities/export')}">
+                <i class="bi bi-file-earmark-excel me-1"></i>Export</a>
+            <a class="btn btn-primary" th:if="${@access.canManage()}" th:href="@{/legal-entities/new}">
+                <i class="bi bi-plus-lg me-1"></i>New legal entity</a>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-body border-bottom">
+            <form class="tc-toolbar" method="get" th:action="@{/legal-entities}">
+                <input type="hidden" name="sort" th:value="${param.sort}" th:if="${param.sort}">
+                <div class="flex-grow-1" style="max-width: 360px;">
+                    <label class="form-label small mb-1" for="q">Search</label>
+                    <input type="search" class="form-control form-control-sm" id="q" name="q" th:value="${q}"
+                           placeholder="Code, name or tax id">
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="active">Status</label>
+                    <select class="form-select form-select-sm" id="active" name="active" data-autosubmit>
+                        <option value="">All</option>
+                        <option value="true" th:selected="${active == true}">Active</option>
+                        <option value="false" th:selected="${active == false}">Inactive</option>
+                    </select>
+                </div>
+                <div class="d-flex gap-1">
+                    <button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-search"></i> Search</button>
+                    <a class="btn btn-sm btn-outline-secondary" th:href="@{/legal-entities}">Reset</a>
+                </div>
+            </form>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover table-tc">
+                <thead>
+                <tr>
+                    <th th:replace="~{common/fragments :: sortHeader('code', 'Code')}"></th>
+                    <th th:replace="~{common/fragments :: sortHeader('name', 'Name')}"></th>
+                    <th>Tax identifier</th>
+                    <th th:replace="~{common/fragments :: sortHeader('baseCurrency', 'Currency')}"></th>
+                    <th>Active</th>
+                    <th th:replace="~{common/fragments :: sortHeader('updatedAt', 'Updated')}"></th>
+                    <th class="text-end">Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${page.totalElements == 0}">
+                    <td colspan="7" class="tc-empty"><i class="bi bi-inbox"></i>No legal entities match the filter.</td>
+                </tr>
+                <tr th:each="e : ${page.content}">
+                    <td><a class="fw-semibold" th:href="@{/legal-entities/{id}(id=${e.id})}" th:text="${e.code}">CODE</a></td>
+                    <td th:text="${e.name}">Name</td>
+                    <td th:text="${e.taxIdentifier}">TAX</td>
+                    <td><span class="badge text-bg-light border" th:text="${e.baseCurrency}">USD</span></td>
+                    <td><span th:replace="~{common/fragments :: yesNo(${e.active})}"></span></td>
+                    <td class="small text-muted" th:text="${#temporals.format(e.updatedAt, 'yyyy-MM-dd HH:mm')}">date</td>
+                    <td class="tc-actions">
+                        <a class="btn btn-sm btn-outline-primary" th:href="@{/legal-entities/{id}(id=${e.id})}">
+                            <i class="bi" th:classappend="${@access.canManage()} ? 'bi-pencil' : 'bi-eye'"></i></a>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div th:replace="~{common/fragments :: pagination(${page})}"></div>
+    </div>
+
+    <!-- Educational architecture image: deliberately placed below the existing search/grid/pagination card. -->
+    <section class="card mt-4 mb-4 border-0 shadow-sm" aria-labelledby="org-structure-heading">
+        <div class="card-body p-3 p-lg-4">
+            <div class="d-flex align-items-center gap-2 mb-2">
+                <i class="bi bi-diagram-3 text-primary fs-4" aria-hidden="true"></i>
+                <h2 id="org-structure-heading" class="h5 fw-bold mb-0">Legal entity hierarchy, consolidated reporting and federal tax</h2>
+            </div>
+            <p class="text-secondary mb-3">Explore how separate legal entities can maintain their own accounting records while participating in group-level financial reporting. Federal filing treatment depends on tax classification, ownership and applicable elections.</p>
+            <a th:href="@{/img/org_structure.png}" href="/img/org_structure.png"
+               target="_blank" rel="noopener noreferrer" class="d-block"
+               aria-label="Open full-size legal entity and financial reporting diagram">
+                <img th:src="@{/img/org_structure.png}" src="/img/org_structure.png"
+                     class="img-fluid w-100 rounded-3 border"
+                     style="display:block;max-width:100%;height:auto;object-fit:contain;"
+                     alt="Illustration of Rollingstone Turf Club parent and child legal entities, operating venues, group consolidation, financial statements and possible federal tax filing structures"
+                     loading="lazy" />
+            </a>
+            <p class="small text-muted mt-3 mb-0">
+                <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
+                Illustrative architecture, not the current legal structure or tax filing status of the club.
+                Financial consolidation and consolidated federal income tax returns are different concepts;
+                each depends on its own eligibility rules. Select the diagram to view it at full resolution.
+            </p>
+        </div>
+    </section>
+</div>
+</body>
+</html>

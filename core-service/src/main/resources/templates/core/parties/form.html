@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Party</title></head>
+<body>
+<div layout:fragment="content">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a th:href="@{/parties}">Parties</a></li>
+            <li class="breadcrumb-item active" th:text="${form.id == null} ? 'New' : ${form.displayName}">Party</li>
+        </ol>
+    </nav>
+    <div class="tc-page-header">
+        <h1><i class="bi" th:classappend="${form.partyType != null and form.partyType.name() == 'ORGANIZATION'} ? 'bi-building' : 'bi-person'"></i>
+            <span th:text="${form.id == null} ? 'New party' : ${form.displayName}">Party</span></h1>
+        <a class="btn btn-outline-secondary" th:if="${form.id != null and @access.isAuditorOrAdmin()}"
+           th:href="@{/audit/events(schema='enterprise_core',table='party',recordId=${form.id})}">
+            <i class="bi bi-clock-history me-1"></i>Change history</a>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-xl-6">
+            <div class="card h-100">
+                <div class="card-header"><i class="bi bi-card-text me-1"></i>Party details</div>
+                <div class="card-body">
+                    <form class="tc-form" method="post" th:action="@{/parties/save}" th:object="${form}">
+                        <div th:replace="~{common/fragments :: globalErrors}"></div>
+                        <input type="hidden" th:field="*{id}">
+                        <input type="hidden" th:field="*{versionNo}">
+                        <fieldset th:disabled="${!@access.canManage()}">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label" for="partyType">Type<span class="tc-req">*</span></label>
+                                <select class="form-select" th:field="*{partyType}" th:errorclass="is-invalid">
+                                    <option th:each="t : ${partyTypes}" th:value="${t}" th:text="${t}">PERSON</option>
+                                </select>
+                                <div class="invalid-feedback" th:errors="*{partyType}"></div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="status">Status<span class="tc-req">*</span></label>
+                                <select class="form-select" th:field="*{status}" th:errorclass="is-invalid">
+                                    <option th:each="s : ${partyStatuses}" th:value="${s}" th:text="${s}">ACTIVE</option>
+                                </select>
+                                <div class="invalid-feedback" th:errors="*{status}"></div>
+                            </div>
+                            <div class="col-md-12">
+                                <label class="form-label" for="displayName">Display name<span class="tc-req">*</span></label>
+                                <input type="text" class="form-control" th:field="*{displayName}" maxlength="200" th:errorclass="is-invalid">
+                                <div class="invalid-feedback" th:errors="*{displayName}"></div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="externalRef">External reference</label>
+                                <input type="text" class="form-control" th:field="*{externalRef}" maxlength="80"
+                                       placeholder="e.g. JKY-0003, OWN-0012" th:errorclass="is-invalid">
+                                <div class="invalid-feedback" th:errors="*{externalRef}"></div>
+                                <div class="form-text">Unique across all parties.</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="phone">Phone</label>
+                                <input type="text" class="form-control" th:field="*{phone}" maxlength="40" th:errorclass="is-invalid">
+                                <div class="invalid-feedback" th:errors="*{phone}"></div>
+                            </div>
+                            <div class="col-md-12">
+                                <label class="form-label" for="email">Email</label>
+                                <input type="email" class="form-control" th:field="*{email}" maxlength="254" th:errorclass="is-invalid">
+                                <div class="invalid-feedback" th:errors="*{email}"></div>
+                            </div>
+                        </div>
+                        <div class="tc-form-actions">
+                            <button class="btn btn-primary" type="submit" th:if="${@access.canManage()}"><i class="bi bi-check2 me-1"></i>Save</button>
+                            <a class="btn btn-outline-secondary" th:href="@{/parties}">Back to list</a>
+                        </div>
+                        </fieldset>
+                    </form>
+                    <div th:replace="~{common/fragments :: recordMeta(${party})}"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-6" id="addresses">
+            <div class="card h-100">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-mailbox me-1"></i>Addresses</span>
+                    <a class="btn btn-sm btn-primary" th:if="${party != null and @access.canManage()}"
+                       th:href="@{/parties/{id}/addresses/new(id=${party.id})}"><i class="bi bi-plus-lg"></i> Add</a>
+                </div>
+                <div class="card-body text-muted small" th:if="${party == null}">Save the party first, then add addresses.</div>
+                <div class="table-responsive" th:if="${party != null}">
+                    <table class="table table-sm table-hover table-tc">
+                        <thead>
+                        <tr><th>Type</th><th>Address</th><th>Country</th><th>Primary</th><th class="text-end"></th></tr>
+                        </thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(addresses)}">
+                            <td colspan="5" class="tc-empty"><i class="bi bi-mailbox"></i>No addresses yet.</td>
+                        </tr>
+                        <tr th:each="a : ${addresses}">
+                            <td class="small" th:text="${@ref.label('ADDRESS_TYPE', a.addressType)}">Type</td>
+                            <td class="small">
+                                <span th:text="${a.line1}">line</span><br>
+                                <span class="text-muted" th:text="|${a.city}${a.region != null ? ', ' + a.region : ''} ${a.postalCode != null ? a.postalCode : ''}|">city</span>
+                            </td>
+                            <td th:text="${a.countryCode}">US</td>
+                            <td><i class="bi bi-star-fill text-warning" th:if="${a.primaryAddress}"></i></td>
+                            <td class="tc-actions">
+                                <th:block th:if="${@access.canManage()}">
+                                    <a class="btn btn-sm btn-outline-primary"
+                                       th:href="@{/parties/{id}/addresses/{aid}(id=${party.id},aid=${a.id})}"><i class="bi bi-pencil"></i></a>
+                                    <form class="d-inline" method="post" data-confirm="Delete this address?"
+                                          th:action="@{/parties/{id}/addresses/{aid}/delete(id=${party.id},aid=${a.id})}">
+                                        <button class="btn btn-sm btn-outline-danger" type="submit"><i class="bi bi-trash"></i></button>
+                                    </form>
+                                </th:block>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

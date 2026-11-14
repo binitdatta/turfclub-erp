@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Employees</title></head>
+<body>
+<div layout:fragment="content">
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-person-badge"></i> Employees</h1>
+            <div class="tc-subtitle">Staff of each legal entity (stewards, tote operators, stores, hospitality, finance...)</div>
+        </div>
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-success btn-excel" th:href="${@urls.export('/employees/export')}">
+                <i class="bi bi-file-earmark-excel me-1"></i>Export</a>
+            <a class="btn btn-primary" th:if="${@access.canManage()}" th:href="@{/employees/new}">
+                <i class="bi bi-plus-lg me-1"></i>New employee</a>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-body border-bottom">
+            <form class="tc-toolbar" method="get" th:action="@{/employees}">
+                <input type="hidden" name="sort" th:value="${param.sort}" th:if="${param.sort}">
+                <div class="flex-grow-1" style="max-width: 360px;">
+                    <label class="form-label small mb-1" for="q">Search</label>
+                    <input type="search" class="form-control form-control-sm" id="q" name="q" th:value="${q}" placeholder="Employee no, name or email">
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="entityId">Legal entity</label>
+                    <select class="form-select form-select-sm" id="entityId" name="entityId" data-autosubmit>
+                        <option value="">All</option>
+                        <option th:each="ent : ${entities}" th:value="${ent.id}" th:text="${ent.code}" th:selected="${ent.id == entityId}">RSTC</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="status">Status</label>
+                    <select class="form-select form-select-sm" id="status" name="status" data-autosubmit>
+                        <option value="">All</option>
+                        <option th:each="o : ${@ref.options('EMPLOYEE_STATUS')}" th:value="${o.valueKey}" th:text="${o.valueLabel}"
+                                th:selected="${o.valueKey == status}">Active</option>
+                    </select>
+                </div>
+                <div class="d-flex gap-1">
+                    <button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-search"></i> Search</button>
+                    <a class="btn btn-sm btn-outline-secondary" th:href="@{/employees}">Reset</a>
+                </div>
+            </form>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover table-tc">
+                <thead>
+                <tr>
+                    <th th:replace="~{common/fragments :: sortHeader('employeeNo', 'Employee no')}"></th>
+                    <th th:replace="~{common/fragments :: sortHeader('party.displayName', 'Name')}"></th>
+                    <th th:replace="~{common/fragments :: sortHeader('entity.code', 'Entity')}"></th>
+                    <th th:replace="~{common/fragments :: sortHeader('startDate', 'Start')}"></th>
+                    <th th:replace="~{common/fragments :: sortHeader('endDate', 'End')}"></th>
+                    <th th:replace="~{common/fragments :: sortHeader('status', 'Status')}"></th>
+                    <th class="text-end">Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${page.totalElements == 0}">
+                    <td colspan="7" class="tc-empty"><i class="bi bi-inbox"></i>No employees match the filter.</td>
+                </tr>
+                <tr th:each="e : ${page.content}">
+                    <td><a class="fw-semibold" th:href="@{/employees/{id}(id=${e.id})}" th:text="${e.employeeNo}">EMP</a></td>
+                    <td>
+                        <span th:text="${e.party.displayName}">Name</span>
+                        <div class="small text-muted" th:text="${e.party.email}">email</div>
+                    </td>
+                    <td><span class="badge text-bg-light border" th:text="${e.entity.code}">RSTC</span></td>
+                    <td th:text="${e.startDate}">2024-01-01</td>
+                    <td th:text="${e.endDate}">-</td>
+                    <td><span th:replace="~{common/fragments :: status(${e.status})}"></span></td>
+                    <td class="tc-actions">
+                        <a class="btn btn-sm btn-outline-primary" th:href="@{/employees/{id}(id=${e.id})}">
+                            <i class="bi" th:classappend="${@access.canManage()} ? 'bi-pencil' : 'bi-eye'"></i></a>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div th:replace="~{common/fragments :: pagination(${page})}"></div>
+    </div>
+</div>
+</body>
+</html>

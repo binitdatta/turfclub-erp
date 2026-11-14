@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>New Requisition</title></head>
+<body>
+<div layout:fragment="content">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a th:href="@{/requisitions}">Requisitions</a></li>
+            <li class="breadcrumb-item active">New</li>
+        </ol>
+    </nav>
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-clipboard-check"></i> New requisition</h1>
+            <div class="tc-subtitle" th:if="${form.fromReorder}">Lines are taken from inventory's reorder report: every active item at or below its
+                reorder point, with the suggested quantity and the standard cost</div>
+        </div>
+    </div>
+    <div class="card" style="max-width: 760px;">
+        <div class="card-body">
+            <form class="tc-form" method="post" th:action="@{/requisitions}" th:object="${form}">
+                <div th:replace="~{common/fragments :: globalErrors}"></div>
+                <fieldset th:disabled="${!@access.canManage()}">
+                <div class="row g-3">
+                    <div class="col-md-7">
+                        <label class="form-label" for="requesterLookup">Requested by<span class="tc-req">*</span></label>
+                        <div class="tc-lookup">
+                            <input type="text" class="form-control" id="requesterLookup" autocomplete="off" th:classappend="${#fields.hasErrors('requesterPartyId')} ? 'is-invalid'"
+                                   data-lookup="/lookup/parties?type=PERSON" data-target="requesterPartyId" placeholder="Search people"
+                                   th:value="${form.requesterPartyId == null ? '' : @lookups.partyLabel(form.requesterPartyId)}">
+                            <input type="hidden" th:field="*{requesterPartyId}">
+                        </div>
+                        <div class="invalid-feedback d-block" th:errors="*{requesterPartyId}"></div>
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label" for="requestedOn">Requested on</label>
+                        <input type="date" class="form-control" th:field="*{requestedOn}">
+                        <div class="form-text">Empty: today</div>
+                    </div>
+                    <div class="col-12">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" th:field="*{fromReorder}">
+                            <label class="form-check-label" for="fromReorder1">Fill the lines from the inventory reorder report</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="tc-form-actions">
+                    <button class="btn btn-primary" type="submit" th:if="${@access.canManage()}"><i class="bi bi-check2 me-1"></i>Create</button>
+                    <a class="btn btn-outline-secondary" th:href="@{/requisitions}">Cancel</a>
+                </div>
+                </fieldset>
+            </form>
+        </div>
+    </div>
+</div>
+</body>
+</html>

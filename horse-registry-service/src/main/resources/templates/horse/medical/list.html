@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Medical Records</title></head>
+<body>
+<div layout:fragment="content">
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-heart-pulse"></i> Medical Records</h1>
+            <div class="tc-subtitle">Vaccinations, injuries, treatments and drug tests across all horses; "Withdrawn now" lists horses that may not race</div>
+        </div>
+        <a class="btn btn-outline-success btn-excel" th:href="${@urls.export('/medical/export')}"><i class="bi bi-file-earmark-excel me-1"></i>Export</a>
+    </div>
+    <div class="card">
+        <div class="card-body border-bottom">
+            <form class="tc-toolbar" method="get" th:action="@{/medical}">
+                <div class="flex-grow-1" style="max-width: 260px;">
+                    <label class="form-label small mb-1" for="q">Search</label>
+                    <input type="search" class="form-control form-control-sm" id="q" name="q" th:value="${filter.q()}" placeholder="Horse or registration no">
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="recordType">Type</label>
+                    <select class="form-select form-select-sm" id="recordType" name="recordType" data-autosubmit>
+                        <option value="">All</option>
+                        <option th:each="o : ${@ref.options('MEDICAL_RECORD_TYPE')}" th:value="${o.valueKey}" th:text="${o.valueLabel}" th:selected="${o.valueKey == filter.recordType()}">Type</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="withdrawn">Withdrawal</label>
+                    <select class="form-select form-select-sm" id="withdrawn" name="withdrawn" data-autosubmit>
+                        <option value="">All</option>
+                        <option value="true" th:selected="${filter.withdrawn() == true}">Withdrawn now</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="from">From</label>
+                    <input type="date" class="form-control form-control-sm" id="from" name="from" th:value="${filter.from()}">
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="to">To</label>
+                    <input type="date" class="form-control form-control-sm" id="to" name="to" th:value="${filter.to()}">
+                </div>
+                <div class="d-flex gap-1">
+                    <button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-search"></i> Search</button>
+                    <a class="btn btn-sm btn-outline-secondary" th:href="@{/medical}">Reset</a>
+                </div>
+            </form>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover table-tc">
+                <thead>
+                <tr>
+                    <th th:replace="~{common/fragments :: sortHeader('recordedOn', 'Recorded')}"></th>
+                    <th th:replace="~{common/fragments :: sortHeader('horse.registeredName', 'Horse')}"></th>
+                    <th th:replace="~{common/fragments :: sortHeader('recordType', 'Type')}"></th>
+                    <th>Veterinarian</th>
+                    <th th:replace="~{common/fragments :: sortHeader('withdrawalUntil', 'Withdrawal until (UTC)')}"></th>
+                    <th>Notes</th>
+                    <th class="text-end"></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${page.totalElements == 0}"><td colspan="7" class="tc-empty"><i class="bi bi-inbox"></i>No medical records match the filter.</td></tr>
+                <tr th:each="m : ${page.content}">
+                    <td class="small" th:text="${m.recordedOn}">date</td>
+                    <td><a class="fw-semibold" th:href="@{/horses/{id}(id=${m.horse.id}, tab='medical')}" th:text="${m.horse.label}">Horse</a></td>
+                    <td th:text="${@ref.label('MEDICAL_RECORD_TYPE', m.recordType)}">type</td>
+                    <td class="small" th:text="${m.veterinarian != null} ? ${m.veterinarian.label} : '-'">vet</td>
+                    <td class="small">
+                        <span th:if="${m.withdrawalUntil != null}" th:text="${#temporals.format(m.withdrawalUntil, 'yyyy-MM-dd HH:mm')}">until</span>
+                        <span class="badge badge-status rounded-pill badge-WITHDRAWN" th:if="${m.isWithdrawnAt(now)}">WITHDRAWN</span>
+                    </td>
+                    <td class="small" th:text="${m.notes != null} ? ${#strings.abbreviate(m.notes, 70)} : ''">notes</td>
+                    <td class="tc-actions"><a class="btn btn-sm btn-outline-primary" th:href="@{/horses/{id}/medical/{rid}(id=${m.horse.id}, rid=${m.id})}"><i class="bi bi-eye"></i></a></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div th:replace="~{common/fragments :: pagination(${page})}"></div>
+    </div>
+</div>
+</body>
+</html>

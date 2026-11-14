@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="menu">
+    <div class="tc-sidebar-section">Participants</div>
+    <a th:replace="~{common/fragments :: navItem('/', 'bi-speedometer2', 'Participants Dashboard')}"></a>
+    <a th:replace="~{common/fragments :: navItem('/jockeys', 'bi-person-arms-up', 'Jockeys')}"></a>
+    <a th:replace="~{common/fragments :: navItem('/trainers', 'bi-stopwatch', 'Trainers')}"></a>
+    <a th:replace="~{common/fragments :: navItem('/owners', 'bi-briefcase', 'Owners')}"></a>
+    <a th:replace="~{common/fragments :: navItem('/officials', 'bi-flag', 'Officials')}"></a>
+
+    <div class="tc-sidebar-section">Licensing</div>
+    <a th:replace="~{common/fragments :: navItem('/licences', 'bi-person-vcard', 'All Licences')}"></a>
+    <a th:replace="~{common/fragments :: navItem('/expiring-licences', 'bi-calendar-x', 'Expiring Licences')}"></a>
+
+    <div class="tc-sidebar-section">Engagements</div>
+    <a th:replace="~{common/fragments :: navItem('/trainer-assignments', 'bi-diagram-2', 'Trainer Assignments')}"></a>
+    <a th:replace="~{common/fragments :: navItem('/jockey-contracts', 'bi-file-earmark-text', 'Jockey Contracts')}"></a>
+</div>
+</body>
+</html>

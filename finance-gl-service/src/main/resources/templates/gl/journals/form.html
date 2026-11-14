@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Journal Entry</title></head>
+<body>
+<div layout:fragment="content">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a th:href="@{/journals}">Journals</a></li>
+            <li class="breadcrumb-item active" th:text="${journal == null} ? 'New' : ${journal.journalNo}">Journal</li>
+        </ol>
+    </nav>
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-journal-plus"></i>
+                <span th:text="${journal == null} ? 'New journal' : |Journal ${journal.journalNo}|">Journal</span>
+                <span class="badge badge-status rounded-pill badge-DRAFT">DRAFT</span></h1>
+            <div class="tc-subtitle">Save as draft, then post. Posting checks the period is OPEN and debits equal credits.</div>
+        </div>
+        <form method="post" th:if="${journal != null}" th:action="@{/journals/{id}/delete(id=${journal.id})}" data-confirm="Delete this draft journal?">
+            <button class="btn btn-outline-danger" type="submit"><i class="bi bi-trash me-1"></i>Delete draft</button>
+        </form>
+    </div>
+
+    <form class="tc-form" method="post" th:action="@{/journals/save}" th:object="${form}" id="journalForm">
+        <div th:replace="~{common/fragments :: globalErrors}"></div>
+        <input type="hidden" th:field="*{id}">
+        <input type="hidden" th:field="*{versionNo}">
+
+        <div class="card mb-3">
+            <div class="card-header"><i class="bi bi-card-heading me-1"></i>Header</div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <label class="form-label" for="entityId">Legal entity<span class="tc-req">*</span></label>
+                        <select class="form-select" th:field="*{entityId}" th:disabled="${form.id != null}" id="entityId">
+                            <option th:each="ent : ${entities}" th:value="${ent.id}" th:text="|${ent.code} - ${ent.name}|">RSTC</option>
+                        </select>
+                        <input type="hidden" th:if="${form.id != null}" name="entityId" th:value="${form.entityId}">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label" for="journalDate">Journal date<span class="tc-req">*</span></label>
+                        <input type="date" class="form-control" th:field="*{journalDate}" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{journalDate}"></div>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label" for="currency">Currency<span class="tc-req">*</span></label>
+                        <select class="form-select" th:field="*{currency}" th:errorclass="is-invalid">
+                            <option th:each="c : ${@ref.options('CURRENCY')}" th:value="${c.valueKey}" th:text="${c.valueKey}">USD</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="reference">Reference<span class="tc-req">*</span></label>
+                        <input type="text" class="form-control" th:field="*{reference}" maxlength="100"
+                               placeholder="e.g. ACCRUAL-2026-10-UTILITIES" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{reference}"></div>
+                        <div class="form-text">Must be unique among manual journals of the entity.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-list-ol me-1"></i>Lines</span>
+                <button type="button" class="btn btn-sm btn-outline-primary" id="addLine"><i class="bi bi-plus-lg"></i> Add line</button>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm table-tc align-middle" id="linesTable">
+                    <thead>
+                    <tr><th style="width: 40px;">#</th><th style="min-width: 260px;">Account</th><th style="min-width: 200px;">Description</th>
+                        <th style="width: 150px;" class="text-end">Debit</th><th style="width: 150px;" class="text-end">Credit</th>
+                        <th style="min-width: 220px;">Party (optional)</th><th style="width: 40px;"></th></tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="line, it : *{lines}" class="tc-line">
+                        <td class="tc-line-no text-muted" th:text="${it.index + 1}">1</td>
+                        <td>
+                            <select class="form-select form-select-sm" data-field="accountId" th:name="|lines[${it.index}].accountId|">
+                                <option value="">-- account --</option>
+                                <option th:each="a : ${accounts}" th:value="${a.id}" th:text="${a.label}"
+                                        th:selected="${line.accountId != null and line.accountId == a.id}">1100</option>
+                            </select>
+                        </td>
+                        <td><input type="text" class="form-control form-control-sm" maxlength="255" data-field="description"
+                                   th:name="|lines[${it.index}].description|" th:value="${line.description}"></td>
+                        <td><input type="number" step="0.01" min="0" class="form-control form-control-sm text-end tc-debit" data-field="debit"
+                                   th:name="|lines[${it.index}].debit|" th:value="${line.debit}"></td>
+                        <td><input type="number" step="0.01" min="0" class="form-control form-control-sm text-end tc-credit" data-field="credit"
+                                   th:name="|lines[${it.index}].credit|" th:value="${line.credit}"></td>
+                        <td>
+                            <div class="tc-lookup">
+                                <input type="text" class="form-control form-control-sm tc-party-label" placeholder="Search party"
+                                       th:value="${@lookups.partyLabel(line.partyId)}"
+                                       data-lookup="/lookup/parties" th:attr="data-target=|party-${it.index}|">
+                                <input type="hidden" data-field="partyId" th:id="|party-${it.index}|"
+                                       th:name="|lines[${it.index}].partyId|" th:value="${line.partyId}">
+                            </div>
+                        </td>
+                        <td><button type="button" class="btn btn-sm btn-outline-danger tc-remove" title="Remove line"><i class="bi bi-x-lg"></i></button></td>
+                    </tr>
+                    </tbody>
+                    <tfoot>
+                    <tr class="fw-bold">
+                        <td colspan="3" class="text-end">Totals</td>
+                        <td class="text-end" id="totalDebit">0.00</td>
+                        <td class="text-end" id="totalCredit">0.00</td>
+                        <td colspan="2"><span id="balanceBadge" class="badge rounded-pill">-</span></td>
+                    </tr>
+                    </tfoot>
+                </table>
+            </div>
+            <div class="card-body border-top tc-form-actions mt-0">
+                <button class="btn btn-primary" type="submit"><i class="bi bi-save me-1"></i>Save draft</button>
+                <button class="btn btn-success" type="submit" name="postAfterSave" value="true"><i class="bi bi-check2-circle me-1"></i>Save &amp; post</button>
+                <a class="btn btn-outline-secondary" th:href="@{/journals}">Cancel</a>
+            </div>
+        </div>
+    </form>
+    <div th:replace="~{common/fragments :: recordMeta(${journal})}"></div>
+</div>
+
+<th:block layout:fragment="scripts">
+<script>
+(function () {
+  'use strict';
+  var table = document.getElementById('linesTable');
+  var body = table.querySelector('tbody');
+
+  function num(input) { var v = parseFloat(input.value); return isNaN(v) ? 0 : v; }
+
+  function recalc() {
+    var dr = 0, cr = 0;
+    body.querySelectorAll('.tc-debit').forEach(function (i) { dr += num(i); });
+    body.querySelectorAll('.tc-credit').forEach(function (i) { cr += num(i); });
+    document.getElementById('totalDebit').textContent = dr.toFixed(2);
+    document.getElementById('totalCredit').textContent = cr.toFixed(2);
+    var badge = document.getElementById('balanceBadge');
+    var diff = Math.round((dr - cr) * 100) / 100;
+    if (dr === 0 && cr === 0) {
+      badge.className = 'badge rounded-pill text-bg-light border'; badge.textContent = 'No amounts';
+    } else if (diff === 0) {
+      badge.className = 'badge rounded-pill badge-POSTED'; badge.textContent = 'Balanced';
+    } else {
+      badge.className = 'badge rounded-pill badge-ERROR'; badge.textContent = 'Out of balance by ' + Math.abs(diff).toFixed(2);
+    }
+  }
+
+  /* keep names as lines[0..n] so Spring binds a gap-free list */
+  function renumber() {
+    body.querySelectorAll('tr.tc-line').forEach(function (row, index) {
+      row.querySelector('.tc-line-no').textContent = index + 1;
+      row.querySelectorAll('[data-field]').forEach(function (el) {
+        el.name = 'lines[' + index + '].' + el.getAttribute('data-field');
+      });
+      var hidden = row.querySelector('input[data-field="partyId"]');
+      var label = row.querySelector('.tc-party-label');
+      hidden.id = 'party-' + index;
+      label.setAttribute('data-target', hidden.id);
+    });
+  }
+
+  document.getElementById('addLine').addEventListener('click', function () {
+    var rows = body.querySelectorAll('tr.tc-line');
+    var clone = rows[rows.length - 1].cloneNode(true);
+    clone.querySelectorAll('input').forEach(function (i) { i.value = ''; i.classList.remove('is-invalid'); });
+    clone.querySelectorAll('select').forEach(function (s) { s.selectedIndex = 0; });
+    clone.querySelectorAll('.tc-lookup-menu').forEach(function (m) { m.remove(); });
+    body.appendChild(clone);
+    renumber();
+    if (window.TurfClub) { window.TurfClub.initLookup(clone.querySelector('.tc-party-label')); }
+  });
+
+  body.addEventListener('click', function (e) {
+    var btn = e.target.closest('.tc-remove');
+    if (!btn) { return; }
+    if (body.querySelectorAll('tr.tc-line').length <= 2) {
+      btn.closest('tr').querySelectorAll('input').forEach(function (i) { i.value = ''; });
+      btn.closest('tr').querySelector('select').selectedIndex = 0;
+    } else {
+      btn.closest('tr').remove();
+    }
+    renumber(); recalc();
+  });
+
+  body.addEventListener('input', function (e) {
+    if (e.target.classList.contains('tc-debit') && e.target.value) {
+      e.target.closest('tr').querySelector('.tc-credit').value = '';
+    } else if (e.target.classList.contains('tc-credit') && e.target.value) {
+      e.target.closest('tr').querySelector('.tc-debit').value = '';
+    }
+    recalc();
+  });
+
+  var entity = document.getElementById('entityId');
+  if (entity && !entity.disabled) {
+    entity.addEventListener('change', function () {
+      if (confirm('Switch legal entity? The account list reloads and unsaved lines are cleared.')) {
+        window.location = '/journals/new?entityId=' + entity.value;
+      }
+    });
+  }
+
+  document.getElementById('journalForm').addEventListener('submit', renumber);
+  recalc();
+})();
+</script>
+</th:block>
+</body>
+</html>

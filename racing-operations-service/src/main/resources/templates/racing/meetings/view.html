@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title th:text="${meeting.meetingCode}">Meeting</title></head>
+<body>
+<div layout:fragment="content">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a th:href="@{/meetings}">Race Meetings</a></li>
+            <li class="breadcrumb-item active" th:text="${meeting.meetingCode}">code</li>
+        </ol>
+    </nav>
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-calendar-event"></i> <span th:text="${meeting.meetingCode}">code</span>
+                <span th:replace="~{common/fragments :: status(${meeting.status})}"></span></h1>
+            <div class="tc-subtitle">
+                <span th:text="${#temporals.format(meeting.meetingDate, 'EEEE dd MMMM yyyy')}">date</span>
+                · <span th:text="${meeting.venue.label}">venue</span>
+                · times are venue local time (<span th:text="${meeting.venue.timezoneName}">tz</span>), now
+                <span th:text="${#temporals.format(venueNow, 'HH:mm')}">now</span>
+            </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-outline-secondary" th:href="@{/meetings/{id}/print(id=${meeting.id})}" target="_blank"><i class="bi bi-printer me-1"></i>Print card</a>
+            <th:block th:if="${@access.canManage()}">
+                <a class="btn btn-outline-primary" th:if="${meeting.editable}" th:href="@{/meetings/{id}/races/new(id=${meeting.id})}"><i class="bi bi-plus-lg me-1"></i>Add race</a>
+                <form method="post" th:action="@{/meetings/{id}/status(id=${meeting.id})}" th:if="${meeting.status == 'PLANNED'}">
+                    <input type="hidden" name="action" value="OPEN"><input type="hidden" name="versionNo" th:value="${meeting.versionNo}">
+                    <button class="btn btn-success" type="submit"><i class="bi bi-megaphone me-1"></i>Publish card</button>
+                </form>
+                <form method="post" th:action="@{/meetings/{id}/status(id=${meeting.id})}" th:if="${meeting.status == 'OPEN'}" data-confirm="Complete this meeting? Every race must be OFFICIAL or CANCELLED.">
+                    <input type="hidden" name="action" value="COMPLETE"><input type="hidden" name="versionNo" th:value="${meeting.versionNo}">
+                    <button class="btn btn-success" type="submit"><i class="bi bi-flag-fill me-1"></i>Complete meeting</button>
+                </form>
+                <form method="post" th:action="@{/meetings/{id}/status(id=${meeting.id})}" th:if="${meeting.editable}" data-confirm="Cancel the whole meeting? All races are cancelled and runners scratched.">
+                    <input type="hidden" name="action" value="CANCEL"><input type="hidden" name="versionNo" th:value="${meeting.versionNo}">
+                    <button class="btn btn-outline-danger" type="submit"><i class="bi bi-x-octagon me-1"></i>Cancel meeting</button>
+                </form>
+            </th:block>
+        </div>
+    </div>
+
+    <div class="alert alert-info small" th:if="${meeting.status == 'PLANNED'}">
+        <i class="bi bi-info-circle me-1"></i>Add the races and take entries, then <b>Publish card</b> to open the meeting. Races can only be declared once the card is published.
+    </div>
+
+    <div class="card mb-3" th:if="${#lists.isEmpty(card)}">
+        <div class="card-body tc-empty"><i class="bi bi-flag"></i>No races yet.</div>
+    </div>
+
+    <div class="card mb-3" th:each="c : ${card}">
+        <div class="card-header tc-race-head d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+                <span class="fw-bold fs-6" th:text="|R${c.race().raceNo}|">R1</span>
+                <span class="fw-semibold" th:text="${c.race().raceName}">name</span>
+                <span th:replace="~{common/fragments :: status(${c.race().status})}"></span>
+                <div class="small text-muted">
+                    <i class="bi bi-clock"></i> <span th:text="${#temporals.format(c.race().scheduledStart, 'HH:mm')}">13:00</span>
+                    · <span th:text="|${c.race().distanceM} m ${c.race().surface}|">1200 m TURF</span>
+                    · purse <span class="tc-num" th:text="${#numbers.formatDecimal(c.race().purseAmount, 1, 'COMMA', 0, 'POINT')}">0</span>
+                    · <span th:text="|${c.liveRunners()} runner(s)|">runners</span>
+                </div>
+            </div>
+            <div class="d-flex gap-1">
+                <a class="btn btn-sm btn-outline-secondary" th:if="${@access.canManage() and c.race().status == 'SCHEDULED'}"
+                   th:href="@{/meetings/{id}/races/{rid}/edit(id=${meeting.id}, rid=${c.race().id})}"><i class="bi bi-pencil"></i></a>
+                <a class="btn btn-sm btn-primary" th:href="@{/races/{rid}(rid=${c.race().id})}"><i class="bi bi-box-arrow-in-right me-1"></i>Open race</a>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm table-tc mb-0 align-middle">
+                <thead><tr><th>No</th><th>Draw</th><th>Horse</th><th>Jockey</th><th>Trainer</th><th class="text-end">Kg</th><th>Status</th><th th:if="${c.race().status == 'OFFICIAL'}">Pos</th></tr></thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(c.runners())}"><td colspan="8" class="tc-empty small">No entries yet.</td></tr>
+                <tr th:each="e : ${c.runners()}" th:classappend="${e.live} ? '' : 'text-muted text-decoration-line-through'">
+                    <td><span class="tc-silks" th:text="${e.saddleclothNo}">1</span></td>
+                    <td><span class="tc-draw" th:if="${e.drawNo != null}" th:text="${e.drawNo}">3</span></td>
+                    <td class="fw-semibold" th:text="${e.horse.registeredName}">horse</td>
+                    <td th:text="${e.jockey != null} ? ${e.jockey.displayName} : 'to be named'">jockey</td>
+                    <td th:text="${e.trainer != null} ? ${e.trainer.displayName} : '-'">trainer</td>
+                    <td class="text-end tc-num" th:text="${e.carriedWeightKg}">57</td>
+                    <td><span th:replace="~{common/fragments :: status(${e.status})}"></span></td>
+                    <td th:if="${c.race().status == 'OFFICIAL'}">
+                        <th:block th:each="res : ${c.results()}"><span class="fw-bold" th:if="${res.entry.id == e.id}" th:text="${res.finishPosition != null} ? ${res.finishPosition} : (${res.disqualified} ? 'DQ' : '-')">1</span></th:block>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="card-footer small text-muted bg-white" th:if="${!#lists.isEmpty(c.officials())}">
+            <i class="bi bi-person-badge me-1"></i>
+            <span th:each="o, st : ${c.officials()}"><span th:text="|${o.roleCode}: ${o.official.displayName}|">official</span><span th:unless="${st.last}"> · </span></span>
+        </div>
+    </div>
+</div>
+</body>
+</html>

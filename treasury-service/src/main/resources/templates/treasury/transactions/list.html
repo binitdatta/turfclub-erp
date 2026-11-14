@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Statement Lines</title></head>
+<body>
+<div layout:fragment="content">
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-list-columns-reverse"></i> Statement Lines</h1>
+            <div class="tc-subtitle">IMPORTED (to match) · MATCHED (in an open reconciliation) · RECONCILED (final)</div>
+        </div>
+        <a class="btn btn-outline-success btn-excel" th:href="${@urls.export('/transactions/export')}"><i class="bi bi-file-earmark-excel me-1"></i>Export</a>
+    </div>
+    <div class="card">
+        <div class="card-body border-bottom">
+            <form class="tc-toolbar" method="get" th:action="@{/transactions}">
+                <div>
+                    <label class="form-label small mb-1" for="bankAccountId">Bank account</label>
+                    <select class="form-select form-select-sm" id="bankAccountId" name="bankAccountId" data-autosubmit>
+                        <option value="">All</option>
+                        <option th:each="b : ${accounts}" th:value="${b.id}" th:text="${b.label}" th:selected="${b.id == filter.bankAccountId()}">bank</option>
+                    </select>
+                </div>
+                <div class="flex-grow-1" style="max-width: 220px;">
+                    <label class="form-label small mb-1" for="q">Search</label>
+                    <input type="search" class="form-control form-control-sm" id="q" name="q" th:value="${filter.q()}" placeholder="Reference or description">
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="status">Status</label>
+                    <select class="form-select form-select-sm" id="status" name="status" data-autosubmit>
+                        <option value="">All</option>
+                        <option th:each="st : ${statuses}" th:value="${st.name()}" th:text="${st.name()}" th:selected="${st.name() == filter.status()}">IMPORTED</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="from">From</label>
+                    <input type="date" class="form-control form-control-sm" id="from" name="from" th:value="${filter.from()}">
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="to">To</label>
+                    <input type="date" class="form-control form-control-sm" id="to" name="to" th:value="${filter.to()}">
+                </div>
+                <div class="d-flex gap-1">
+                    <button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-search"></i> Search</button>
+                    <a class="btn btn-sm btn-outline-secondary" th:href="@{/transactions}">Reset</a>
+                </div>
+            </form>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover table-tc">
+                <thead>
+                <tr>
+                    <th>Bank account</th>
+                    <th th:replace="~{common/fragments :: sortHeader('valueDate', 'Date')}"></th>
+                    <th th:replace="~{common/fragments :: sortHeader('bankReference', 'Reference')}"></th>
+                    <th>Description</th>
+                    <th th:replace="~{common/fragments :: sortHeader('amount', 'Amount')}"></th>
+                    <th th:replace="~{common/fragments :: sortHeader('status', 'Status')}"></th>
+                    <th></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${page.totalElements == 0}"><td colspan="7" class="tc-empty"><i class="bi bi-inbox"></i>No statement lines match the filter.</td></tr>
+                <tr th:each="t : ${page.content}">
+                    <td class="small" th:text="${t.bankAccount.label}">bank</td>
+                    <td th:text="${#temporals.format(t.valueDate, 'dd MMM yyyy')}">date</td>
+                    <td class="fw-semibold" th:text="${t.bankReference}">ref</td>
+                    <td class="small" th:text="${t.description}">desc</td>
+                    <td class="text-end" th:classappend="${t.amount.signum() < 0} ? 'text-danger'" th:text="${#numbers.formatDecimal(t.amount, 1, 'COMMA', 2, 'POINT')}">0</td>
+                    <td><span th:replace="~{common/fragments :: status(${t.status})}"></span></td>
+                    <td class="tc-actions text-nowrap">
+                        <form class="d-inline" method="post" th:action="@{/transactions/{id}/post-gl(id=${t.id})}" th:if="${@access.canManage() and t.status == 'IMPORTED'}">
+                            <input type="hidden" name="back" value="/transactions">
+                            <button class="btn btn-sm btn-outline-primary" type="submit" th:title="${t.amount.signum() < 0} ? 'Post as bank charge' : 'Post as interest'"><i class="bi bi-journal-plus"></i></button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div th:replace="~{common/fragments :: pagination(${page})}"></div>
+    </div>
+</div>
+</body>
+</html>

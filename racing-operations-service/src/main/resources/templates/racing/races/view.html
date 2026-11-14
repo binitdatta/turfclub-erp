@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title th:text="${race.label}">Race</title></head>
+<body>
+<div layout:fragment="content">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a th:href="@{/meetings}">Race Meetings</a></li>
+            <li class="breadcrumb-item"><a th:href="@{/meetings/{id}(id=${meeting.id})}" th:text="${meeting.meetingCode}">code</a></li>
+            <li class="breadcrumb-item active" th:text="${race.label}">Race</li>
+        </ol>
+    </nav>
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-flag"></i> <span th:text="${race.label}">Race</span>
+                <span th:replace="~{common/fragments :: status(${race.status})}"></span></h1>
+            <div class="tc-subtitle">
+                <span th:text="${#temporals.format(race.scheduledStart, 'EEE dd MMM yyyy HH:mm')}">start</span>
+                · <span th:text="|${race.distanceM} m ${race.surface}|">dist</span>
+                · purse <span th:text="${#numbers.formatDecimal(race.purseAmount, 1, 'COMMA', 2, 'POINT')}">0</span>
+                · scratch deadline <b th:text="${#temporals.format(scratchDeadline, 'dd MMM HH:mm')}">deadline</b>
+                (venue time now <span th:text="${#temporals.format(venueNow, 'dd MMM HH:mm')}">now</span>)
+            </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2" th:if="${@access.canManage()}">
+            <form method="post" th:action="@{/races/{id}/status(id=${race.id})}" th:if="${race.status == 'SCHEDULED'}"
+                  data-confirm="Declare the field? Every runner is re-checked, the draw is made and the purse is committed to the GL.">
+                <input type="hidden" name="action" value="DECLARE"><input type="hidden" name="versionNo" th:value="${race.versionNo}">
+                <button class="btn btn-success" type="submit"><i class="bi bi-list-check me-1"></i>Declare field</button>
+            </form>
+            <form method="post" th:action="@{/races/{id}/status(id=${race.id})}" th:if="${race.status == 'DECLARED'}" data-confirm="Start the race?">
+                <input type="hidden" name="action" value="START"><input type="hidden" name="versionNo" th:value="${race.versionNo}">
+                <button class="btn btn-success" type="submit"><i class="bi bi-play-circle me-1"></i>Start race</button>
+            </form>
+            <a class="btn btn-primary" th:if="${race.status == 'RUNNING'}" th:href="@{/races/{id}/results(id=${race.id})}"><i class="bi bi-trophy me-1"></i>Enter results</a>
+            <form method="post" th:action="@{/races/{id}/status(id=${race.id})}" th:if="${race.status == 'SCHEDULED' or race.status == 'DECLARED'}"
+                  data-confirm="Cancel this race? All runners are scratched; a declared purse is released.">
+                <input type="hidden" name="action" value="CANCEL"><input type="hidden" name="versionNo" th:value="${race.versionNo}">
+                <button class="btn btn-outline-danger" type="submit"><i class="bi bi-x-octagon me-1"></i>Cancel race</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-xl-8">
+            <div class="card mb-4">
+                <div class="card-header"><i class="bi bi-award me-1"></i>Runners</div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-tc mb-0 align-middle">
+                        <thead><tr><th>No</th><th>Draw</th><th>Horse</th><th>Trainer</th><th>Jockey / weight</th><th>Status</th><th class="text-end"></th></tr></thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(runners)}"><td colspan="7" class="tc-empty small"><i class="bi bi-inbox"></i>No entries yet.</td></tr>
+                        <tr th:each="e : ${runners}" th:classappend="${e.live} ? '' : 'text-muted'">
+                            <td><span class="tc-silks" th:text="${e.saddleclothNo}">1</span></td>
+                            <td><span class="tc-draw" th:if="${e.drawNo != null}" th:text="${e.drawNo}">3</span></td>
+                            <td><span class="fw-semibold" th:text="${e.horse.registeredName}">horse</span>
+                                <div class="small text-muted" th:text="${e.horse.registrationNo}">reg</div></td>
+                            <td class="small" th:text="${e.trainer != null} ? ${e.trainer.displayName} : '-'">trainer</td>
+                            <td>
+                                <form class="d-flex gap-1 align-items-center" method="post" th:action="@{/races/{id}/entries/{eid}/rider(id=${race.id}, eid=${e.id})}"
+                                      th:if="${@access.canManage() and (e.status == 'ENTERED' or e.status == 'DECLARED')}">
+                                    <input type="hidden" name="versionNo" th:value="${e.versionNo}">
+                                    <div class="tc-lookup" style="min-width: 12rem;">
+                                        <input type="text" class="form-control form-control-sm" autocomplete="off" th:id="|jockeyLookup${e.id}|"
+                                               th:value="${e.jockey != null} ? ${e.jockey.label} : ''" placeholder="Jockey"
+                                               data-lookup="/lookup/parties?type=PERSON" th:attr="data-target=|jockey${e.id}|">
+                                        <input type="hidden" name="jockeyPartyId" th:id="|jockey${e.id}|" th:value="${e.jockey != null} ? ${e.jockey.id} : ''">
+                                    </div>
+                                    <input type="number" step="0.5" min="45" max="75" class="form-control form-control-sm text-end" style="width: 5rem;"
+                                           name="carriedWeightKg" th:value="${e.carriedWeightKg}" placeholder="kg">
+                                    <button class="btn btn-sm btn-outline-primary" type="submit" title="Save rider"><i class="bi bi-check2"></i></button>
+                                </form>
+                                <span class="small" th:unless="${@access.canManage() and (e.status == 'ENTERED' or e.status == 'DECLARED')}"
+                                      th:text="|${e.jockey != null ? e.jockey.displayName : 'to be named'}${e.carriedWeightKg != null ? ' · ' + e.carriedWeightKg + ' kg' : ''}|">jockey</span>
+                            </td>
+                            <td><span th:replace="~{common/fragments :: status(${e.status})}"></span></td>
+                            <td class="tc-actions">
+                                <form method="post" th:action="@{/races/{id}/entries/{eid}/scratch(id=${race.id}, eid=${e.id})}"
+                                      th:if="${@access.canManage() and (e.status == 'ENTERED' or e.status == 'DECLARED')}"
+                                      th:attr="data-confirm=|Scratch ${e.horse.registeredName}? The entry fee is not refunded.|">
+                                    <input type="hidden" name="versionNo" th:value="${e.versionNo}">
+                                    <button class="btn btn-sm btn-outline-danger" type="submit" title="Scratch"><i class="bi bi-x-circle"></i></button>
+                                </form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card mb-4" th:if="${@access.canManage() and race.status == 'SCHEDULED'}">
+                <div class="card-header"><i class="bi bi-plus-circle me-1"></i>Enter a horse</div>
+                <div class="card-body">
+                    <form class="tc-form" method="post" th:action="@{/races/{id}/entries(id=${race.id})}" th:object="${entryForm}">
+                        <div class="row g-2 align-items-end">
+                            <div class="col-md-4">
+                                <label class="form-label" for="horseLookup">Horse<span class="tc-req">*</span></label>
+                                <div class="tc-lookup">
+                                    <input type="text" class="form-control" id="horseLookup" autocomplete="off" th:value="${@lookups.horseLabel(entryForm.horseId)}"
+                                           data-lookup="/lookup/horses?active=true" data-target="horseId" placeholder="Active horses">
+                                    <input type="hidden" th:field="*{horseId}">
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label" for="entryJockeyLookup">Jockey</label>
+                                <div class="tc-lookup">
+                                    <input type="text" class="form-control" id="entryJockeyLookup" autocomplete="off" th:value="${@lookups.partyLabel(entryForm.jockeyPartyId)}"
+                                           data-lookup="/lookup/parties?type=PERSON" data-target="jockeyPartyId" placeholder="Optional until declaration">
+                                    <input type="hidden" th:field="*{jockeyPartyId}">
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label" for="trainerLookup">Trainer</label>
+                                <div class="tc-lookup">
+                                    <input type="text" class="form-control" id="trainerLookup" autocomplete="off" th:value="${@lookups.partyLabel(entryForm.trainerPartyId)}"
+                                           data-lookup="/lookup/parties?type=PERSON" data-target="trainerPartyId" placeholder="Blank = current trainer">
+                                    <input type="hidden" th:field="*{trainerPartyId}">
+                                </div>
+                            </div>
+                            <div class="col-md-1">
+                                <label class="form-label" for="carriedWeightKg">Kg</label>
+                                <input type="number" step="0.5" min="45" max="75" class="form-control text-end" th:field="*{carriedWeightKg}">
+                            </div>
+                            <div class="col-md-1 d-grid">
+                                <button class="btn btn-primary" type="submit" title="Enter"><i class="bi bi-plus-lg"></i></button>
+                            </div>
+                        </div>
+                        <div class="form-text">Checked live: the horse must be eligible on race day (horse registry), the jockey and trainer must hold valid licences
+                            (participants), and the jockey cannot ride in races less than <span th:text="${@racing.jockeyGapMinutes}">20</span> minutes apart.
+                            The RACING / ENTRY_FEE is charged to the main owner.</div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="card" th:if="${!#lists.isEmpty(results)}">
+                <div class="card-header"><i class="bi bi-trophy me-1"></i>Result
+                    <span class="badge badge-status rounded-pill" th:classappend="${race.status == 'OFFICIAL'} ? 'badge-OFFICIAL' : 'badge-PENDING'"
+                          th:text="${race.status == 'OFFICIAL'} ? 'OFFICIAL' : 'PROVISIONAL'">PROVISIONAL</span></div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-tc mb-0">
+                        <thead><tr><th>Pos</th><th>No</th><th>Horse</th><th>Jockey</th><th>Time</th><th>Notes</th></tr></thead>
+                        <tbody>
+                        <tr th:each="res : ${results}" th:classappend="${res.disqualified} ? 'table-danger' : ''">
+                            <td class="fw-bold" th:text="${res.finishPosition != null} ? ${res.finishPosition} : (${res.disqualified} ? 'DQ' : '-')">1</td>
+                            <td th:text="${res.entry.saddleclothNo}">1</td>
+                            <td th:text="${res.entry.horse.registeredName}">horse</td>
+                            <td class="small" th:text="${res.entry.jockey != null} ? ${res.entry.jockey.displayName} : ''">jockey</td>
+                            <td class="tc-num" th:text="${res.finishTimeText}">1:12.345</td>
+                            <td class="small" th:text="${res.stewardNotes != null} ? ${#strings.abbreviate(res.stewardNotes, 80)} : ''">notes</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-4">
+            <div class="card">
+                <div class="card-header"><i class="bi bi-person-badge me-1"></i>Race officials</div>
+                <ul class="list-group list-group-flush small">
+                    <li class="list-group-item text-muted" th:if="${#lists.isEmpty(officials)}">None assigned - a STEWARD is required to start the race and certify the result.</li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center" th:each="o : ${officials}">
+                        <span><b th:text="${@ref.label('RACE_OFFICIAL_ROLE', o.roleCode)}">Steward</b> · <span th:text="${o.official.label}">name</span></span>
+                        <form method="post" th:action="@{/races/{id}/officials/{oid}/delete(id=${race.id}, oid=${o.id})}"
+                              th:if="${@access.canManage() and race.status != 'OFFICIAL' and race.status != 'CANCELLED'}" data-confirm="Remove this official?">
+                            <button class="btn btn-sm btn-link text-danger p-0" type="submit" title="Remove"><i class="bi bi-x-lg"></i></button>
+                        </form>
+                    </li>
+                </ul>
+                <div class="card-body border-top" th:if="${@access.canManage() and race.status != 'OFFICIAL' and race.status != 'CANCELLED'}">
+                    <form class="tc-form" method="post" th:action="@{/races/{id}/officials(id=${race.id})}" th:object="${officialForm}">
+                        <label class="form-label" for="officialLookup">Official (needs an OFFICIAL licence)</label>
+                        <div class="tc-lookup mb-2">
+                            <input type="text" class="form-control form-control-sm" id="officialLookup" autocomplete="off"
+                                   data-lookup="/lookup/parties?type=PERSON" data-target="officialPartyId" placeholder="e.g. Raman">
+                            <input type="hidden" th:field="*{officialPartyId}">
+                        </div>
+                        <div class="d-flex gap-2">
+                            <select class="form-select form-select-sm" th:field="*{roleCode}">
+                                <option th:each="o : ${@ref.options('RACE_OFFICIAL_ROLE')}" th:value="${o.valueKey}" th:text="${o.valueLabel}">Steward</option>
+                            </select>
+                            <button class="btn btn-sm btn-primary" type="submit">Assign</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            <div th:replace="~{common/fragments :: recordMeta(${race})}"></div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

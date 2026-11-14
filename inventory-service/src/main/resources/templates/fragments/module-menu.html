@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="menu">
+    <div class="tc-sidebar-section">Inventory Control</div>
+    <a th:replace="~{common/fragments :: navItem('/', 'bi-speedometer2', 'Inventory Dashboard')}"></a>
+    <a th:replace="~{common/fragments :: navItem('/items', 'bi-box-seam', 'Items')}"></a>
+    <a th:replace="~{common/fragments :: navItem('/stock', 'bi-boxes', 'Stock on Hand')}"></a>
+    <a th:replace="~{common/fragments :: navItem('/stock/reorder', 'bi-exclamation-triangle', 'Reorder Report')}"></a>
+    <a th:replace="~{common/fragments :: navItem('/movements', 'bi-arrow-left-right', 'Stock Movements')}"></a>
+    <a th:replace="~{common/fragments :: navItem('/setup/categories', 'bi-tags', 'Categories and GL Classes')}"></a>
+    <a th:replace="~{common/fragments :: navItem('/setup/locations', 'bi-geo-alt', 'Stock Locations')}"></a>
+</div>
+</body>
+</html>

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Restaurants &amp; Events</title></head>
+<body>
+<div layout:fragment="content">
+    <div class="tc-hero mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <div class="text-white-50 small text-uppercase fw-semibold">Hospitality</div>
+                <h1 class="mb-1">Restaurants &amp; Events</h1>
+                <div class="text-white-50">Outlets and menus, table reservations, POS bills with sales tax, club events with bookings.</div>
+            </div>
+            <div class="d-flex gap-2" th:if="${@access.canManage()}">
+                <a class="btn btn-light fw-semibold" th:href="@{/reservations/new}"><i class="bi bi-calendar-plus me-1"></i>New reservation</a>
+                <a class="btn btn-outline-light" th:href="@{/orders/new}"><i class="bi bi-receipt me-1"></i>Open a bill</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="alert alert-warning" th:if="${stats == null}">
+        <i class="bi bi-info-circle me-1"></i>You can sign in, but you have no Hospitality role (HOSPITALITY_VIEW / HOSPITALITY_MANAGE).
+    </div>
+
+    <div class="row g-3 mb-4" th:if="${stats != null}">
+        <div class="col-6 col-md-4 col-xl-2" th:each="s : ${stats}">
+            <a class="tc-stat d-flex justify-content-between align-items-start text-decoration-none" th:href="@{${s.link()}}">
+                <div>
+                    <div class="tc-stat-label" th:text="${s.label()}">Label</div>
+                    <div class="tc-stat-value" th:if="${s.money()}" th:text="${#numbers.formatDecimal(s.value(), 1, 'COMMA', 2, 'POINT')}">0.00</div>
+                    <div class="tc-stat-value" th:unless="${s.money()}" th:text="${#numbers.formatInteger(s.value(), 1, 'COMMA')}">0</div>
+                </div>
+                <i th:class="'bi ' + ${s.icon()}"></i>
+            </a>
+        </div>
+    </div>
+
+    <div class="row g-4" th:if="${stats != null}">
+        <div class="col-lg-7">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-calendar-check me-1"></i>Today's reservations (<span th:text="${#temporals.format(today, 'EEE dd MMM')}">today</span>)</span>
+                    <a class="small" th:href="@{/reservations}">All</a>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover table-tc mb-0">
+                        <thead><tr><th>Time</th><th>Outlet</th><th>Table</th><th class="text-end">Party</th><th>For</th><th>Status</th></tr></thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(reservations)}"><td colspan="6" class="tc-empty"><i class="bi bi-calendar-x"></i>No reservations today.</td></tr>
+                        <tr th:each="r : ${reservations}">
+                            <td><a class="fw-semibold" th:href="@{/reservations/{id}(id=${r.id})}" th:text="${#temporals.format(r.reservationStart, 'HH:mm')}">19:00</a></td>
+                            <td th:text="${r.outlet.code}">GRILL</td>
+                            <td th:text="${r.table == null ? '-' : r.table.tableCode}">T1</td>
+                            <td class="text-end" th:text="${r.partySize}">2</td>
+                            <td th:text="${r.bookedFor}">name</td>
+                            <td><span th:replace="~{common/fragments :: status(${r.status})}"></span></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-calendar-event me-1"></i>Upcoming events</span>
+                    <a class="small" th:href="@{/events}">All</a>
+                </div>
+                <ul class="list-group list-group-flush small">
+                    <li class="list-group-item text-muted" th:if="${#lists.isEmpty(events)}">No events planned.</li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center" th:each="e : ${events}">
+                        <span>
+                            <a class="fw-semibold" th:href="@{/events/{id}(id=${e.id})}" th:text="${e.title}">event</a>
+                            <span class="text-muted d-block" th:text="|${#temporals.format(e.startAt, 'EEE dd MMM HH:mm')} · ${e.outlet.name}|">when</span>
+                        </span>
+                        <span class="text-end">
+                            <span th:replace="~{common/fragments :: status(${e.status})}"></span>
+                            <span class="d-block text-muted" th:text="|${booked.getOrDefault(e.id, 0)} / ${e.capacity}|">0 / 0</span>
+                        </span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

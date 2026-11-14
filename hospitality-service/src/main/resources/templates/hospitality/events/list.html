@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Club Events</title></head>
+<body>
+<div layout:fragment="content">
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-calendar-event"></i> Club Events</h1>
+            <div class="tc-subtitle">Luncheons, dinners and functions with a capacity and a price per attendee</div>
+        </div>
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-success btn-excel" th:href="${@urls.export('/events/export')}"><i class="bi bi-file-earmark-excel me-1"></i>Export</a>
+            <a class="btn btn-primary" th:if="${@access.canManage()}" th:href="@{/events/new}"><i class="bi bi-plus-lg me-1"></i>New event</a>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-body border-bottom">
+            <form class="tc-toolbar" method="get" th:action="@{/events}">
+                <div class="flex-grow-1" style="max-width: 240px;">
+                    <label class="form-label small mb-1" for="q">Search</label>
+                    <input type="search" class="form-control form-control-sm" id="q" name="q" th:value="${filter.q()}" placeholder="Code or title">
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="status">Status</label>
+                    <select class="form-select form-select-sm" id="status" name="status" data-autosubmit>
+                        <option value="">All</option>
+                        <option th:each="st : ${statuses}" th:value="${st.name()}" th:text="${st.name()}" th:selected="${st.name() == filter.status()}">PUBLISHED</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="from">From</label>
+                    <input type="date" class="form-control form-control-sm" id="from" name="from" th:value="${filter.from()}">
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="to">To</label>
+                    <input type="date" class="form-control form-control-sm" id="to" name="to" th:value="${filter.to()}">
+                </div>
+                <div class="d-flex gap-1">
+                    <button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-search"></i> Search</button>
+                    <a class="btn btn-sm btn-outline-secondary" th:href="@{/events}">Reset</a>
+                </div>
+            </form>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover table-tc">
+                <thead>
+                <tr>
+                    <th th:replace="~{common/fragments :: sortHeader('startAt', 'When')}"></th>
+                    <th th:replace="~{common/fragments :: sortHeader('title', 'Event')}"></th>
+                    <th>Outlet</th><th class="text-end">Booked</th>
+                    <th th:replace="~{common/fragments :: sortHeader('status', 'Status')}"></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${page.totalElements == 0}"><td colspan="5" class="tc-empty"><i class="bi bi-inbox"></i>No events match the filter.</td></tr>
+                <tr th:each="e : ${page.content}">
+                    <td th:text="${#temporals.format(e.startAt, 'EEE dd MMM yyyy HH:mm')}">when</td>
+                    <td><a class="fw-semibold" th:href="@{/events/{id}(id=${e.id})}" th:text="${e.title}">event</a>
+                        <span class="small text-muted d-block" th:text="${e.eventCode}">code</span></td>
+                    <td th:text="${e.outlet.name}">outlet</td>
+                    <td class="text-end" th:text="|${booked.getOrDefault(e.id, 0)} / ${e.capacity}|">0 / 0</td>
+                    <td><span th:replace="~{common/fragments :: status(${e.status})}"></span></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div th:replace="~{common/fragments :: pagination(${page})}"></div>
+    </div>
+</div>
+</body>
+</html>

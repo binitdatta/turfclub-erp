@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>AP Ageing</title></head>
+<body>
+<div layout:fragment="content">
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-hourglass-bottom"></i> AP Ageing</h1>
+            <div class="tc-subtitle">Open supplier balances (gross - executed payments) by days past due, as of
+                <b th:text="${#temporals.format(ageing.asOf(), 'dd MMM yyyy')}">date</b></div>
+        </div>
+        <a class="btn btn-outline-success btn-excel" th:href="${@urls.export('/ageing/export')}"><i class="bi bi-file-earmark-excel me-1"></i>Export</a>
+    </div>
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md" th:each="b : ${buckets}">
+            <div class="tc-stat">
+                <div class="tc-stat-label" th:text="${b}">bucket</div>
+                <div class="tc-stat-value" th:text="${#numbers.formatDecimal(ageing.totals().get(b), 1, 'COMMA', 2, 'POINT')}">0.00</div>
+            </div>
+        </div>
+        <div class="col-6 col-md">
+            <div class="tc-stat">
+                <div class="tc-stat-label">Total open</div>
+                <div class="tc-stat-value" th:text="${#numbers.formatDecimal(ageing.total(), 1, 'COMMA', 2, 'POINT')}">0.00</div>
+            </div>
+        </div>
+    </div>
+    <div class="card mb-4">
+        <div class="card-body border-bottom">
+            <form class="tc-toolbar" method="get" th:action="@{/ageing}">
+                <div>
+                    <label class="form-label small mb-1" for="asOf">As of</label>
+                    <input type="date" class="form-control form-control-sm" id="asOf" name="asOf" th:value="${ageing.asOf()}">
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="supplierId">Supplier</label>
+                    <select class="form-select form-select-sm" id="supplierId" name="supplierId" data-autosubmit>
+                        <option value="">All</option>
+                        <option th:each="s : ${suppliers}" th:value="${s.id}" th:text="${s.label}" th:selected="${s.id == supplierId}">SUP</option>
+                    </select>
+                </div>
+                <div class="d-flex gap-1">
+                    <button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-search"></i> Show</button>
+                    <a class="btn btn-sm btn-outline-secondary" th:href="@{/ageing}">Reset</a>
+                </div>
+            </form>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover table-tc mb-0">
+                <thead><tr><th>Supplier</th><th>Invoice</th><th>Date</th><th>Due</th><th class="text-end">Gross</th><th class="text-end">Paid</th>
+                    <th class="text-end">Balance</th><th class="text-end">Days overdue</th><th>Bucket</th></tr></thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(ageing.rows())}"><td colspan="9" class="tc-empty"><i class="bi bi-check2-circle"></i>Nothing open.</td></tr>
+                <tr th:each="r : ${ageing.rows()}">
+                    <td th:text="${r.invoice().supplier.label}">supplier</td>
+                    <td><a class="fw-semibold" th:href="@{/invoices/{id}(id=${r.invoice().id})}" th:text="${r.invoice().invoiceNumber}">INV</a></td>
+                    <td th:text="${#temporals.format(r.invoice().invoiceDate, 'dd MMM yyyy')}">date</td>
+                    <td th:text="${#temporals.format(r.invoice().dueDate, 'dd MMM yyyy')}">date</td>
+                    <td class="text-end" th:text="${#numbers.formatDecimal(r.invoice().grossAmount, 1, 'COMMA', 2, 'POINT')}">0</td>
+                    <td class="text-end" th:text="${#numbers.formatDecimal(r.paid(), 1, 'COMMA', 2, 'POINT')}">0</td>
+                    <td class="text-end fw-semibold" th:text="${#numbers.formatDecimal(r.balance(), 1, 'COMMA', 2, 'POINT')}">0</td>
+                    <td class="text-end" th:text="${r.daysOverdue()}">0</td>
+                    <td><span class="badge text-bg-light border" th:text="${r.bucket()}">Not due</span></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="card" style="max-width: 640px;">
+        <div class="card-header"><i class="bi bi-scale me-1"></i>Sub-ledger to GL (today)</div>
+        <ul class="list-group list-group-flush small">
+            <li class="list-group-item d-flex justify-content-between"><span>Open AP invoices</span><b th:text="${#numbers.formatDecimal(glCheck.subLedger(), 1, 'COMMA', 2, 'POINT')}">0</b></li>
+            <li class="list-group-item d-flex justify-content-between"><span>GL 2100 accounts payable (credit)</span><b th:text="${#numbers.formatDecimal(glCheck.glBalance(), 1, 'COMMA', 2, 'POINT')}">0</b></li>
+            <li class="list-group-item d-flex justify-content-between"><span>Difference (payables raised outside AP, events in transit)</span><b th:text="${#numbers.formatDecimal(glCheck.difference(), 1, 'COMMA', 2, 'POINT')}">0</b></li>
+        </ul>
+    </div>
+</div>
+</body>
+</html>

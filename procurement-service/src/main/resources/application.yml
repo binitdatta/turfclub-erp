@@ -1,0 +1,86 @@
+server:
+  port: ${PROCUREMENT_PORT:8111}
+  servlet:
+    session:
+      # every service runs on localhost - give each its own cookie or they overwrite each other
+      cookie:
+        name: TC_PROCUREMENT_SID
+      timeout: 30m
+  error:
+    include-message: never
+
+spring:
+  application:
+    name: procurement-service
+  datasource:
+    url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/procurement?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&preserveInstants=false&useUnicode=true&characterEncoding=utf8
+    username: ${MYSQL_USER:root}
+    password: ${MYSQL_PASSWORD:localroot}
+    hikari:
+      pool-name: procurement-pool
+      maximum-pool-size: 10
+  jpa:
+    open-in-view: false
+    hibernate:
+      # DDL is owned by /database scripts. Set JPA_DDL_AUTO=none to bypass validation while diagnosing.
+      ddl-auto: ${JPA_DDL_AUTO:validate}
+    properties:
+      hibernate:
+        # no hibernate.jdbc.time_zone: LocalDateTime values are stored exactly as entered (race times are venue
+        # wall-clock time); MySQL-generated timestamps (created_at ...) are UTC because the session runs in UTC
+        format_sql: false
+  thymeleaf:
+    cache: ${THYMELEAF_CACHE:false}
+  security:
+    oauth2:
+      client:
+        registration:
+          keycloak:
+            client-id: turfclub-web
+            client-authentication-method: none          # public client -> Spring applies PKCE (S256)
+            authorization-grant-type: authorization_code
+            redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
+            scope: openid,profile,email
+          # service account for the outbox relay and the inventory-service receipts API (client credentials)
+          svc:
+            provider: keycloak
+            client-id: svc-procurement
+            client-secret: ${SVC_CLIENT_SECRET:svc-procurement-secret}
+            authorization-grant-type: client_credentials
+        provider:
+          keycloak:
+            issuer-uri: ${KEYCLOAK_ISSUER:http://localhost:8080/realms/turfclub}
+            user-name-attribute: preferred_username
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER:http://localhost:8080/realms/turfclub}
+          audiences: turfclub-api
+
+turfclub:
+  module:
+    code: PROCUREMENT
+    name: Purchasing
+    icon: bi-cart3
+    stage: 7
+  outbox:
+    # delivers GOODS_RECEIVED and GOODS_RETURNED (with _FNB / _STORES GL class suffix) to finance-gl-service
+    relay-enabled: true
+    gl-url: ${GL_URL:http://localhost:8102}
+  procurement:
+    # segregation of duties: the user who raised a purchase order cannot approve it
+    separate-approver: ${PROCUREMENT_SEPARATE_APPROVER:true}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+
+logging:
+  pattern:
+    level: "%5p [%X{requestId:-}]"
+  level:
+    com.rollingstone.turfclub: INFO

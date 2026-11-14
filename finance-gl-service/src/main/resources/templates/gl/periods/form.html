@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Fiscal Period</title></head>
+<body>
+<div layout:fragment="content">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a th:href="@{/periods(entityId=${form.entityId})}">Fiscal Periods</a></li>
+            <li class="breadcrumb-item active" th:text="${form.id == null} ? 'New' : ${form.periodCode}">Period</li>
+        </ol>
+    </nav>
+    <div class="tc-page-header">
+        <h1><i class="bi bi-calendar-range"></i> <span th:text="${form.id == null} ? 'New fiscal period' : |Period ${form.periodCode}|">Period</span>
+            <th:block th:if="${period != null}"><span th:replace="~{common/fragments :: status(${period.status})}"></span></th:block></h1>
+    </div>
+    <div class="card" style="max-width: 760px;">
+        <div class="card-body">
+            <form class="tc-form" method="post" th:action="@{/periods/save}" th:object="${form}">
+                <div th:replace="~{common/fragments :: globalErrors}"></div>
+                <input type="hidden" th:field="*{id}">
+                <input type="hidden" th:field="*{versionNo}">
+                <fieldset th:disabled="${!@access.canManage()}">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label" for="entityId">Legal entity<span class="tc-req">*</span></label>
+                        <select class="form-select" th:field="*{entityId}" th:disabled="${form.id != null}">
+                            <option th:each="ent : ${entities}" th:value="${ent.id}" th:text="|${ent.code} - ${ent.name}|">RSTC</option>
+                        </select>
+                        <input type="hidden" th:if="${form.id != null}" name="entityId" th:value="${form.entityId}">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="periodCode">Period code<span class="tc-req">*</span></label>
+                        <input type="text" class="form-control" th:field="*{periodCode}" maxlength="20" placeholder="2027-01" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{periodCode}"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="startDate">Start date<span class="tc-req">*</span></label>
+                        <input type="date" class="form-control" th:field="*{startDate}" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{startDate}"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="endDate">End date<span class="tc-req">*</span></label>
+                        <input type="date" class="form-control" th:field="*{endDate}"
+                               th:classappend="${#fields.hasErrors('endDate') or #fields.hasErrors('rangeValid')} ? 'is-invalid'">
+                        <div class="invalid-feedback" th:errors="*{endDate}"></div>
+                        <div class="invalid-feedback" th:errors="*{rangeValid}"></div>
+                    </div>
+                </div>
+                <div class="form-text mt-2">Overlapping periods are rejected by the database. Dates cannot change once the period has journals.</div>
+                <div class="tc-form-actions">
+                    <button class="btn btn-primary" type="submit" th:if="${@access.canManage()}"><i class="bi bi-check2 me-1"></i>Save</button>
+                    <a class="btn btn-outline-secondary" th:href="@{/periods(entityId=${form.entityId})}">Back</a>
+                </div>
+                </fieldset>
+            </form>
+            <div th:replace="~{common/fragments :: recordMeta(${period})}"></div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Venue</title></head>
+<body>
+<div layout:fragment="content">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a th:href="@{/venues}">Venues</a></li>
+            <li class="breadcrumb-item active" th:text="${form.id == null} ? 'New' : ${form.code}">Venue</li>
+        </ol>
+    </nav>
+    <div class="tc-page-header">
+        <h1><i class="bi bi-geo-alt"></i> <span th:text="${form.id == null} ? 'New venue' : ${form.name}">Venue</span></h1>
+    </div>
+
+    <div class="card" style="max-width: 900px;">
+        <div class="card-body">
+            <form class="tc-form" method="post" th:action="@{/venues/save}" th:object="${form}">
+                <div th:replace="~{common/fragments :: globalErrors}"></div>
+                <input type="hidden" th:field="*{id}">
+                <input type="hidden" th:field="*{versionNo}">
+                <fieldset th:disabled="${!@access.canManage()}">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label" for="entityId">Legal entity<span class="tc-req">*</span></label>
+                        <select class="form-select" th:field="*{entityId}" th:errorclass="is-invalid">
+                            <option value="">-- select --</option>
+                            <option th:each="ent : ${entities}" th:value="${ent.id}" th:text="|${ent.code} - ${ent.name}|">RSTC</option>
+                        </select>
+                        <div class="invalid-feedback" th:errors="*{entityId}"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="code">Code<span class="tc-req">*</span></label>
+                        <input type="text" class="form-control text-uppercase" th:field="*{code}" maxlength="30"
+                               th:readonly="${form.id != null}" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{code}"></div>
+                    </div>
+                    <div class="col-md-12">
+                        <label class="form-label" for="name">Name<span class="tc-req">*</span></label>
+                        <input type="text" class="form-control" th:field="*{name}" maxlength="180" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{name}"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="timezoneName">Time zone<span class="tc-req">*</span></label>
+                        <input type="text" class="form-control" th:field="*{timezoneName}" list="tzList" maxlength="64" th:errorclass="is-invalid">
+                        <datalist id="tzList">
+                            <option th:each="z : ${@ref.options('TIMEZONE')}" th:value="${z.valueKey}" th:text="${z.valueLabel}"></option>
+                        </datalist>
+                        <div class="invalid-feedback" th:errors="*{timezoneName}"></div>
+                        <div class="form-text">IANA zone id. Race times are stored in UTC and shown in this zone.</div>
+                    </div>
+                    <div class="col-md-12">
+                        <label class="form-label" for="address">Address</label>
+                        <textarea class="form-control" th:field="*{address}" rows="2" maxlength="400" th:errorclass="is-invalid"></textarea>
+                        <div class="invalid-feedback" th:errors="*{address}"></div>
+                    </div>
+                </div>
+                <div class="tc-form-actions">
+                    <button class="btn btn-primary" type="submit" th:if="${@access.canManage()}"><i class="bi bi-check2 me-1"></i>Save</button>
+                    <a class="btn btn-outline-secondary" th:href="@{/venues}">Back to list</a>
+                    <a class="btn btn-outline-primary ms-auto" th:if="${form.id != null}" th:href="@{/calendar(venueId=${form.id})}">
+                        <i class="bi bi-calendar3 me-1"></i>Business calendar</a>
+                </div>
+                </fieldset>
+            </form>
+            <div th:replace="~{common/fragments :: recordMeta(${venue})}"></div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

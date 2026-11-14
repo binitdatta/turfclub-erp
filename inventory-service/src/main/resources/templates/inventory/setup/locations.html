@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Stock Locations</title></head>
+<body>
+<div layout:fragment="content">
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-geo-alt"></i> Stock Locations</h1>
+            <div class="tc-subtitle">Barns, kitchens, cellars and stores; movements are time-stamped in the venue's local time</div>
+        </div>
+    </div>
+    <div class="card mb-4">
+        <div class="table-responsive">
+            <table class="table table-sm table-hover table-tc mb-0">
+                <thead><tr><th>Venue</th><th>Code</th><th>Name</th><th th:if="${@access.canManage()}">Rename</th><th></th></tr></thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(locations)}"><td colspan="5" class="tc-empty"><i class="bi bi-inbox"></i>No locations yet.</td></tr>
+                <tr th:each="l : ${locations}">
+                    <td th:text="${l.venue.code}">MAIN</td>
+                    <td class="fw-semibold" th:text="${l.code}">KITCHEN</td>
+                    <td th:text="${l.name}">name</td>
+                    <td th:if="${@access.canManage()}">
+                        <form class="d-flex gap-1" method="post" th:action="@{/setup/locations}">
+                            <input type="hidden" name="id" th:value="${l.id}">
+                            <input type="hidden" name="versionNo" th:value="${l.versionNo}">
+                            <input type="hidden" name="venueId" th:value="${l.venue.id}">
+                            <input type="hidden" name="code" th:value="${l.code}">
+                            <input type="text" class="form-control form-control-sm" name="name" th:value="${l.name}" maxlength="120" style="max-width: 260px;">
+                            <button class="btn btn-sm btn-outline-primary" type="submit" title="Save"><i class="bi bi-check2"></i></button>
+                        </form>
+                    </td>
+                    <td class="tc-actions"><a class="btn btn-sm btn-outline-secondary" th:href="@{/stock(locationId=${l.id})}" title="Stock here"><i class="bi bi-boxes"></i></a></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="card" style="max-width: 820px;" th:if="${@access.canManage()}">
+        <div class="card-header"><i class="bi bi-plus-lg me-1"></i>New location</div>
+        <div class="card-body">
+            <form class="row g-2 align-items-end" method="post" th:action="@{/setup/locations}" th:object="${form}">
+                <div class="col-md-3">
+                    <label class="form-label small" for="venueId">Venue<span class="tc-req">*</span></label>
+                    <select class="form-select form-select-sm" th:field="*{venueId}">
+                        <option th:each="v : ${venues}" th:value="${v.id}" th:text="${v.label}">MAIN</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small" for="code">Code<span class="tc-req">*</span></label>
+                    <input type="text" class="form-control form-control-sm" th:field="*{code}" maxlength="40" placeholder="WINE-ROOM">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small" for="name">Name<span class="tc-req">*</span></label>
+                    <input type="text" class="form-control form-control-sm" th:field="*{name}" maxlength="120">
+                </div>
+                <div class="col-md-2 d-grid"><button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-plus-lg"></i> Add</button></div>
+            </form>
+        </div>
+    </div>
+</div>
+</body>
+</html>

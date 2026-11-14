@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Parties</title></head>
+<body>
+<div layout:fragment="content">
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-people"></i> Parties</h1>
+            <div class="tc-subtitle">One record per person or organisation - reused as member, owner, jockey, trainer, vet, supplier, customer or employee</div>
+        </div>
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-success btn-excel" th:href="${@urls.export('/parties/export')}">
+                <i class="bi bi-file-earmark-excel me-1"></i>Export</a>
+            <a class="btn btn-primary" th:if="${@access.canManage()}" th:href="@{/parties/new}">
+                <i class="bi bi-plus-lg me-1"></i>New party</a>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-body border-bottom">
+            <form class="tc-toolbar" method="get" th:action="@{/parties}">
+                <input type="hidden" name="sort" th:value="${param.sort}" th:if="${param.sort}">
+                <div class="flex-grow-1" style="max-width: 360px;">
+                    <label class="form-label small mb-1" for="q">Search</label>
+                    <input type="search" class="form-control form-control-sm" id="q" name="q" th:value="${q}"
+                           placeholder="Name, reference, email or phone">
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="type">Type</label>
+                    <select class="form-select form-select-sm" id="type" name="type" data-autosubmit>
+                        <option value="">All</option>
+                        <option th:each="t : ${partyTypes}" th:value="${t}" th:text="${t}" th:selected="${t == type}">PERSON</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="status">Status</label>
+                    <select class="form-select form-select-sm" id="status" name="status" data-autosubmit>
+                        <option value="">All</option>
+                        <option th:each="s : ${partyStatuses}" th:value="${s}" th:text="${s}" th:selected="${s == status}">ACTIVE</option>
+                    </select>
+                </div>
+                <div class="d-flex gap-1">
+                    <button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-search"></i> Search</button>
+                    <a class="btn btn-sm btn-outline-secondary" th:href="@{/parties}">Reset</a>
+                </div>
+            </form>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover table-tc">
+                <thead>
+                <tr>
+                    <th th:replace="~{common/fragments :: sortHeader('displayName', 'Name')}"></th>
+                    <th th:replace="~{common/fragments :: sortHeader('partyType', 'Type')}"></th>
+                    <th th:replace="~{common/fragments :: sortHeader('externalRef', 'Reference')}"></th>
+                    <th>Email</th>
+                    <th>Phone</th>
+                    <th th:replace="~{common/fragments :: sortHeader('status', 'Status')}"></th>
+                    <th class="text-end">Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${page.totalElements == 0}">
+                    <td colspan="7" class="tc-empty"><i class="bi bi-inbox"></i>No parties match the filter.</td>
+                </tr>
+                <tr th:each="p : ${page.content}">
+                    <td>
+                        <i class="bi me-1 text-primary" th:classappend="${p.partyType == 'PERSON'} ? 'bi-person' : 'bi-building'"></i>
+                        <a class="fw-semibold" th:href="@{/parties/{id}(id=${p.id})}" th:text="${p.displayName}">Name</a>
+                    </td>
+                    <td class="small" th:text="${p.partyType}">PERSON</td>
+                    <td><code th:text="${p.externalRef}">REF</code></td>
+                    <td class="small" th:text="${p.email}">email</td>
+                    <td class="small" th:text="${p.phone}">phone</td>
+                    <td><span th:replace="~{common/fragments :: status(${p.status})}"></span></td>
+                    <td class="tc-actions">
+                        <a class="btn btn-sm btn-outline-primary" th:href="@{/parties/{id}(id=${p.id})}">
+                            <i class="bi" th:classappend="${@access.canManage()} ? 'bi-pencil' : 'bi-eye'"></i></a>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div th:replace="~{common/fragments :: pagination(${page})}"></div>
+    </div>
+</div>
+</body>
+</html>

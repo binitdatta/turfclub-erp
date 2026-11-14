@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Posting Rules</title></head>
+<body>
+<div layout:fragment="content">
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-signpost-split"></i> Posting Rules</h1>
+            <div class="tc-subtitle">Which accounts each module's accounting event debits and credits - finance changes the mapping, not the code</div>
+        </div>
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-success btn-excel" th:href="${@urls.export('/posting-rules/export')}"><i class="bi bi-file-earmark-excel me-1"></i>Export</a>
+            <a class="btn btn-primary" th:if="${@access.canManage()}" th:href="@{/posting-rules/new(entityId=${entityId})}"><i class="bi bi-plus-lg me-1"></i>New rule</a>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-body border-bottom">
+            <form class="tc-toolbar" method="get" th:action="@{/posting-rules}">
+                <div class="flex-grow-1" style="max-width: 300px;">
+                    <label class="form-label small mb-1" for="q">Search</label>
+                    <input type="search" class="form-control form-control-sm" id="q" name="q" th:value="${q}" placeholder="Event code or account">
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="entityId">Entity</label>
+                    <select class="form-select form-select-sm" id="entityId" name="entityId" data-autosubmit>
+                        <option value="">All</option>
+                        <option th:each="ent : ${entities}" th:value="${ent.id}" th:text="${ent.code}" th:selected="${ent.id == entityId}">RSTC</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="module">Source module</label>
+                    <select class="form-select form-select-sm" id="module" name="module" data-autosubmit>
+                        <option value="">All</option>
+                        <option th:each="m : ${tc.modules}" th:value="${m.code}" th:text="${m.code}" th:selected="${m.code == module}">CORE</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="active">Status</label>
+                    <select class="form-select form-select-sm" id="active" name="active" data-autosubmit>
+                        <option value="">All</option>
+                        <option value="true" th:selected="${active == true}">Active</option>
+                        <option value="false" th:selected="${active == false}">Inactive</option>
+                    </select>
+                </div>
+                <div class="d-flex gap-1">
+                    <button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-search"></i> Search</button>
+                    <a class="btn btn-sm btn-outline-secondary" th:href="@{/posting-rules}">Reset</a>
+                </div>
+            </form>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover table-tc">
+                <thead>
+                <tr>
+                    <th th:replace="~{common/fragments :: sortHeader('sourceModule', 'Module')}"></th>
+                    <th th:replace="~{common/fragments :: sortHeader('eventCode', 'Event code')}"></th>
+                    <th>Debit</th>
+                    <th>Credit</th>
+                    <th>Entity</th>
+                    <th>Active</th>
+                    <th class="text-end"></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${page.totalElements == 0}"><td colspan="7" class="tc-empty"><i class="bi bi-inbox"></i>No posting rules match the filter.</td></tr>
+                <tr th:each="r : ${page.content}">
+                    <td><span class="badge text-bg-light border" th:text="${r.sourceModule}">CORE</span></td>
+                    <td><a class="fw-semibold" th:href="@{/posting-rules/{id}(id=${r.id})}" th:text="${r.eventCode}">EVENT</a></td>
+                    <td class="small"><span class="text-success fw-semibold">Dr</span> <span th:text="${r.debitAccount.label}">acct</span></td>
+                    <td class="small"><span class="text-danger fw-semibold">Cr</span> <span th:text="${r.creditAccount.label}">acct</span></td>
+                    <td><span class="badge text-bg-light border" th:text="${r.entity.code}">RSTC</span></td>
+                    <td><span th:replace="~{common/fragments :: yesNo(${r.active})}"></span></td>
+                    <td class="tc-actions"><a class="btn btn-sm btn-outline-primary" th:href="@{/posting-rules/{id}(id=${r.id})}">
+                        <i class="bi" th:classappend="${@access.canManage()} ? 'bi-pencil' : 'bi-eye'"></i></a></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div th:replace="~{common/fragments :: pagination(${page})}"></div>
+    </div>
+</div>
+</body>
+</html>

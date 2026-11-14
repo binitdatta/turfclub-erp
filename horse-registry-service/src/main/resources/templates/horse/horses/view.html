@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title th:text="${horse.registeredName}">Horse</title></head>
+<body>
+<div layout:fragment="content">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a th:href="@{/horses}">Horses</a></li>
+            <li class="breadcrumb-item active" th:text="${horse.registeredName}">Horse</li>
+        </ol>
+    </nav>
+
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-award"></i> <span th:text="${horse.registeredName}">Horse</span>
+                <span th:replace="~{common/fragments :: status(${horse.status})}"></span>
+                <span class="badge badge-status rounded-pill badge-WITHDRAWN" th:if="${withdrawnUntil != null}">WITHDRAWN</span>
+            </h1>
+            <div class="tc-subtitle">
+                <code th:text="${horse.registrationNo}">REG</code> &middot; <span th:text="${horse.sex}">COLT</span>
+                <span th:if="${horse.birthDate != null}"> &middot; foaled <span th:text="${horse.birthDate}"></span></span>
+                &middot; <span th:text="${@ref.label('HORSE_BREED', horse.breed)}">Thoroughbred</span>
+            </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-outline-secondary" th:href="@{/horses/{id}/pedigree(id=${horse.id})}"><i class="bi bi-diagram-3 me-1"></i>Pedigree</a>
+            <a class="btn btn-outline-primary" th:if="${@access.canManage() and horse.status != 'DECEASED'}" th:href="@{/horses/{id}/edit(id=${horse.id})}"><i class="bi bi-pencil me-1"></i>Edit</a>
+            <th:block th:if="${@access.canManage()}">
+                <form th:each="ns : ${nextStatuses}" method="post" th:action="@{/horses/{id}/status(id=${horse.id})}"
+                      th:attr="data-confirm=${ns.name() == 'ACTIVE'} ? null : |Change ${horse.registeredName} to ${ns.name()}?|">
+                    <input type="hidden" name="status" th:value="${ns.name()}">
+                    <input type="hidden" name="versionNo" th:value="${horse.versionNo}">
+                    <button type="submit" class="btn"
+                            th:classappend="${ns.name() == 'ACTIVE'} ? 'btn-success' : (${ns.name() == 'DECEASED'} ? 'btn-outline-dark' : 'btn-outline-warning')"
+                            th:text="${ns.actionLabel()}">Activate</button>
+                </form>
+            </th:block>
+        </div>
+    </div>
+
+    <div class="alert d-flex gap-2 align-items-start" th:classappend="${eligibility.eligible()} ? 'alert-success' : 'alert-warning'">
+        <i class="bi" th:classappend="${eligibility.eligible()} ? 'bi-check-circle-fill' : 'bi-exclamation-triangle-fill'"></i>
+        <div>
+            <b th:text="${eligibility.eligible()} ? 'Eligible to race today' : 'Not eligible to race today'">Eligible</b>
+            <ul class="mb-0 small" th:unless="${eligibility.eligible()}">
+                <li th:each="reason : ${eligibility.reasons()}" th:text="${reason}">reason</li>
+            </ul>
+        </div>
+    </div>
+
+    <ul class="nav nav-tabs mb-0" role="tablist">
+        <li class="nav-item"><button class="nav-link" th:classappend="${tab == 'overview'} ? 'active'" data-bs-toggle="tab" data-bs-target="#tab-overview" type="button">Overview</button></li>
+        <li class="nav-item"><button class="nav-link" th:classappend="${tab == 'ownership'} ? 'active'" data-bs-toggle="tab" data-bs-target="#tab-ownership" type="button">Ownership <span class="badge text-bg-light border" th:text="${#lists.size(owners)}">0</span></button></li>
+        <li class="nav-item"><button class="nav-link" th:classappend="${tab == 'documents'} ? 'active'" data-bs-toggle="tab" data-bs-target="#tab-documents" type="button">Documents <span class="badge text-bg-light border" th:text="${#lists.size(documents)}">0</span></button></li>
+        <li class="nav-item"><button class="nav-link" th:classappend="${tab == 'medical'} ? 'active'" data-bs-toggle="tab" data-bs-target="#tab-medical" type="button">Medical <span class="badge text-bg-light border" th:text="${#lists.size(medical)}">0</span></button></li>
+    </ul>
+
+    <div class="tab-content card border-top-0 rounded-top-0">
+        <!-- ============================== overview -->
+        <div class="tab-pane fade card-body" id="tab-overview" th:classappend="${tab == 'overview'} ? 'show active'">
+            <div class="row g-4">
+                <div class="col-lg-6">
+                    <dl class="row mb-0 small">
+                        <dt class="col-5">Registration no</dt><dd class="col-7" th:text="${horse.registrationNo}">REG</dd>
+                        <dt class="col-5">Registered name</dt><dd class="col-7" th:text="${horse.registeredName}">Name</dd>
+                        <dt class="col-5">Sex</dt><dd class="col-7" th:text="${horse.sex}">COLT</dd>
+                        <dt class="col-5">Foaled</dt><dd class="col-7" th:text="${horse.birthDate != null} ? ${horse.birthDate} : 'unknown'">date</dd>
+                        <dt class="col-5">Breed</dt><dd class="col-7" th:text="${@ref.label('HORSE_BREED', horse.breed)}">breed</dd>
+                        <dt class="col-5">Colour</dt><dd class="col-7" th:text="${horse.color != null} ? ${@ref.label('HORSE_COLOR', horse.color)} : '-'">colour</dd>
+                        <dt class="col-5">Country of birth</dt><dd class="col-7" th:text="${horse.countryOfBirth != null} ? ${@ref.label('COUNTRY', horse.countryOfBirth)} : '-'">US</dd>
+                        <dt class="col-5">Sire</dt>
+                        <dd class="col-7"><a th:if="${horse.sire != null}" th:href="@{/horses/{id}(id=${horse.sire.id})}" th:text="${horse.sire.label}">sire</a><span th:if="${horse.sire == null}" class="text-muted">unknown</span></dd>
+                        <dt class="col-5">Dam</dt>
+                        <dd class="col-7"><a th:if="${horse.dam != null}" th:href="@{/horses/{id}(id=${horse.dam.id})}" th:text="${horse.dam.label}">dam</a><span th:if="${horse.dam == null}" class="text-muted">unknown</span></dd>
+                        <dt class="col-5">Medical withdrawal</dt>
+                        <dd class="col-7"><span th:if="${withdrawnUntil != null}" class="text-danger fw-semibold" th:text="|until ${#temporals.format(withdrawnUntil, 'yyyy-MM-dd HH:mm')} UTC|">until</span><span th:if="${withdrawnUntil == null}">none</span></dd>
+                    </dl>
+                    <div th:replace="~{common/fragments :: recordMeta(${horse})}"></div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="fw-semibold mb-2"><i class="bi bi-diagram-2 me-1"></i>Offspring</div>
+                    <table class="table table-sm table-tc mb-0">
+                        <thead><tr><th>Horse</th><th>Sex</th><th>Foaled</th><th>Status</th></tr></thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(offspring)}"><td colspan="4" class="tc-empty small">No offspring recorded.</td></tr>
+                        <tr th:each="child : ${offspring}">
+                            <td><a th:href="@{/horses/{id}(id=${child.id})}" th:text="${child.label}">child</a></td>
+                            <td th:text="${child.sex}">FILLY</td>
+                            <td class="small" th:text="${child.birthDate}">date</td>
+                            <td><span th:replace="~{common/fragments :: status(${child.status})}"></span></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================== ownership -->
+        <div class="tab-pane fade card-body" id="tab-ownership" th:classappend="${tab == 'ownership'} ? 'show active'">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <div class="fw-semibold">In force today
+                    <span class="badge rounded-pill ms-1" th:classappend="${ownershipComplete} ? 'text-bg-success' : 'text-bg-warning'"
+                          th:text="|${#numbers.formatDecimal(ownershipTotal, 1, 2)} %|">100 %</span>
+                </div>
+                <a class="btn btn-sm btn-primary" th:if="${@access.canManage() and horse.status != 'DECEASED'}"
+                   th:href="@{/horses/{id}/ownership/new(id=${horse.id})}"><i class="bi bi-pie-chart me-1"></i>Set ownership structure</a>
+            </div>
+            <table class="table table-sm table-tc">
+                <thead><tr><th>Owner</th><th class="text-end">Share %</th><th>Since</th></tr></thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(owners)}"><td colspan="3" class="tc-empty small"><i class="bi bi-person-x"></i>No owners in force today - the horse cannot be activated.</td></tr>
+                <tr th:each="o : ${owners}">
+                    <td th:text="${o.owner.label}">owner</td>
+                    <td class="text-end tc-num" th:text="${#numbers.formatDecimal(o.ownershipPct, 1, 4)}">100</td>
+                    <td class="small" th:text="${o.effectiveFrom}">date</td>
+                </tr>
+                </tbody>
+            </table>
+            <div class="fw-semibold mt-4 mb-2"><i class="bi bi-clock-history me-1"></i>History</div>
+            <table class="table table-sm table-tc mb-0">
+                <thead><tr><th>Effective from</th><th>Effective to</th><th>Owner</th><th class="text-end">Share %</th><th>Recorded by</th></tr></thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(history)}"><td colspan="5" class="tc-empty small">No ownership recorded.</td></tr>
+                <tr th:each="o : ${history}" th:classappend="${o.isInForceOn(today)} ? '' : 'text-muted'">
+                    <td class="small" th:text="${o.effectiveFrom}">from</td>
+                    <td class="small" th:text="${o.effectiveTo != null} ? ${o.effectiveTo} : 'open'">to</td>
+                    <td th:text="${o.owner.label}">owner</td>
+                    <td class="text-end tc-num" th:text="${#numbers.formatDecimal(o.ownershipPct, 1, 4)}">100</td>
+                    <td class="small" th:text="${o.createdBy}">user</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- ============================== documents -->
+        <div class="tab-pane fade card-body" id="tab-documents" th:classappend="${tab == 'documents'} ? 'show active'">
+            <table class="table table-sm table-tc align-middle">
+                <thead><tr><th>Type</th><th>File</th><th>SHA-256</th><th>Uploaded</th><th>Verified</th><th>Expires</th><th class="text-end">Actions</th></tr></thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(documents)}"><td colspan="7" class="tc-empty small"><i class="bi bi-file-earmark"></i>No documents uploaded.</td></tr>
+                <tr th:each="d : ${documents}">
+                    <td th:text="${@ref.label('HORSE_DOCUMENT_TYPE', d.documentType)}">Passport</td>
+                    <td class="small"><a th:href="@{/horses/{id}/documents/{did}/download(id=${horse.id}, did=${d.id})}" th:text="${d.fileName}">file.pdf</a></td>
+                    <td class="small"><code th:title="${d.sha256}" th:text="${d.sha256 != null} ? ${#strings.substring(d.sha256, 0, 12)} + '...' : '-'">abc</code></td>
+                    <td class="small"><span th:text="${#temporals.format(d.createdAt, 'yyyy-MM-dd')}"></span> &middot; <span th:text="${d.createdBy}"></span></td>
+                    <td class="small">
+                        <span th:if="${d.verifiedAt != null}" class="text-success" th:text="${#temporals.format(d.verifiedAt, 'yyyy-MM-dd HH:mm')}">verified</span>
+                        <span th:if="${d.verifiedAt == null}" class="text-muted">not verified</span>
+                    </td>
+                    <td class="small">
+                        <form class="d-flex gap-1" method="post" th:action="@{/horses/{id}/documents/{did}/expiry(id=${horse.id}, did=${d.id})}" th:if="${@access.canManage()}">
+                            <input type="hidden" name="versionNo" th:value="${d.versionNo}">
+                            <input type="date" class="form-control form-control-sm" name="expiresOn" th:value="${d.expiresOn}" style="width: 9.5rem;"
+                                   th:classappend="${d.isExpired(today)} ? 'is-invalid' : (${d.isExpiringWithin(today, 30)} ? 'border-warning' : '')">
+                            <button class="btn btn-sm btn-outline-secondary" type="submit" title="Save expiry"><i class="bi bi-check2"></i></button>
+                        </form>
+                        <span th:unless="${@access.canManage()}" th:text="${d.expiresOn != null} ? ${d.expiresOn} : '-'">date</span>
+                        <span class="badge badge-status rounded-pill badge-EXPIRED" th:if="${d.isExpired(today)}">EXPIRED</span>
+                        <span class="badge badge-status rounded-pill badge-EXPIRING" th:if="${d.isExpiringWithin(today, 30)}">EXPIRING</span>
+                    </td>
+                    <td class="tc-actions text-nowrap">
+                        <a class="btn btn-sm btn-outline-primary" th:href="@{/horses/{id}/documents/{did}/download(id=${horse.id}, did=${d.id})}" title="Download"><i class="bi bi-download"></i></a>
+                        <th:block th:if="${@access.canManage()}">
+                            <form class="d-inline" method="post" th:action="@{/horses/{id}/documents/{did}/verify(id=${horse.id}, did=${d.id})}">
+                                <button class="btn btn-sm btn-outline-success" type="submit" title="Verify checksum"><i class="bi bi-shield-check"></i></button>
+                            </form>
+                            <form class="d-inline" method="post" th:action="@{/horses/{id}/documents/{did}/delete(id=${horse.id}, did=${d.id})}" data-confirm="Delete this document and its file?">
+                                <button class="btn btn-sm btn-outline-danger" type="submit" title="Delete"><i class="bi bi-trash"></i></button>
+                            </form>
+                        </th:block>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+
+            <form class="tc-form border rounded p-3 bg-light" method="post" enctype="multipart/form-data"
+                  th:action="@{/horses/{id}/documents(id=${horse.id})}" th:object="${uploadForm}" th:if="${@access.canManage()}">
+                <div class="fw-semibold mb-2"><i class="bi bi-cloud-upload me-1"></i>Upload a document</div>
+                <div class="row g-2 align-items-end">
+                    <div class="col-md-3">
+                        <label class="form-label" for="documentType">Type<span class="tc-req">*</span></label>
+                        <select class="form-select" th:field="*{documentType}" required>
+                            <option value="">-- select --</option>
+                            <option th:each="o : ${@ref.options('HORSE_DOCUMENT_TYPE')}" th:value="${o.valueKey}" th:text="${o.valueLabel}">Passport</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label" for="expiresOn">Expires on</label>
+                        <input type="date" class="form-control" th:field="*{expiresOn}">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="file">File<span class="tc-req">*</span></label>
+                        <input type="file" class="form-control" id="file" name="file" required
+                               accept=".pdf,.jpg,.jpeg,.png,.gif,.tif,.tiff,.heic,.doc,.docx,.xls,.xlsx,.txt,.csv">
+                    </div>
+                    <div class="col-md-2 d-grid">
+                        <button class="btn btn-primary" type="submit"><i class="bi bi-upload me-1"></i>Upload</button>
+                    </div>
+                </div>
+                <div class="form-text">Up to 20 MB. The SHA-256 checksum is recorded on upload; <i class="bi bi-shield-check"></i> re-checks the stored file.</div>
+            </form>
+        </div>
+
+        <!-- ============================== medical -->
+        <div class="tab-pane fade card-body" id="tab-medical" th:classappend="${tab == 'medical'} ? 'show active'">
+            <div class="d-flex justify-content-end mb-2">
+                <a class="btn btn-sm btn-primary" th:if="${@access.canManage()}" th:href="@{/horses/{id}/medical/new(id=${horse.id})}"><i class="bi bi-plus-lg me-1"></i>Add medical record</a>
+            </div>
+            <table class="table table-sm table-tc mb-0 align-middle">
+                <thead><tr><th>Recorded</th><th>Type</th><th>Veterinarian</th><th>Withdrawal until (UTC)</th><th>Notes</th><th class="text-end">Actions</th></tr></thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(medical)}"><td colspan="6" class="tc-empty small"><i class="bi bi-heart-pulse"></i>No medical records.</td></tr>
+                <tr th:each="m : ${medical}">
+                    <td class="small" th:text="${m.recordedOn}">date</td>
+                    <td th:text="${@ref.label('MEDICAL_RECORD_TYPE', m.recordType)}">type</td>
+                    <td class="small" th:text="${m.veterinarian != null} ? ${m.veterinarian.label} : '-'">vet</td>
+                    <td class="small">
+                        <span th:if="${m.withdrawalUntil != null}" th:text="${#temporals.format(m.withdrawalUntil, 'yyyy-MM-dd HH:mm')}">until</span>
+                        <span th:if="${m.withdrawalUntil == null}" class="text-muted">-</span>
+                        <span class="badge badge-status rounded-pill badge-WITHDRAWN" th:if="${m.isWithdrawnAt(now)}">WITHDRAWN</span>
+                    </td>
+                    <td class="small" th:text="${m.notes != null} ? ${#strings.abbreviate(m.notes, 90)} : ''">notes</td>
+                    <td class="tc-actions text-nowrap">
+                        <a class="btn btn-sm btn-outline-primary" th:href="@{/horses/{id}/medical/{rid}(id=${horse.id}, rid=${m.id})}">
+                            <i class="bi" th:classappend="${@access.canManage()} ? 'bi-pencil' : 'bi-eye'"></i></a>
+                        <form class="d-inline" method="post" th:if="${@access.canManage() and m.isWithdrawnAt(now)}"
+                              th:action="@{/horses/{id}/medical/{rid}/clear(id=${horse.id}, rid=${m.id})}" data-confirm="End this withdrawal now (vet clearance)?">
+                            <input type="hidden" name="versionNo" th:value="${m.versionNo}">
+                            <button class="btn btn-sm btn-outline-success" type="submit" title="Clear to race"><i class="bi bi-check2-circle"></i></button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+</body>
+</html>

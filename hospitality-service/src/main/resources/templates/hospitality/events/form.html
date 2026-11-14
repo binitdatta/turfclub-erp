@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Club Event</title></head>
+<body>
+<div layout:fragment="content">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a th:href="@{/events}">Club Events</a></li>
+            <li class="breadcrumb-item active" th:text="${form.id == null} ? 'New' : ${form.eventCode}">Event</li>
+        </ol>
+    </nav>
+    <div class="tc-page-header">
+        <h1><i class="bi bi-calendar-event"></i> <span th:text="${form.id == null} ? 'New event' : 'Edit event'">Event</span></h1>
+    </div>
+    <div class="card" style="max-width: 900px;">
+        <div class="card-body">
+            <form class="tc-form" method="post" th:action="@{/events}" th:object="${form}">
+                <div th:replace="~{common/fragments :: globalErrors}"></div>
+                <input type="hidden" th:field="*{id}">
+                <input type="hidden" th:field="*{versionNo}">
+                <fieldset th:disabled="${!@access.canManage()}">
+                <div class="row g-3">
+                    <div class="col-md-5">
+                        <label class="form-label" for="outletId">Outlet<span class="tc-req">*</span></label>
+                        <select class="form-select" th:field="*{outletId}" th:disabled="${form.id != null}" th:errorclass="is-invalid">
+                            <option value="">-</option>
+                            <option th:each="o : ${outlets}" th:value="${o.id}" th:text="|${o.label} (${o.capacity})|">PAVILION</option>
+                        </select>
+                        <input type="hidden" th:if="${form.id != null}" name="outletId" th:value="${form.outletId}">
+                        <div class="invalid-feedback" th:errors="*{outletId}"></div>
+                    </div>
+                    <div class="col-md-7">
+                        <label class="form-label" for="eventCode">Event code<span class="tc-req">*</span></label>
+                        <input type="text" class="form-control" th:field="*{eventCode}" maxlength="50" th:readonly="${form.id != null}"
+                               placeholder="EVT-20261121-GALA" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{eventCode}"></div>
+                    </div>
+                    <div class="col-md-12">
+                        <label class="form-label" for="title">Title<span class="tc-req">*</span></label>
+                        <input type="text" class="form-control" th:field="*{title}" maxlength="200" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{title}"></div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="startAt">Starts (venue time)<span class="tc-req">*</span></label>
+                        <input type="datetime-local" class="form-control" th:field="*{startAt}" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{startAt}"></div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="endAt">Ends<span class="tc-req">*</span></label>
+                        <input type="datetime-local" class="form-control" th:field="*{endAt}" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{endAt}"></div>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label" for="capacity">Capacity<span class="tc-req">*</span></label>
+                        <input type="number" min="1" class="form-control text-end" th:field="*{capacity}" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{capacity}"></div>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label" for="price">Price each<span class="tc-req">*</span></label>
+                        <input type="number" step="0.01" min="0" class="form-control text-end" th:field="*{price}" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{price}"></div>
+                    </div>
+                </div>
+                <div class="tc-form-actions">
+                    <button class="btn btn-primary" type="submit" th:if="${@access.canManage()}"><i class="bi bi-check2 me-1"></i>Save</button>
+                    <a class="btn btn-outline-secondary" th:href="@{/events}">Back to list</a>
+                </div>
+                </fieldset>
+            </form>
+            <div th:replace="~{common/fragments :: recordMeta(${event})}"></div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

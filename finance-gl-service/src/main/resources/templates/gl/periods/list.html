@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Fiscal Periods</title></head>
+<body>
+<div layout:fragment="content">
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-calendar-range"></i> Fiscal Periods</h1>
+            <div class="tc-subtitle">OPEN accepts postings &middot; SOFT_CLOSED blocks postings but can reopen &middot; CLOSED is final (TC_ADMIN can reopen)</div>
+        </div>
+        <a class="btn btn-primary" th:if="${@access.canManage()}" th:href="@{/periods/new(entityId=${entityId})}"><i class="bi bi-plus-lg me-1"></i>New period</a>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-xl-9">
+            <div class="card">
+                <div class="card-body border-bottom">
+                    <form class="tc-toolbar" method="get" th:action="@{/periods}">
+                        <div>
+                            <label class="form-label small mb-1" for="entityId">Legal entity</label>
+                            <select class="form-select form-select-sm" id="entityId" name="entityId" data-autosubmit>
+                                <option th:each="ent : ${entities}" th:value="${ent.id}" th:text="|${ent.code} - ${ent.name}|" th:selected="${ent.id == entityId}">RSTC</option>
+                            </select>
+                        </div>
+                    </form>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover table-tc">
+                        <thead><tr><th>Period</th><th>Start</th><th>End</th><th>Status</th><th class="text-end">Journals</th><th class="text-end">Actions</th></tr></thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(periods)}"><td colspan="6" class="tc-empty"><i class="bi bi-calendar-x"></i>No periods - generate a year on the right.</td></tr>
+                        <tr th:each="p : ${periods}">
+                            <td><a class="fw-semibold" th:href="@{/periods/{id}(id=${p.id})}" th:text="${p.periodCode}">2026-10</a></td>
+                            <td th:text="${p.startDate}">start</td>
+                            <td th:text="${p.endDate}">end</td>
+                            <td><span th:replace="~{common/fragments :: status(${p.status})}"></span></td>
+                            <td class="text-end"><a th:href="@{/journals(periodId=${p.id},entityId=${entityId})}" th:text="${journalCounts.get(p.id)}">0</a></td>
+                            <td class="tc-actions">
+                                <th:block th:if="${@access.canManage()}">
+                                    <form class="d-inline" method="post" th:action="@{/periods/{id}/status(id=${p.id})}" th:if="${p.status == 'OPEN'}">
+                                        <input type="hidden" name="target" value="SOFT_CLOSED">
+                                        <button class="btn btn-sm btn-outline-warning" type="submit" title="Soft close"><i class="bi bi-pause-circle"></i></button>
+                                    </form>
+                                    <form class="d-inline" method="post" th:action="@{/periods/{id}/status(id=${p.id})}" th:if="${p.status != 'CLOSED'}"
+                                          th:attr="data-confirm=|Close period ${p.periodCode}? Only a TC_ADMIN can reopen a closed period.|">
+                                        <input type="hidden" name="target" value="CLOSED">
+                                        <button class="btn btn-sm btn-outline-danger" type="submit" title="Close"><i class="bi bi-lock"></i></button>
+                                    </form>
+                                    <form class="d-inline" method="post" th:action="@{/periods/{id}/status(id=${p.id})}"
+                                          th:if="${p.status == 'SOFT_CLOSED' or (p.status == 'CLOSED' and @access.isAdmin())}">
+                                        <input type="hidden" name="target" value="OPEN">
+                                        <button class="btn btn-sm btn-outline-success" type="submit" title="Reopen"><i class="bi bi-unlock"></i></button>
+                                    </form>
+                                </th:block>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3" th:if="${@access.canManage()}">
+            <div class="card">
+                <div class="card-header"><i class="bi bi-magic me-1"></i>Generate a year</div>
+                <div class="card-body">
+                    <form method="post" th:action="@{/periods/generate}">
+                        <input type="hidden" name="entityId" th:value="${entityId}">
+                        <p class="small text-muted">Creates the missing monthly periods (code <code>yyyy-MM</code>) for the selected entity.</p>
+                        <input type="number" class="form-control mb-2" name="year" th:value="${nextYear}" min="2000" max="2100">
+                        <button class="btn btn-primary w-100" type="submit"><i class="bi bi-calendar-plus me-1"></i>Generate</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

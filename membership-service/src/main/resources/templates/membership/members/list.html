@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Members</title></head>
+<body>
+<div layout:fragment="content">
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-people"></i> Members</h1>
+            <div class="tc-subtitle">One membership per party; renewals extend the expiry date</div>
+        </div>
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-success btn-excel" th:href="${@urls.export('/members/export')}"><i class="bi bi-file-earmark-excel me-1"></i>Export</a>
+            <form method="post" th:action="@{/members/expire}" th:if="${@access.canManage()}">
+                <button class="btn btn-outline-secondary" type="submit" title="Normally run every night"><i class="bi bi-hourglass-bottom me-1"></i>Run expiry now</button>
+            </form>
+            <a class="btn btn-primary" th:if="${@access.canManage()}" th:href="@{/members/new}"><i class="bi bi-person-plus me-1"></i>New application</a>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-body border-bottom">
+            <form class="tc-toolbar" method="get" th:action="@{/members}">
+                <div class="flex-grow-1" style="max-width: 260px;">
+                    <label class="form-label small mb-1" for="q">Search</label>
+                    <input type="search" class="form-control form-control-sm" id="q" name="q" th:value="${filter.q()}" placeholder="Member no, name, party ref">
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="status">Status</label>
+                    <select class="form-select form-select-sm" id="status" name="status" data-autosubmit>
+                        <option value="">All</option>
+                        <option th:each="st : ${statuses}" th:value="${st.name()}" th:text="${st.name()}" th:selected="${st.name() == filter.status()}">ACTIVE</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="planId">Plan</label>
+                    <select class="form-select form-select-sm" id="planId" name="planId" data-autosubmit>
+                        <option value="">All</option>
+                        <option th:each="p : ${plans}" th:value="${p.id}" th:text="${p.code}" th:selected="${p.id == filter.planId()}">FULL</option>
+                    </select>
+                </div>
+                <div class="d-flex gap-1">
+                    <button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-search"></i> Search</button>
+                    <a class="btn btn-sm btn-outline-secondary" th:href="@{/members}">Reset</a>
+                </div>
+            </form>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover table-tc">
+                <thead>
+                <tr>
+                    <th th:replace="~{common/fragments :: sortHeader('memberNumber', 'Member no')}"></th>
+                    <th th:replace="~{common/fragments :: sortHeader('party.displayName', 'Name')}"></th>
+                    <th>Plan</th>
+                    <th th:replace="~{common/fragments :: sortHeader('joinedOn', 'Joined')}"></th>
+                    <th th:replace="~{common/fragments :: sortHeader('expiresOn', 'Expires')}"></th>
+                    <th th:replace="~{common/fragments :: sortHeader('status', 'Status')}"></th>
+                    <th></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${page.totalElements == 0}"><td colspan="7" class="tc-empty"><i class="bi bi-inbox"></i>No members match the filter.</td></tr>
+                <tr th:each="m : ${page.content}">
+                    <td><a class="fw-semibold" th:href="@{/members/{id}(id=${m.id})}" th:text="${m.memberNumber}">MBR</a></td>
+                    <td th:text="${m.party.label}">name</td>
+                    <td th:text="${m.plan.code}">FULL</td>
+                    <td th:text="${m.joinedOn}">date</td>
+                    <td th:text="${m.expiresOn == null ? '-' : m.expiresOn}">date</td>
+                    <td><span th:replace="~{common/fragments :: status(${m.status})}"></span></td>
+                    <td class="tc-actions"><a class="btn btn-sm btn-outline-primary" th:href="@{/members/{id}(id=${m.id})}" title="Open"><i class="bi bi-eye"></i></a></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div th:replace="~{common/fragments :: pagination(${page})}"></div>
+    </div>
+</div>
+</body>
+</html>

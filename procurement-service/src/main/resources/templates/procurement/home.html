@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Purchasing</title></head>
+<body>
+<div layout:fragment="content">
+    <div class="tc-hero mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <div class="text-white-50 small text-uppercase fw-semibold">Procurement</div>
+                <h1 class="mb-1">Purchasing</h1>
+                <div class="text-white-50">Suppliers, requisitions (also straight from the reorder report), purchase orders and goods receipts into stock.</div>
+            </div>
+            <div class="d-flex gap-2" th:if="${@access.canManage()}">
+                <a class="btn btn-light fw-semibold" th:href="@{/requisitions/new(fromReorder=true)}"><i class="bi bi-lightning-charge me-1"></i>Requisition from reorder report</a>
+                <a class="btn btn-outline-light" th:href="@{/orders/new}"><i class="bi bi-cart-plus me-1"></i>New order</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="alert alert-warning" th:if="${stats == null}">
+        <i class="bi bi-info-circle me-1"></i>You can sign in, but you have no Purchasing role (PROCUREMENT_VIEW / PROCUREMENT_MANAGE).
+    </div>
+
+    <div class="row g-3 mb-4" th:if="${stats != null}">
+        <div class="col-6 col-md-3 col-xl" th:each="s : ${stats}">
+            <a class="tc-stat d-flex justify-content-between align-items-start text-decoration-none" th:href="@{${s.link()}}">
+                <div>
+                    <div class="tc-stat-label" th:text="${s.label()}">Label</div>
+                    <div class="tc-stat-value" th:if="${s.money()}" th:text="${#numbers.formatDecimal(s.value(), 1, 'COMMA', 2, 'POINT')}">0.00</div>
+                    <div class="tc-stat-value" th:unless="${s.money()}" th:text="${#numbers.formatInteger(s.value(), 1, 'COMMA')}">0</div>
+                </div>
+                <i th:class="'bi ' + ${s.icon()}"></i>
+            </a>
+        </div>
+    </div>
+
+    <div class="row g-4" th:if="${stats != null}">
+        <div class="col-lg-7">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-hourglass-split me-1"></i>Open orders (awaiting goods)</span>
+                    <a class="small" th:href="@{/orders}">All orders</a>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover table-tc mb-0">
+                        <thead><tr><th>PO</th><th>Ordered</th><th>Supplier</th><th>Status</th></tr></thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(openOrders)}"><td colspan="4" class="tc-empty"><i class="bi bi-inbox"></i>No orders awaiting goods.</td></tr>
+                        <tr th:each="o : ${openOrders}">
+                            <td><a class="fw-semibold" th:href="@{/orders/{id}(id=${o.id})}" th:text="${o.poNumber}">PO</a></td>
+                            <td th:text="${#temporals.format(o.orderedOn, 'dd MMM yyyy')}">date</td>
+                            <td th:text="${o.supplier.label}">supplier</td>
+                            <td><span th:replace="~{common/fragments :: status(${o.status})}"></span></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-box-arrow-in-down me-1"></i>Latest goods receipts</span>
+                    <a class="small" th:href="@{/receipts}">All</a>
+                </div>
+                <ul class="list-group list-group-flush small">
+                    <li class="list-group-item text-muted" th:if="${#lists.isEmpty(receipts)}">No goods receipts yet.</li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center" th:each="g : ${receipts}">
+                        <span>
+                            <a class="fw-semibold" th:href="@{/receipts/{id}(id=${g.id})}" th:text="${g.receiptNumber}">GRN</a>
+                            <span class="text-muted d-block" th:text="${g.purchaseOrder.poNumber + ' · ' + g.purchaseOrder.supplier.party.displayName}">po</span>
+                        </span>
+                        <span th:replace="~{common/fragments :: status(${g.status})}"></span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

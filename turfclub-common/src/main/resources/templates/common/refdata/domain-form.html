@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Reference Domain</title></head>
+<body>
+<div layout:fragment="content">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a th:href="@{/admin/reference-data}">Reference Data</a></li>
+            <li class="breadcrumb-item active" th:text="${form.id == null} ? 'New domain' : ${form.domainCode}">Domain</li>
+        </ol>
+    </nav>
+    <div class="tc-page-header">
+        <h1><i class="bi bi-sliders"></i> <span th:text="${form.id == null} ? 'New reference domain' : 'Edit reference domain'">Domain</span></h1>
+    </div>
+
+    <div class="card" style="max-width: 820px;">
+        <div class="card-body">
+            <form class="tc-form" method="post" th:object="${form}"
+                  th:action="${form.id == null} ? @{/admin/reference-data} : @{/admin/reference-data/{id}(id=${form.id})}">
+                <div th:replace="~{common/fragments :: globalErrors}"></div>
+                <input type="hidden" th:field="*{id}">
+                <input type="hidden" th:field="*{versionNo}">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label" for="moduleCode">Module<span class="tc-req">*</span></label>
+                        <select class="form-select" th:field="*{moduleCode}" th:if="${central and form.id == null}"
+                                th:errorclass="is-invalid">
+                            <option th:each="m : ${modules}" th:value="${m.code}" th:text="|${m.code} - ${m.name}|">CORE</option>
+                        </select>
+                        <input type="text" class="form-control" th:field="*{moduleCode}" readonly
+                               th:unless="${central and form.id == null}">
+                        <div class="invalid-feedback" th:errors="*{moduleCode}"></div>
+                    </div>
+                    <div class="col-md-8">
+                        <label class="form-label" for="domainCode">Domain code<span class="tc-req">*</span></label>
+                        <input type="text" class="form-control text-uppercase" th:field="*{domainCode}" maxlength="60"
+                               th:readonly="${form.id != null}" th:errorclass="is-invalid" placeholder="e.g. HORSE_COLOR">
+                        <div class="invalid-feedback" th:errors="*{domainCode}"></div>
+                        <div class="form-text" th:if="${form.id != null}">The code is referenced by application code and cannot change.</div>
+                    </div>
+                    <div class="col-md-12">
+                        <label class="form-label" for="name">Name<span class="tc-req">*</span></label>
+                        <input type="text" class="form-control" th:field="*{name}" maxlength="120" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{name}"></div>
+                    </div>
+                    <div class="col-md-12">
+                        <label class="form-label" for="description">Description</label>
+                        <input type="text" class="form-control" th:field="*{description}" maxlength="250" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{description}"></div>
+                    </div>
+                </div>
+                <div class="tc-form-actions">
+                    <button class="btn btn-primary" type="submit"><i class="bi bi-check2 me-1"></i>Save</button>
+                    <a class="btn btn-outline-secondary" th:href="@{/admin/reference-data}">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+</body>
+</html>

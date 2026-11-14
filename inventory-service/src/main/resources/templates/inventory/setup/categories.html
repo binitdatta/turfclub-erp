@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Item Categories</title></head>
+<body>
+<div layout:fragment="content">
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-tags"></i> Item Categories</h1>
+            <div class="tc-subtitle">The GL class decides the inventory and expense accounts: FEED 1300 / 5300, FNB 1310 / 5200, STORES 1320 / 5500</div>
+        </div>
+    </div>
+    <div class="card mb-4">
+        <div class="table-responsive">
+            <table class="table table-sm table-hover table-tc mb-0">
+                <thead><tr><th>Code</th><th>Name</th><th>GL class</th><th th:if="${@access.canManage()}">Change</th></tr></thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(categories)}"><td colspan="4" class="tc-empty"><i class="bi bi-inbox"></i>No categories yet.</td></tr>
+                <tr th:each="c : ${categories}">
+                    <td class="fw-semibold" th:text="${c.code}">FEED</td>
+                    <td th:text="${c.name}">name</td>
+                    <td><span class="badge text-bg-light border" th:text="${classes.get(c.code)}">FEED</span></td>
+                    <td th:if="${@access.canManage()}">
+                        <form class="d-flex gap-1" method="post" th:action="@{/setup/categories}">
+                            <input type="hidden" name="id" th:value="${c.id}">
+                            <input type="hidden" name="versionNo" th:value="${c.versionNo}">
+                            <input type="hidden" name="code" th:value="${c.code}">
+                            <input type="text" class="form-control form-control-sm" name="name" th:value="${c.name}" maxlength="120" style="max-width: 220px;">
+                            <select class="form-select form-select-sm" name="glClass" style="max-width: 120px;">
+                                <option th:each="g : ${glClasses}" th:value="${g.valueKey}" th:text="${g.valueKey}" th:selected="${g.valueKey == classes.get(c.code)}">FEED</option>
+                            </select>
+                            <button class="btn btn-sm btn-outline-primary" type="submit" title="Save"><i class="bi bi-check2"></i></button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="card" style="max-width: 820px;" th:if="${@access.canManage()}">
+        <div class="card-header"><i class="bi bi-plus-lg me-1"></i>New category</div>
+        <div class="card-body">
+            <form class="row g-2 align-items-end" method="post" th:action="@{/setup/categories}" th:object="${form}">
+                <div class="col-md-3">
+                    <label class="form-label small" for="code">Code<span class="tc-req">*</span></label>
+                    <input type="text" class="form-control form-control-sm" th:field="*{code}" maxlength="40" placeholder="FNB_DAIRY">
+                </div>
+                <div class="col-md-5">
+                    <label class="form-label small" for="name">Name<span class="tc-req">*</span></label>
+                    <input type="text" class="form-control form-control-sm" th:field="*{name}" maxlength="120">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small" for="glClass">GL class<span class="tc-req">*</span></label>
+                    <select class="form-select form-select-sm" th:field="*{glClass}">
+                        <option th:each="g : ${glClasses}" th:value="${g.valueKey}" th:text="${g.valueKey}">FEED</option>
+                    </select>
+                </div>
+                <div class="col-md-2 d-grid"><button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-plus-lg"></i> Add</button></div>
+            </form>
+            <ul class="small text-muted mt-3 mb-0">
+                <li th:each="g : ${glClasses}"><b th:text="${g.valueKey}">FEED</b> <span th:text="${g.valueLabel}">label</span></li>
+            </ul>
+        </div>
+    </div>
+</div>
+</body>
+</html>

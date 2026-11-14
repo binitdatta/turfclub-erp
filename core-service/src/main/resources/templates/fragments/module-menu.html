@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="menu">
+    <div class="tc-sidebar-section">Enterprise Core</div>
+    <a th:replace="~{common/fragments :: navItem('/', 'bi-house-door', 'Portal Home')}"></a>
+    <a th:replace="~{common/fragments :: navItem('/legal-entities', 'bi-buildings', 'Legal Entities')}"></a>
+    <a th:replace="~{common/fragments :: navItem('/venues', 'bi-geo-alt', 'Venues')}"></a>
+    <a th:replace="~{common/fragments :: navItem('/parties', 'bi-people', 'Parties')}"></a>
+    <a th:replace="~{common/fragments :: navItem('/employees', 'bi-person-badge', 'Employees')}"></a>
+    <a th:replace="~{common/fragments :: navItem('/calendar', 'bi-calendar3', 'Business Calendar')}"></a>
+
+    <th:block th:if="${@access.isAuditorOrAdmin()}">
+        <div class="tc-sidebar-section">Security</div>
+        <a th:replace="~{common/fragments :: navItem('/security/users', 'bi-person-lock', 'Users')}"></a>
+        <a th:replace="~{common/fragments :: navItem('/security/roles', 'bi-shield-lock', 'Roles &amp; Permissions')}"></a>
+
+        <div class="tc-sidebar-section">Audit &amp; Compliance</div>
+        <a th:replace="~{common/fragments :: navItem('/audit/events', 'bi-clock-history', 'Audit Trail')}"></a>
+        <a th:replace="~{common/fragments :: navItem('/audit/security-events', 'bi-fingerprint', 'Security Events')}"></a>
+        <a th:replace="~{common/fragments :: navItem('/audit/exceptions', 'bi-exclamation-diamond', 'Business Exceptions')}"></a>
+    </th:block>
+</div>
+</body>
+</html>

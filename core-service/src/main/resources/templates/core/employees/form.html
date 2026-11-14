@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Employee</title></head>
+<body>
+<div layout:fragment="content">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a th:href="@{/employees}">Employees</a></li>
+            <li class="breadcrumb-item active" th:text="${form.id == null} ? 'New' : ${form.employeeNo}">Employee</li>
+        </ol>
+    </nav>
+    <div class="tc-page-header">
+        <h1><i class="bi bi-person-badge"></i> <span th:text="${form.id == null} ? 'New employee' : ${form.employeeNo}">Employee</span></h1>
+    </div>
+
+    <div class="card" style="max-width: 900px;">
+        <div class="card-body">
+            <form class="tc-form" method="post" th:action="@{/employees/save}" th:object="${form}">
+                <div th:replace="~{common/fragments :: globalErrors}"></div>
+                <input type="hidden" th:field="*{id}">
+                <input type="hidden" th:field="*{versionNo}">
+                <fieldset th:disabled="${!@access.canManage()}">
+                <div class="row g-3">
+                    <div class="col-md-8">
+                        <label class="form-label" for="partyLookup">Person<span class="tc-req">*</span></label>
+                        <div class="tc-lookup">
+                            <input type="text" class="form-control" id="partyLookup" autocomplete="off"
+                                   th:classappend="${#fields.hasErrors('partyId')} ? 'is-invalid'"
+                                   th:value="${@lookups.partyLabel(form.partyId)}"
+                                   data-lookup="/lookup/parties?type=PERSON" data-target="partyId"
+                                   placeholder="Type 2+ letters of the name or reference">
+                            <input type="hidden" th:field="*{partyId}">
+                            <div class="invalid-feedback" th:errors="*{partyId}"></div>
+                        </div>
+                        <div class="form-text">Create the person under <a th:href="@{/parties/new}">Parties</a> first if they don't exist.</div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="employeeNo">Employee no<span class="tc-req">*</span></label>
+                        <input type="text" class="form-control" th:field="*{employeeNo}" maxlength="32" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{employeeNo}"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="entityId">Legal entity<span class="tc-req">*</span></label>
+                        <select class="form-select" th:field="*{entityId}" th:errorclass="is-invalid">
+                            <option value="">-- select --</option>
+                            <option th:each="ent : ${entities}" th:value="${ent.id}" th:text="|${ent.code} - ${ent.name}|">RSTC</option>
+                        </select>
+                        <div class="invalid-feedback" th:errors="*{entityId}"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="status">Status<span class="tc-req">*</span></label>
+                        <select class="form-select" th:field="*{status}" th:errorclass="is-invalid">
+                            <option th:each="o : ${@ref.options('EMPLOYEE_STATUS')}" th:value="${o.valueKey}" th:text="${o.valueLabel}">Active</option>
+                        </select>
+                        <div class="invalid-feedback" th:errors="*{status}"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="startDate">Start date<span class="tc-req">*</span></label>
+                        <input type="date" class="form-control" th:field="*{startDate}" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{startDate}"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="endDate">End date</label>
+                        <input type="date" class="form-control" th:field="*{endDate}"
+                               th:classappend="${#fields.hasErrors('dateRangeValid')} ? 'is-invalid'">
+                        <div class="invalid-feedback" th:errors="*{dateRangeValid}"></div>
+                    </div>
+                </div>
+                <div class="tc-form-actions">
+                    <button class="btn btn-primary" type="submit" th:if="${@access.canManage()}"><i class="bi bi-check2 me-1"></i>Save</button>
+                    <a class="btn btn-outline-secondary" th:href="@{/employees}">Back to list</a>
+                </div>
+                </fieldset>
+            </form>
+            <div th:replace="~{common/fragments :: recordMeta(${employee})}"></div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

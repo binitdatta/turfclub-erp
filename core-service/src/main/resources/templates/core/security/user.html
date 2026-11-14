@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title th:text="${user.username}">User</title></head>
+<body>
+<div layout:fragment="content">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a th:href="@{/security/users}">Users</a></li>
+            <li class="breadcrumb-item active" th:text="${user.username}">user</li>
+        </ol>
+    </nav>
+    <div class="tc-page-header">
+        <h1><i class="bi bi-person-lock"></i> <span th:text="${user.username}">user</span></h1>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-xl-5">
+            <div class="card h-100">
+                <div class="card-header"><i class="bi bi-person me-1"></i>Account</div>
+                <div class="card-body">
+                    <dl class="row small mb-3">
+                        <dt class="col-sm-5 text-muted">Keycloak subject</dt><dd class="col-sm-7"><code th:text="${user.externalSubject}">sub</code></dd>
+                        <dt class="col-sm-5 text-muted">Identity provider</dt><dd class="col-sm-7" th:text="${user.identityProvider}">keycloak</dd>
+                        <dt class="col-sm-5 text-muted">Last login (UTC)</dt><dd class="col-sm-7" th:text="${#temporals.format(user.lastLoginAt, 'yyyy-MM-dd HH:mm:ss')}">-</dd>
+                    </dl>
+                    <form class="tc-form" method="post" th:action="@{/security/users/{id}(id=${user.id})}">
+                        <input type="hidden" name="versionNo" th:value="${user.versionNo}">
+                        <fieldset th:disabled="${!@access.isAdmin()}">
+                            <label class="form-label" for="partyLookup">Linked party (person)</label>
+                            <div class="tc-lookup mb-3">
+                                <input type="text" class="form-control" id="partyLookup" th:value="${@lookups.partyLabel(user.partyId)}"
+                                       data-lookup="/lookup/parties?type=PERSON" data-target="partyId" placeholder="Type to search">
+                                <input type="hidden" id="partyId" name="partyId" th:value="${user.partyId}">
+                            </div>
+                            <div class="form-check form-switch mb-2">
+                                <input class="form-check-input" type="checkbox" id="enabled" name="enabled" value="true" th:checked="${user.enabled}">
+                                <label class="form-check-label" for="enabled">Enabled in the application register</label>
+                            </div>
+                            <div class="form-text mb-2">Disabling here does not block Keycloak sign-in - disable the user in the realm as well.</div>
+                            <button class="btn btn-primary" type="submit" th:if="${@access.isAdmin()}"><i class="bi bi-check2 me-1"></i>Save</button>
+                        </fieldset>
+                    </form>
+                    <div th:replace="~{common/fragments :: recordMeta(${user})}"></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-7">
+            <div class="card">
+                <div class="card-header"><i class="bi bi-shield-check me-1"></i>Entity-scoped role assignments</div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover table-tc">
+                        <thead><tr><th>Role</th><th>Entity</th><th>Valid from</th><th>Valid to</th><th>Current</th><th></th></tr></thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(assignments)}">
+                            <td colspan="6" class="tc-empty"><i class="bi bi-shield"></i>No assignments recorded.</td>
+                        </tr>
+                        <tr th:each="a : ${assignments}">
+                            <td><code th:text="${a.role.code}">ROLE</code></td>
+                            <td th:text="${a.entity.code}">RSTC</td>
+                            <td class="small" th:text="${#temporals.format(a.validFrom, 'yyyy-MM-dd HH:mm')}">from</td>
+                            <td class="small" th:text="${#temporals.format(a.validTo, 'yyyy-MM-dd HH:mm')}">to</td>
+                            <td><span th:replace="~{common/fragments :: yesNo(${a.current})}"></span></td>
+                            <td class="tc-actions">
+                                <form method="post" th:if="${@access.isAdmin()}" data-confirm="Remove this role assignment?"
+                                      th:action="@{/security/users/{id}/roles/{aid}/delete(id=${user.id},aid=${a.id})}">
+                                    <button class="btn btn-sm btn-outline-danger" type="submit"><i class="bi bi-trash"></i></button>
+                                </form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="card-body border-top" th:if="${@access.isAdmin()}">
+                    <form class="tc-form" method="post" th:action="@{/security/users/{id}/roles(id=${user.id})}" th:object="${assignForm}">
+                        <div th:replace="~{common/fragments :: globalErrors}"></div>
+                        <div class="row g-2 align-items-end">
+                            <div class="col-md-4">
+                                <label class="form-label" for="roleId">Role</label>
+                                <select class="form-select form-select-sm" th:field="*{roleId}" th:errorclass="is-invalid">
+                                    <option value="">-- role --</option>
+                                    <option th:each="r : ${roles}" th:value="${r.id}" th:text="${r.code}">ROLE</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label" for="entityId">Entity</label>
+                                <select class="form-select form-select-sm" th:field="*{entityId}" th:errorclass="is-invalid">
+                                    <option value="">-- entity --</option>
+                                    <option th:each="ent : ${entities}" th:value="${ent.id}" th:text="${ent.code}">RSTC</option>
+                                </select>
+                            </div>
+                            <div class="col-md-5">
+                                <label class="form-label" for="validFrom">Valid from</label>
+                                <input type="datetime-local" class="form-control form-control-sm" th:field="*{validFrom}" th:errorclass="is-invalid">
+                            </div>
+                            <div class="col-md-5">
+                                <label class="form-label" for="validTo">Valid to (optional)</label>
+                                <input type="datetime-local" class="form-control form-control-sm" th:field="*{validTo}"
+                                       th:classappend="${#fields.hasErrors('rangeValid')} ? 'is-invalid'">
+                                <div class="invalid-feedback" th:errors="*{rangeValid}"></div>
+                            </div>
+                            <div class="col-md-3">
+                                <button class="btn btn-sm btn-primary w-100" type="submit"><i class="bi bi-plus-lg"></i> Assign</button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            <div class="alert alert-light border small mt-3 mb-0">
+                <i class="bi bi-info-circle me-1 text-primary"></i>Access in the application is driven by the Keycloak realm roles
+                in the user's token (see <a th:href="@{/me}">My profile</a>). These assignments are the application's
+                entity-scoped register used for reviews, reporting and segregation-of-duties checks.
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

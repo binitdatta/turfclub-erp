@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Bank Accounts</title></head>
+<body>
+<div layout:fragment="content">
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-bank"></i> Bank Accounts</h1>
+            <div class="tc-subtitle">Each bank account books to its own GL cash account; payments (AP) and receipts (AR) choose one</div>
+        </div>
+        <a class="btn btn-primary" th:if="${@access.canManage()}" th:href="@{/accounts/new}"><i class="bi bi-plus-lg me-1"></i>New bank account</a>
+    </div>
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table table-sm table-hover table-tc mb-0">
+                <thead><tr><th>Bank</th><th>Account</th><th>Currency</th><th>GL account</th><th>Status</th><th></th></tr></thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(accounts)}"><td colspan="6" class="tc-empty"><i class="bi bi-inbox"></i>No bank accounts yet.</td></tr>
+                <tr th:each="b : ${accounts}">
+                    <td><a class="fw-semibold" th:href="@{/accounts/{id}(id=${b.id})}" th:text="${b.bankName}">bank</a></td>
+                    <td th:text="${b.accountMask}">****</td>
+                    <td th:text="${b.currency}">USD</td>
+                    <td th:text="${b.glAccount.label}">1100</td>
+                    <td><span th:replace="~{common/fragments :: status(${b.status})}"></span></td>
+                    <td class="tc-actions"><a class="btn btn-sm btn-outline-secondary" th:href="@{/accounts/{id}(id=${b.id})}" title="Open"><i class="bi bi-eye"></i></a></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+</body>
+</html>

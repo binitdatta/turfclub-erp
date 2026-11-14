@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Supplier Invoice</title></head>
+<body>
+<div layout:fragment="content">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a th:href="@{/invoices}">Supplier Invoices</a></li>
+            <li class="breadcrumb-item active" th:text="${invoice.invoiceNumber}">INV</li>
+        </ol>
+    </nav>
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-receipt"></i> <span th:text="${invoice.invoiceNumber}">INV</span>
+                <span th:replace="~{common/fragments :: status(${invoice.status})}"></span></h1>
+            <div class="tc-subtitle"><span th:text="${invoice.reference}">AP-1</span> · <b th:text="${invoice.supplier.label}">supplier</b>
+                <th:block th:if="${invoice.purchaseOrder != null}"> · order <b th:text="${invoice.purchaseOrder.poNumber}">PO</b></th:block>
+                · dated <span th:text="${#temporals.format(invoice.invoiceDate, 'dd MMM yyyy')}">date</span>
+                · due <span th:text="${#temporals.format(invoice.dueDate, 'dd MMM yyyy')}">date</span>
+                · gross <b th:text="${invoice.currency + ' ' + #numbers.formatDecimal(invoice.grossAmount, 1, 'COMMA', 2, 'POINT')}">0.00</b>
+                · balance <b th:text="${#numbers.formatDecimal(balance, 1, 'COMMA', 2, 'POINT')}">0.00</b>
+                · entered by <span th:text="${invoice.createdBy}">user</span></div>
+        </div>
+        <div class="d-flex flex-wrap gap-2" th:if="${@access.canManage()}">
+            <th:block th:if="${invoice.status == 'DRAFT'}">
+                <a class="btn btn-outline-secondary" th:href="@{/invoices/{id}/edit(id=${invoice.id})}"><i class="bi bi-pencil me-1"></i>Header</a>
+                <form method="post" th:action="@{/invoices/{id}/status(id=${invoice.id})}">
+                    <input type="hidden" name="versionNo" th:value="${invoice.versionNo}">
+                    <button class="btn btn-success" name="action" value="APPROVE" type="submit"
+                            th:title="${separateApprover} ? 'Approved by a user other than the one who entered it' : 'Approve'">
+                        <i class="bi bi-check2-circle me-1"></i>Approve</button>
+                </form>
+            </th:block>
+            <th:block th:if="${invoice.status == 'APPROVED'}">
+                <form method="post" th:action="@{/invoices/{id}/status(id=${invoice.id})}">
+                    <input type="hidden" name="versionNo" th:value="${invoice.versionNo}">
+                    <button class="btn btn-primary" name="action" value="POST" type="submit"><i class="bi bi-journal-arrow-up me-1"></i>Post to the GL</button>
+                </form>
+                <form method="post" th:action="@{/invoices/{id}/status(id=${invoice.id})}">
+                    <input type="hidden" name="versionNo" th:value="${invoice.versionNo}">
+                    <button class="btn btn-outline-secondary" name="action" value="REOPEN" type="submit"><i class="bi bi-arrow-counterclockwise me-1"></i>Back to draft</button>
+                </form>
+            </th:block>
+            <form method="post" th:action="@{/invoices/{id}/status(id=${invoice.id})}" th:if="${invoice.status == 'DRAFT' or invoice.status == 'APPROVED'}">
+                <input type="hidden" name="versionNo" th:value="${invoice.versionNo}">
+                <button class="btn btn-outline-danger" name="action" value="VOID" type="submit"><i class="bi bi-x-circle me-1"></i>Void</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="alert alert-warning" th:if="${invoice.status == 'DRAFT' and linesTotal.compareTo(invoice.grossAmount) != 0}">
+        <i class="bi bi-exclamation-triangle me-1"></i>The lines add up to <b th:text="${#numbers.formatDecimal(linesTotal, 1, 'COMMA', 2, 'POINT')}">0</b>,
+        the invoice gross is <b th:text="${#numbers.formatDecimal(invoice.grossAmount, 1, 'COMMA', 2, 'POINT')}">0</b> - they must agree before approval.
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-header"><i class="bi bi-list-ol me-1"></i>Lines</div>
+        <div class="table-responsive">
+            <table class="table table-sm table-tc mb-0">
+                <thead><tr><th>#</th><th>PO line</th><th>Account</th><th>Description</th><th class="text-end">Amount</th><th class="text-end">Tax</th><th class="text-end">Total</th><th></th></tr></thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(lines)}"><td colspan="8" class="tc-empty"><i class="bi bi-inbox"></i>No lines yet.</td></tr>
+                <tr th:each="l : ${lines}">
+                    <td th:text="${l.lineNo}">1</td>
+                    <td th:text="${l.poLine == null ? '-' : l.poLine.label}">-</td>
+                    <td class="small" th:text="${l.account.label}">5500</td>
+                    <td th:text="${l.description}">description</td>
+                    <td class="text-end" th:text="${#numbers.formatDecimal(l.amount, 1, 'COMMA', 2, 'POINT')}">0</td>
+                    <td class="text-end" th:text="${#numbers.formatDecimal(l.taxAmount, 1, 'COMMA', 2, 'POINT')}">0</td>
+                    <td class="text-end fw-semibold" th:text="${#numbers.formatDecimal(l.total, 1, 'COMMA', 2, 'POINT')}">0</td>
+                    <td class="tc-actions">
+                        <form method="post" th:action="@{/invoices/{id}/lines/{lineId}/delete(id=${invoice.id}, lineId=${l.id})}"
+                              th:if="${invoice.status == 'DRAFT' and @access.canManage()}">
+                            <button class="btn btn-sm btn-outline-danger" type="submit" title="Remove"><i class="bi bi-trash"></i></button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+                <tfoot th:if="${!#lists.isEmpty(lines)}">
+                <tr class="fw-semibold"><td colspan="6" class="text-end">Lines total</td>
+                    <td class="text-end" th:text="${#numbers.formatDecimal(linesTotal, 1, 'COMMA', 2, 'POINT')}">0</td><td></td></tr>
+                </tfoot>
+            </table>
+        </div>
+        <div class="card-body border-top" th:if="${invoice.status == 'DRAFT' and @access.canManage()}">
+            <form class="row g-2 align-items-end" method="post" th:action="@{/invoices/{id}/lines(id=${invoice.id})}" th:object="${lineForm}">
+                <div class="col-md-3" th:if="${!#lists.isEmpty(poLines)}">
+                    <label class="form-label small" for="poLineId">PO line</label>
+                    <select class="form-select form-select-sm" th:field="*{poLineId}">
+                        <option value="">- expense line -</option>
+                        <option th:each="pl : ${poLines}" th:value="${pl.id}" th:text="${pl.label + ' ' + pl.item.description}">PO line</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small" for="accountId">Expense account</label>
+                    <select class="form-select form-select-sm" th:field="*{accountId}">
+                        <option value="">(PO line: 2110)</option>
+                        <option th:each="a : ${accounts}" th:value="${a.id}" th:text="${a.label}">5500</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small" for="description">Description</label>
+                    <input type="text" class="form-control form-control-sm" th:field="*{description}" maxlength="255">
+                </div>
+                <div class="col-md-1">
+                    <label class="form-label small" for="amount">Amount</label>
+                    <input type="number" step="0.01" min="0" class="form-control form-control-sm text-end" th:field="*{amount}">
+                </div>
+                <div class="col-md-1">
+                    <label class="form-label small" for="taxAmount">Tax</label>
+                    <input type="number" step="0.01" min="0" class="form-control form-control-sm text-end" th:field="*{taxAmount}">
+                </div>
+                <div class="col-md-1 d-grid"><button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-plus-lg"></i></button></div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card mb-4" th:if="${!#lists.isEmpty(match)}">
+        <div class="card-header"><i class="bi bi-intersect me-1"></i>Three-way match (order, receipt, invoice) - tolerance
+            <span th:text="${tolerance}">2</span> %</div>
+        <div class="table-responsive">
+            <table class="table table-sm table-tc mb-0">
+                <thead><tr><th>PO line</th><th class="text-end">Received value</th><th class="text-end">Invoiced elsewhere</th>
+                    <th class="text-end">Open to invoice</th><th class="text-end">This invoice</th><th class="text-end">Variance</th><th>Match</th></tr></thead>
+                <tbody>
+                <tr th:each="m : ${match}">
+                    <td><b th:text="${m.label()}">#1</b> <span class="text-muted small" th:text="${m.description()}">item</span></td>
+                    <td class="text-end" th:text="${#numbers.formatDecimal(m.receivedValue(), 1, 'COMMA', 2, 'POINT')}">0</td>
+                    <td class="text-end" th:text="${#numbers.formatDecimal(m.invoicedElsewhere(), 1, 'COMMA', 2, 'POINT')}">0</td>
+                    <td class="text-end" th:text="${#numbers.formatDecimal(m.open(), 1, 'COMMA', 2, 'POINT')}">0</td>
+                    <td class="text-end" th:text="${#numbers.formatDecimal(m.thisInvoice(), 1, 'COMMA', 2, 'POINT')}">0</td>
+                    <td class="text-end" th:text="${#numbers.formatDecimal(m.variance, 1, 'COMMA', 2, 'POINT')}">0</td>
+                    <td><span th:replace="~{common/fragments :: yesNo(${m.ok()})}"></span></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card mb-4" th:if="${invoice.status != 'DRAFT' and invoice.status != 'APPROVED' and invoice.status != 'VOID'}">
+        <div class="card-header"><i class="bi bi-send-check me-1"></i>Payments</div>
+        <div class="table-responsive">
+            <table class="table table-sm table-tc mb-0">
+                <thead><tr><th>Payment</th><th>Paid on</th><th>Bank</th><th class="text-end">Amount</th><th>Status</th><th></th></tr></thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(payments)}"><td colspan="6" class="tc-empty"><i class="bi bi-inbox"></i>Not paid yet.</td></tr>
+                <tr th:each="p : ${payments}">
+                    <td class="fw-semibold" th:text="${p.paymentReference}">APP</td>
+                    <td th:text="${#temporals.format(p.paidOn, 'dd MMM yyyy')}">date</td>
+                    <td class="small" th:text="${p.bankAccount == null ? '-' : p.bankAccount.label}">bank</td>
+                    <td class="text-end" th:text="${#numbers.formatDecimal(p.amount, 1, 'COMMA', 2, 'POINT')}">0</td>
+                    <td><span th:replace="~{common/fragments :: status(${p.status})}"></span></td>
+                    <td class="tc-actions text-nowrap">
+                        <th:block th:if="${@access.canManage()}">
+                            <form class="d-inline" method="post" th:action="@{/payments/{id}/status(id=${p.id})}" th:if="${p.status == 'PENDING'}">
+                                <input type="hidden" name="versionNo" th:value="${p.versionNo}"><input type="hidden" name="invoiceId" th:value="${invoice.id}">
+                                <button class="btn btn-sm btn-outline-success" name="action" value="EXECUTE" type="submit" title="Execute"><i class="bi bi-check2"></i></button>
+                            </form>
+                            <form class="d-inline" method="post" th:action="@{/payments/{id}/status(id=${p.id})}" th:if="${p.status != 'REVERSED'}">
+                                <input type="hidden" name="versionNo" th:value="${p.versionNo}"><input type="hidden" name="invoiceId" th:value="${invoice.id}">
+                                <button class="btn btn-sm btn-outline-danger" name="action" value="REVERSE" type="submit" title="Reverse / cancel"><i class="bi bi-arrow-return-left"></i></button>
+                            </form>
+                        </th:block>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="card-body border-top" th:if="${(invoice.status == 'POSTED' or invoice.status == 'PART_PAID') and payable.signum() > 0 and @access.canManage()}">
+            <form class="row g-2 align-items-end" method="post" th:action="@{/invoices/{id}/payments(id=${invoice.id})}" th:object="${paymentForm}">
+                <div class="col-md-4">
+                    <label class="form-label small" for="bankAccountId">From bank account</label>
+                    <select class="form-select form-select-sm" th:field="*{bankAccountId}">
+                        <option th:each="b : ${banks}" th:value="${b.id}" th:text="${b.label + ' (' + b.glAccount.accountCode + ')'}">bank</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small" for="amount">Amount</label>
+                    <input type="number" step="0.01" min="0.01" class="form-control form-control-sm text-end" th:field="*{amount}" th:placeholder="${payable}">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small" for="paidOn">Paid on</label>
+                    <input type="date" class="form-control form-control-sm" th:field="*{paidOn}">
+                </div>
+                <div class="col-md-2">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" th:field="*{execute}">
+                        <label class="form-check-label small" for="execute1">Execute now</label>
+                    </div>
+                </div>
+                <div class="col-md-2 d-grid"><button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-send"></i> Pay</button></div>
+            </form>
+            <div class="small text-muted mt-2">Open to pay: <b th:text="${#numbers.formatDecimal(payable, 1, 'COMMA', 2, 'POINT')}">0</b> (scheduled payments included).</div>
+        </div>
+    </div>
+
+    <div th:replace="~{common/fragments :: eventsTable(${events})}"></div>
+    <div th:replace="~{common/fragments :: recordMeta(${invoice})}"></div>
+</div>
+</body>
+</html>

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Trial Balance</title></head>
+<body>
+<div layout:fragment="content">
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-table"></i> Trial Balance</h1>
+            <div class="tc-subtitle">Posted and reversed journals (a reversal nets its original to zero). Leave "From" empty for balances since inception.</div>
+        </div>
+        <a class="btn btn-outline-success btn-excel" th:href="${@urls.export('/reports/trial-balance/export')}"><i class="bi bi-file-earmark-excel me-1"></i>Export</a>
+    </div>
+    <div class="card mb-3">
+        <div class="card-body">
+            <form class="tc-toolbar" method="get" th:action="@{/reports/trial-balance}">
+                <div>
+                    <label class="form-label small mb-1" for="entityId">Entity</label>
+                    <select class="form-select form-select-sm" id="entityId" name="entityId">
+                        <option th:each="ent : ${entities}" th:value="${ent.id}" th:text="${ent.code}" th:selected="${ent.id == entityId}">RSTC</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="currency">Currency</label>
+                    <select class="form-select form-select-sm" id="currency" name="currency">
+                        <option th:value="${currency}" th:text="${currency}" selected>USD</option>
+                        <option th:each="c : ${currencies}" th:if="${c != currency}" th:value="${c}" th:text="${c}">EUR</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="from">From</label>
+                    <input type="date" class="form-control form-control-sm" id="from" name="from" th:value="${from}">
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="to">To</label>
+                    <input type="date" class="form-control form-control-sm" id="to" name="to" th:value="${to}">
+                </div>
+                <button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-arrow-repeat"></i> Run</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="card" th:if="${tb != null}">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span><i class="bi bi-table me-1"></i><span th:text="${currency}">USD</span> &middot;
+                <span th:text="${from != null} ? ${from} : 'inception'">from</span> to <span th:text="${to}">to</span></span>
+            <span class="badge rounded-pill" th:classappend="${tb.balanced()} ? 'badge-POSTED' : 'badge-ERROR'"
+                  th:text="${tb.balanced()} ? 'Balanced' : 'NOT balanced'">Balanced</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover table-tc">
+                <thead>
+                <tr><th>Account</th><th>Name</th><th>Type</th>
+                    <th class="text-end">Total debits</th><th class="text-end">Total credits</th>
+                    <th class="text-end">Debit balance</th><th class="text-end">Credit balance</th><th></th></tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(tb.rows())}"><td colspan="8" class="tc-empty"><i class="bi bi-inbox"></i>No posted journals in this range.</td></tr>
+                <tr th:each="r : ${tb.rows()}">
+                    <td class="fw-semibold" th:text="${r.accountCode()}">1100</td>
+                    <td th:text="${r.accountName()}">name</td>
+                    <td class="small" th:text="${r.accountType()}">ASSET</td>
+                    <td class="text-end" th:text="${#numbers.formatDecimal(r.debit(), 1, 'COMMA', 2, 'POINT')}">0</td>
+                    <td class="text-end" th:text="${#numbers.formatDecimal(r.credit(), 1, 'COMMA', 2, 'POINT')}">0</td>
+                    <td class="text-end" th:text="${r.debitBalance().signum() == 0} ? '' : ${#numbers.formatDecimal(r.debitBalance(), 1, 'COMMA', 2, 'POINT')}">0</td>
+                    <td class="text-end" th:text="${r.creditBalance().signum() == 0} ? '' : ${#numbers.formatDecimal(r.creditBalance(), 1, 'COMMA', 2, 'POINT')}">0</td>
+                    <td class="tc-actions"><a class="btn btn-sm btn-outline-primary" title="Ledger"
+                        th:href="@{/reports/ledger(accountId=${r.accountId()},from=${from},to=${to})}"><i class="bi bi-receipt-cutoff"></i></a></td>
+                </tr>
+                </tbody>
+                <tfoot>
+                <tr class="fw-bold">
+                    <td colspan="3" class="text-end">Totals</td>
+                    <td class="text-end" th:text="${#numbers.formatDecimal(tb.totalDebit(), 1, 'COMMA', 2, 'POINT')}">0</td>
+                    <td class="text-end" th:text="${#numbers.formatDecimal(tb.totalCredit(), 1, 'COMMA', 2, 'POINT')}">0</td>
+                    <td class="text-end" th:text="${#numbers.formatDecimal(tb.totalDebitBalance(), 1, 'COMMA', 2, 'POINT')}">0</td>
+                    <td class="text-end" th:text="${#numbers.formatDecimal(tb.totalCreditBalance(), 1, 'COMMA', 2, 'POINT')}">0</td>
+                    <td></td>
+                </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+</div>
+</body>
+</html>

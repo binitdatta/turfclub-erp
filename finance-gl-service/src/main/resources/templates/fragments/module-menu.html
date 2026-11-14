@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="menu">
+    <div class="tc-sidebar-section">General Ledger</div>
+    <a th:replace="~{common/fragments :: navItem('/', 'bi-speedometer2', 'GL Dashboard')}"></a>
+    <a th:replace="~{common/fragments :: navItem('/journals', 'bi-journal-text', 'Journals')}"></a>
+    <a th:replace="~{common/fragments :: navItem('/accounts', 'bi-list-columns', 'Chart of Accounts')}"></a>
+    <a th:replace="~{common/fragments :: navItem('/periods', 'bi-calendar-range', 'Fiscal Periods')}"></a>
+    <a th:replace="~{common/fragments :: navItem('/posting-rules', 'bi-signpost-split', 'Posting Rules')}"></a>
+
+    <div class="tc-sidebar-section">Reports</div>
+    <a th:replace="~{common/fragments :: navItem('/reports/trial-balance', 'bi-table', 'Trial Balance')}"></a>
+    <a th:replace="~{common/fragments :: navItem('/reports/ledger', 'bi-receipt-cutoff', 'Account Ledger')}"></a>
+
+    <div class="tc-sidebar-section">Integration</div>
+    <a th:replace="~{common/fragments :: navItem('/events', 'bi-arrow-left-right', 'Accounting Events')}"></a>
+</div>
+</body>
+</html>

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Ticket Payout</title></head>
+<body>
+<div layout:fragment="content">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a th:href="@{/payouts}">Ticket Payouts</a></li>
+            <li class="breadcrumb-item active" th:text="${payout.ticket.ticketNumber}">TKT</li>
+        </ol>
+    </nav>
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-cash-stack"></i> <span th:text="${payout.ticket.ticketNumber}">TKT</span>
+                <span th:replace="~{common/fragments :: status(${payout.status})}"></span></h1>
+            <div class="tc-subtitle">
+                <a th:href="@{/races/{id}(id=${payout.ticket.pool.race.id})}" th:text="${payout.ticket.pool.race.fullLabel}">race</a> ·
+                <span th:text="${payout.ticket.pool.betType}">WIN</span> · stake
+                <span th:text="|${#numbers.formatDecimal(payout.ticket.stakeAmount, 1, 'COMMA', 2, 'POINT')} ${payout.ticket.currency}|">2.00</span>
+            </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2" th:if="${@access.canManage()}">
+            <form method="post" th:action="@{/payouts/{id}/status(id=${payout.id})}" th:if="${payout.status == 'PENDING'}">
+                <input type="hidden" name="versionNo" th:value="${payout.versionNo}">
+                <button class="btn btn-success" name="action" value="APPROVE" type="submit"><i class="bi bi-check2 me-1"></i>Approve</button>
+            </form>
+            <form method="post" th:action="@{/payouts/{id}/status(id=${payout.id})}" th:if="${payout.status == 'APPROVED'}"
+                  data-confirm="Pay this ticket at the window now?">
+                <input type="hidden" name="versionNo" th:value="${payout.versionNo}">
+                <button class="btn btn-primary" name="action" value="PAY" type="submit"><i class="bi bi-cash-coin me-1"></i>Pay</button>
+            </form>
+            <form method="post" th:action="@{/payouts/{id}/status(id=${payout.id})}" th:if="${payout.status == 'PENDING' or payout.status == 'APPROVED'}"
+                  data-confirm="Cancel this payout? The ticket will not be paid.">
+                <input type="hidden" name="versionNo" th:value="${payout.versionNo}">
+                <button class="btn btn-outline-danger" name="action" value="CANCEL" type="submit"><i class="bi bi-x-octagon me-1"></i>Cancel</button>
+            </form>
+        </div>
+    </div>
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-body">
+                    <dl class="row mb-0 small">
+                        <dt class="col-5">Gross payout</dt><dd class="col-7" th:text="${#numbers.formatDecimal(payout.grossAmount, 1, 'COMMA', 2, 'POINT')}">0</dd>
+                        <dt class="col-5">Tax withheld</dt><dd class="col-7" th:text="${#numbers.formatDecimal(payout.taxWithheld, 1, 'COMMA', 2, 'POINT')}">0</dd>
+                        <dt class="col-5">Paid to winner</dt><dd class="col-7 fw-semibold" th:text="${#numbers.formatDecimal(payout.paidAmount, 1, 'COMMA', 2, 'POINT')}">0</dd>
+                        <dt class="col-5">Payment reference</dt><dd class="col-7" th:text="${payout.paymentReference == null ? '-' : payout.paymentReference}">-</dd>
+                        <dt class="col-5">Paid (UTC)</dt><dd class="col-7" th:text="${payout.paidAt == null ? '-' : #temporals.format(payout.paidAt, 'yyyy-MM-dd HH:mm:ss')}">-</dd>
+                        <dt class="col-5">Winner</dt><dd class="col-7" th:text="${payout.beneficiary == null ? 'Not identified' : payout.beneficiary.label}">-</dd>
+                    </dl>
+                </div>
+            </div>
+            <div th:replace="~{common/fragments :: recordMeta(${payout})}"></div>
+        </div>
+        <div class="col-lg-6" th:if="${@access.canManage() and payout.status == 'PENDING'}">
+            <div class="card">
+                <div class="card-header"><i class="bi bi-person-check me-1"></i>Identify the winner</div>
+                <div class="card-body">
+                    <p class="small text-muted mb-2">Required before approval when tax is withheld (large winnings).</p>
+                    <form class="tc-form" method="post" th:action="@{/payouts/{id}/beneficiary(id=${payout.id})}">
+                        <input type="hidden" name="versionNo" th:value="${payout.versionNo}">
+                        <div class="tc-lookup mb-2">
+                            <input type="text" class="form-control" id="winnerLookup" autocomplete="off"
+                                   th:value="${payout.beneficiary == null ? '' : payout.beneficiary.label}"
+                                   data-lookup="/lookup/parties" data-target="beneficiaryPartyId" placeholder="Search parties">
+                            <input type="hidden" id="beneficiaryPartyId" name="beneficiaryPartyId" th:value="${payout.beneficiary == null ? '' : payout.beneficiary.id}">
+                        </div>
+                        <button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-check2 me-1"></i>Save winner</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

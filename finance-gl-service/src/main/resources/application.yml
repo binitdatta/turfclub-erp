@@ -1,0 +1,73 @@
+server:
+  port: ${GL_PORT:8102}
+  servlet:
+    session:
+      # every service runs on localhost - give each its own cookie or they overwrite each other
+      cookie:
+        name: TC_GL_SID
+      timeout: 30m
+  error:
+    include-message: never
+
+spring:
+  application:
+    name: finance-gl-service
+  datasource:
+    url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/financial_gl?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&preserveInstants=false&useUnicode=true&characterEncoding=utf8
+    username: ${MYSQL_USER:root}
+    password: ${MYSQL_PASSWORD:localroot}
+    hikari:
+      pool-name: gl-pool
+      maximum-pool-size: 10
+  jpa:
+    open-in-view: false
+    hibernate:
+      # DDL is owned by /database scripts. Set JPA_DDL_AUTO=none to bypass validation while diagnosing.
+      ddl-auto: ${JPA_DDL_AUTO:validate}
+    properties:
+      hibernate:
+        # no hibernate.jdbc.time_zone: LocalDateTime values are stored exactly as entered (race times are venue
+        # wall-clock time); MySQL-generated timestamps (created_at ...) are UTC because the session runs in UTC
+        format_sql: false
+  thymeleaf:
+    cache: ${THYMELEAF_CACHE:false}
+  security:
+    oauth2:
+      client:
+        registration:
+          keycloak:
+            client-id: turfclub-web
+            client-authentication-method: none          # public client -> Spring applies PKCE (S256)
+            authorization-grant-type: authorization_code
+            redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
+            scope: openid,profile,email
+        provider:
+          keycloak:
+            issuer-uri: ${KEYCLOAK_ISSUER:http://localhost:8080/realms/turfclub}
+            user-name-attribute: preferred_username
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER:http://localhost:8080/realms/turfclub}
+          audiences: turfclub-api
+
+turfclub:
+  module:
+    code: GL
+    name: General Ledger
+    icon: bi-journal-text
+    stage: 2
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+
+logging:
+  pattern:
+    level: "%5p [%X{requestId:-}]"
+  level:
+    com.rollingstone.turfclub: INFO

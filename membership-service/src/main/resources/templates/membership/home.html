@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Club Membership</title></head>
+<body>
+<div layout:fragment="content">
+    <div class="tc-hero mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <div class="text-white-50 small text-uppercase fw-semibold">Members</div>
+                <h1 class="mb-1">Club Membership</h1>
+                <div class="text-white-50">Plans, applications, members and their dependents, annual renewals invoiced to the GL.</div>
+            </div>
+            <div class="d-flex gap-2" th:if="${@access.canManage()}">
+                <a class="btn btn-light fw-semibold" th:href="@{/members/new}"><i class="bi bi-person-plus me-1"></i>New application</a>
+                <a class="btn btn-outline-light" th:href="@{/renewals}"><i class="bi bi-arrow-repeat me-1"></i>Renewals</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="alert alert-warning" th:if="${stats == null}">
+        <i class="bi bi-info-circle me-1"></i>You can sign in, but you have no Membership role (MEMBERSHIP_VIEW / MEMBERSHIP_MANAGE).
+    </div>
+
+    <div class="row g-3 mb-4" th:if="${stats != null}">
+        <div class="col-6 col-md-4 col-xl-2" th:each="s : ${stats}">
+            <a class="tc-stat d-flex justify-content-between align-items-start text-decoration-none" th:href="@{${s.link()}}">
+                <div>
+                    <div class="tc-stat-label" th:text="${s.label()}">Label</div>
+                    <div class="tc-stat-value" th:text="${#numbers.formatInteger(s.value(), 1, 'COMMA')}">0</div>
+                </div>
+                <i th:class="'bi ' + ${s.icon()}"></i>
+            </a>
+        </div>
+    </div>
+
+    <div class="row g-4" th:if="${stats != null}">
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-header"><i class="bi bi-hourglass-split me-1"></i>Expiring within 45 days</div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover table-tc mb-0">
+                        <thead><tr><th>Member</th><th>Plan</th><th>Expires</th></tr></thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(expiring)}"><td colspan="3" class="tc-empty"><i class="bi bi-check2-circle"></i>Nothing expiring soon.</td></tr>
+                        <tr th:each="m : ${expiring}">
+                            <td><a class="fw-semibold" th:href="@{/members/{id}(id=${m.id})}" th:text="${m.label}">member</a></td>
+                            <td th:text="${m.plan.code}">FULL</td>
+                            <td th:text="${#temporals.format(m.expiresOn, 'dd MMM yyyy')}">date</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-arrow-repeat me-1"></i>Renewals due</span>
+                    <form method="post" th:action="@{/renewals/generate}" th:if="${@access.canManage()}">
+                        <button class="btn btn-sm btn-outline-primary" type="submit"><i class="bi bi-plus-lg me-1"></i>Generate renewals due</button>
+                    </form>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover table-tc mb-0">
+                        <thead><tr><th>Member</th><th>Period</th><th class="text-end">Fee</th></tr></thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(due)}"><td colspan="3" class="tc-empty"><i class="bi bi-inbox"></i>No renewals due.</td></tr>
+                        <tr th:each="r : ${due}">
+                            <td><a th:href="@{/members/{id}(id=${r.member.id})}" th:text="${r.member.label}">member</a></td>
+                            <td th:text="|${r.periodStart} - ${r.periodEnd}|">period</td>
+                            <td class="text-end tc-num" th:text="${#numbers.formatDecimal(r.feeAmount, 1, 'COMMA', 2, 'POINT')}">0</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

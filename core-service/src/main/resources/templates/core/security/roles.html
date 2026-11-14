@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Roles &amp; Permissions</title></head>
+<body>
+<div layout:fragment="content">
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-shield-lock"></i> Roles &amp; Permissions</h1>
+            <div class="tc-subtitle">Roles mirror the Keycloak realm roles; permissions are fine-grained capability codes</div>
+        </div>
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-success btn-excel" th:href="@{/security/roles/export}"><i class="bi bi-file-earmark-excel me-1"></i>Export roles</a>
+            <a class="btn btn-outline-primary" th:if="${@access.isAdmin()}" th:href="@{/security/permissions/new}"><i class="bi bi-plus-lg me-1"></i>Permission</a>
+            <a class="btn btn-primary" th:if="${@access.isAdmin()}" th:href="@{/security/roles/new}"><i class="bi bi-plus-lg me-1"></i>Role</a>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-xl-5">
+            <div class="card mb-3">
+                <div class="card-header"><i class="bi bi-person-gear me-1"></i>Roles (<span th:text="${#lists.size(roles)}">0</span>)</div>
+                <div class="table-responsive" style="max-height: 520px;">
+                    <table class="table table-sm table-hover table-tc">
+                        <thead><tr><th>Code</th><th>Description</th><th></th></tr></thead>
+                        <tbody>
+                        <tr th:each="r : ${roles}">
+                            <td><code th:text="${r.code}">ROLE</code></td>
+                            <td class="small" th:text="${r.description}">desc</td>
+                            <td class="tc-actions"><a class="btn btn-sm btn-outline-primary" th:if="${@access.isAdmin()}"
+                                                      th:href="@{/security/roles/{id}(id=${r.id})}"><i class="bi bi-pencil"></i></a></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-header"><i class="bi bi-key me-1"></i>Permissions (<span th:text="${#lists.size(permissions)}">0</span>)</div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover table-tc">
+                        <thead><tr><th>Code</th><th>Description</th><th></th></tr></thead>
+                        <tbody>
+                        <tr th:each="p : ${permissions}">
+                            <td><code th:text="${p.code}">perm</code></td>
+                            <td class="small" th:text="${p.description}">desc</td>
+                            <td class="tc-actions"><a class="btn btn-sm btn-outline-primary" th:if="${@access.isAdmin()}"
+                                                      th:href="@{/security/permissions/{id}(id=${p.id})}"><i class="bi bi-pencil"></i></a></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-7" id="matrix">
+            <div class="card">
+                <div class="card-header"><i class="bi bi-grid-3x3 me-1"></i>Role &times; permission matrix</div>
+                <div class="table-responsive" style="max-height: 760px;">
+                    <table class="table table-sm table-bordered table-tc mb-0">
+                        <thead>
+                        <tr>
+                            <th>Role</th>
+                            <th th:each="p : ${permissions}" class="text-center small" th:title="${p.description}"
+                                th:text="${#strings.substringAfter(p.code, '.')}">perm</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="r : ${roles}">
+                            <td><code class="small" th:text="${r.code}">ROLE</code></td>
+                            <td th:each="p : ${permissions}" class="text-center">
+                                <th:block th:with="granted=${matrix.containsKey(r.id) and matrix.get(r.id).contains(p.id)}">
+                                    <form method="post" th:action="@{/security/matrix/toggle}" th:if="${@access.isAdmin()}" class="d-inline">
+                                        <input type="hidden" name="roleId" th:value="${r.id}">
+                                        <input type="hidden" name="permissionId" th:value="${p.id}">
+                                        <button type="submit" class="btn btn-sm p-0 border-0 bg-transparent"
+                                                th:title="${granted} ? 'Revoke' : 'Grant'">
+                                            <i class="bi fs-5" th:classappend="${granted} ? 'bi-check-square-fill text-primary' : 'bi-square text-muted'"></i>
+                                        </button>
+                                    </form>
+                                    <i th:unless="${@access.isAdmin()}" class="bi"
+                                       th:classappend="${granted} ? 'bi-check-square-fill text-primary' : 'bi-square text-muted'"></i>
+                                </th:block>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Item</title></head>
+<body>
+<div layout:fragment="content">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a th:href="@{/items}">Items</a></li>
+            <li class="breadcrumb-item active" th:text="${form.id == null} ? 'New' : ${form.sku}">Item</li>
+        </ol>
+    </nav>
+    <div class="tc-page-header">
+        <h1><i class="bi bi-box-seam"></i> <span th:text="${form.id == null} ? 'New item' : 'Edit item'">Item</span></h1>
+    </div>
+    <div class="card" style="max-width: 900px;">
+        <div class="card-body">
+            <form class="tc-form" method="post" th:action="@{/items}" th:object="${form}">
+                <div th:replace="~{common/fragments :: globalErrors}"></div>
+                <input type="hidden" th:field="*{id}">
+                <input type="hidden" th:field="*{versionNo}">
+                <fieldset th:disabled="${!@access.canManage()}">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label" for="sku">SKU<span class="tc-req">*</span></label>
+                        <input type="text" class="form-control" th:field="*{sku}" maxlength="70" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{sku}"></div>
+                    </div>
+                    <div class="col-md-8">
+                        <label class="form-label" for="description">Description<span class="tc-req">*</span></label>
+                        <input type="text" class="form-control" th:field="*{description}" maxlength="250" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{description}"></div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="categoryId">Category<span class="tc-req">*</span></label>
+                        <select class="form-select" th:field="*{categoryId}" th:errorclass="is-invalid">
+                            <option value="">Select...</option>
+                            <option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.code + ' - ' + c.name}">FEED</option>
+                        </select>
+                        <div class="invalid-feedback" th:errors="*{categoryId}"></div>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label" for="uom">Unit<span class="tc-req">*</span></label>
+                        <select class="form-select" th:field="*{uom}" th:errorclass="is-invalid">
+                            <option value="">Select...</option>
+                            <option th:each="u : ${units}" th:value="${u.valueKey}" th:text="${u.valueKey}">EA</option>
+                        </select>
+                        <div class="invalid-feedback" th:errors="*{uom}"></div>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label" for="standardCost">Standard cost<span class="tc-req">*</span></label>
+                        <input type="number" step="0.0001" min="0" class="form-control text-end" th:field="*{standardCost}" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{standardCost}"></div>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label" for="reorderPoint">Reorder point</label>
+                        <input type="number" step="0.001" min="0" class="form-control text-end" th:field="*{reorderPoint}" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{reorderPoint}"></div>
+                    </div>
+                    <div class="col-12">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" th:field="*{active}">
+                            <label class="form-check-label" for="active1">Active (inactive items can be issued but not taken into stock)</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="tc-form-actions">
+                    <button class="btn btn-primary" type="submit" th:if="${@access.canManage()}"><i class="bi bi-check2 me-1"></i>Save</button>
+                    <a class="btn btn-outline-secondary" th:href="${form.id == null} ? @{/items} : @{/items/{id}(id=${form.id})}">Cancel</a>
+                </div>
+                </fieldset>
+            </form>
+            <div th:replace="~{common/fragments :: recordMeta(${item})}"></div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

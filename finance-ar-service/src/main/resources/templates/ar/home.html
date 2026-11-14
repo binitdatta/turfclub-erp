@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Accounts Receivable</title></head>
+<body>
+<div layout:fragment="content">
+    <div class="tc-hero mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <div class="text-white-50 small text-uppercase fw-semibold">Finance</div>
+                <h1 class="mb-1">Accounts Receivable</h1>
+                <div class="text-white-50">What members, owners and other customers owe - invoices raised here and receivables taken over from membership, racing and hospitality.</div>
+            </div>
+            <div class="d-flex gap-2" th:if="${@access.canManage()}">
+                <a class="btn btn-light fw-semibold" th:href="@{/invoices/new}"><i class="bi bi-plus-lg me-1"></i>New invoice</a>
+                <a class="btn btn-outline-light" th:href="@{/imports}"><i class="bi bi-box-arrow-in-down me-1"></i>Module receivables</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="alert alert-warning" th:if="${stats == null}">
+        <i class="bi bi-info-circle me-1"></i>You can sign in, but you have no Accounts Receivable role (AR_VIEW / AR_MANAGE).
+    </div>
+
+    <div class="row g-3 mb-4" th:if="${stats != null}">
+        <div class="col-6 col-md-4 col-xl-2" th:each="s : ${stats}">
+            <a class="tc-stat d-flex justify-content-between align-items-start text-decoration-none" th:href="@{${s.link()}}">
+                <div>
+                    <div class="tc-stat-label" th:text="${s.label()}">Label</div>
+                    <div class="tc-stat-value" th:if="${s.money()}" th:text="${#numbers.formatDecimal(s.value(), 1, 'COMMA', 2, 'POINT')}">0.00</div>
+                    <div class="tc-stat-value" th:unless="${s.money()}" th:text="${#numbers.formatInteger(s.value(), 1, 'COMMA')}">0</div>
+                </div>
+                <i th:class="'bi ' + ${s.icon()}"></i>
+            </a>
+        </div>
+    </div>
+
+    <div class="row g-4" th:if="${stats != null}">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-hourglass-bottom me-1"></i>Open invoices by due date</span>
+                    <a class="small" th:href="@{/ageing}">Ageing</a>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover table-tc mb-0">
+                        <thead><tr><th>Customer</th><th>Invoice</th><th>Source</th><th>Due</th><th class="text-end">Balance</th><th>Bucket</th></tr></thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(due)}"><td colspan="6" class="tc-empty"><i class="bi bi-check2-circle"></i>Nothing is owed.</td></tr>
+                        <tr th:each="r : ${due}">
+                            <td th:text="${r.invoice().customer.displayName}">customer</td>
+                            <td><a class="fw-semibold" th:href="@{/invoices/{id}(id=${r.invoice().id})}" th:text="${r.invoice().invoiceNumber}">ARI</a></td>
+                            <td class="small" th:text="${r.invoice().sourceModule}">AR</td>
+                            <td th:text="${#temporals.format(r.invoice().dueDate, 'dd MMM yyyy')}">date</td>
+                            <td class="text-end" th:text="${#numbers.formatDecimal(r.balance(), 1, 'COMMA', 2, 'POINT')}">0.00</td>
+                            <td><span class="badge text-bg-light border" th:text="${r.bucket()}">Not due</span></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header"><i class="bi bi-scale me-1"></i>Sub-ledger vs GL</div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-tc mb-0">
+                        <thead><tr><th>Account</th><th class="text-end">AR open</th><th class="text-end">GL</th><th class="text-end">Diff</th></tr></thead>
+                        <tbody>
+                        <tr th:each="c : ${glCheck}">
+                            <td class="fw-semibold" th:text="${c.account()}">1200</td>
+                            <td class="text-end" th:text="${#numbers.formatDecimal(c.subLedger(), 1, 'COMMA', 2, 'POINT')}">0</td>
+                            <td class="text-end" th:text="${#numbers.formatDecimal(c.glBalance(), 1, 'COMMA', 2, 'POINT')}">0</td>
+                            <td class="text-end" th:classappend="${c.difference().signum() == 0} ? 'text-success' : 'text-warning'"
+                                th:text="${#numbers.formatDecimal(c.difference(), 1, 'COMMA', 2, 'POINT')}">0</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="card-body small text-muted">A difference means receivables posted before they reached AR (the import runs every minute) or events not listed in AR_IMPORT_EVENT.</div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

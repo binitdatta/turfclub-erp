@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- Sidebar link, highlighted when the current URL starts with href -->
+<a th:fragment="navItem(href, icon, label)" class="tc-nav-link"
+   th:href="@{${href}}"
+   th:classappend="${requestUri == href or (href != '/' and #strings.startsWith(requestUri, href))} ? 'active'">
+    <i th:class="'bi ' + ${icon}"></i><span th:text="${label}">Label</span>
+</a>
+
+<!-- Flash messages set via RedirectAttributes ("success" / "error") -->
+<div th:fragment="flash">
+    <div th:if="${success}" class="alert alert-success alert-dismissible fade show d-flex align-items-center gap-2" role="alert">
+        <i class="bi bi-check-circle-fill"></i><span th:text="${success}">Saved</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    <div th:if="${error}" class="alert alert-danger alert-dismissible fade show d-flex align-items-center gap-2" role="alert">
+        <i class="bi bi-exclamation-octagon-fill"></i><span th:text="${error}">Error</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    <div th:if="${warning}" class="alert alert-warning alert-dismissible fade show d-flex align-items-center gap-2" role="alert">
+        <i class="bi bi-exclamation-triangle-fill"></i><span th:text="${warning}">Warning</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+</div>
+
+<!-- Global (non-field) form errors; include inside a form that has th:object -->
+<div th:fragment="globalErrors" th:if="${#fields.hasGlobalErrors()}" class="alert alert-danger d-flex gap-2">
+    <i class="bi bi-exclamation-triangle-fill"></i>
+    <div><div th:each="err : ${#fields.globalErrors()}" th:text="${err}">error</div></div>
+</div>
+
+<!-- Pagination + record count for a Spring Data Page -->
+<div th:fragment="pagination(page)" class="d-flex flex-wrap justify-content-between align-items-center gap-2 px-3 py-2 border-top bg-white rounded-bottom">
+    <small class="text-muted" th:if="${page.totalElements > 0}"
+           th:text="|Showing ${page.number * page.size + 1}-${page.number * page.size + page.numberOfElements} of ${page.totalElements} records|">Showing</small>
+    <small class="text-muted" th:unless="${page.totalElements > 0}">No records</small>
+    <ul class="pagination pagination-sm mb-0" th:if="${page.totalPages > 1}">
+        <li class="page-item" th:classappend="${page.first} ? 'disabled'">
+            <a class="page-link" th:href="${@urls.page(0)}" aria-label="First"><i class="bi bi-chevron-double-left"></i></a>
+        </li>
+        <li class="page-item" th:classappend="${page.first} ? 'disabled'">
+            <a class="page-link" th:href="${@urls.page(page.number - 1)}" aria-label="Previous"><i class="bi bi-chevron-left"></i></a>
+        </li>
+        <li class="page-item" th:each="i : ${@urls.pageWindow(page)}" th:classappend="${i == page.number} ? 'active'">
+            <a class="page-link" th:href="${@urls.page(i)}" th:text="${i + 1}">1</a>
+        </li>
+        <li class="page-item" th:classappend="${page.last} ? 'disabled'">
+            <a class="page-link" th:href="${@urls.page(page.number + 1)}" aria-label="Next"><i class="bi bi-chevron-right"></i></a>
+        </li>
+        <li class="page-item" th:classappend="${page.last} ? 'disabled'">
+            <a class="page-link" th:href="${@urls.page(page.totalPages - 1)}" aria-label="Last"><i class="bi bi-chevron-double-right"></i></a>
+        </li>
+    </ul>
+</div>
+
+<!-- Sortable column header: <th th:replace="~{common/fragments :: sortHeader('name', 'Name')}"></th> -->
+<th th:fragment="sortHeader(property, label)">
+    <a th:href="${@urls.sort(property)}"><span th:text="${label}">Label</span><i th:class="'bi ' + ${@urls.sortIcon(property)}"></i></a>
+</th>
+
+<!-- Status badge: <span th:replace="~{common/fragments :: status(${row.status})}"></span> -->
+<span th:fragment="status(value)" class="badge badge-status rounded-pill"
+      th:classappend="${'badge-' + value}" th:text="${value}">STATUS</span>
+
+<!-- Yes/No badge -->
+<span th:fragment="yesNo(value)" class="badge badge-status rounded-pill"
+      th:classappend="${value} ? 'badge-true' : 'badge-false'" th:text="${value} ? 'Yes' : 'No'">Yes</span>
+
+<!-- Created/updated footer for maintenance forms; entity may be null for new records -->
+<div th:fragment="recordMeta(entity)" class="tc-meta mt-3" th:if="${entity != null and entity.id != null}">
+    <i class="bi bi-clock-history me-1"></i>
+    Created <span th:text="${#temporals.format(entity.createdAt, 'yyyy-MM-dd HH:mm')}"></span> by <b th:text="${entity.createdBy}"></b>
+    &middot; Updated <span th:text="${#temporals.format(entity.updatedAt, 'yyyy-MM-dd HH:mm')}"></span> by <b th:text="${entity.updatedBy}"></b>
+    &middot; Version <span th:text="${entity.versionNo}"></span>
+</div>
+
+<!-- Stage 8: accounting events a document published (rows from GlBalanceReader.events) -->
+<div th:fragment="eventsTable(rows)" class="card mt-4">
+    <div class="card-header"><i class="bi bi-journal-check me-1"></i>Accounting events</div>
+    <div class="table-responsive">
+        <table class="table table-sm table-tc mb-0">
+            <thead><tr><th>Event</th><th>Reference</th><th>Dr / Cr override</th><th class="text-end">Amount</th><th>Status</th><th>Journal</th></tr></thead>
+            <tbody>
+            <tr th:if="${#lists.isEmpty(rows)}"><td colspan="6" class="tc-empty"><i class="bi bi-inbox"></i>Nothing sent to the GL yet.</td></tr>
+            <tr th:each="ev : ${rows}">
+                <td class="fw-semibold" th:text="${ev.eventCode()}">EVENT</td>
+                <td class="small" th:text="${ev.reference()}">REF</td>
+                <td class="small" th:text="${(ev.debitAccount() == null ? 'rule' : ev.debitAccount()) + ' / ' + (ev.creditAccount() == null ? 'rule' : ev.creditAccount())}">rule / rule</td>
+                <td class="text-end" th:text="${#numbers.formatDecimal(ev.amount(), 1, 'COMMA', 2, 'POINT')}">0.00</td>
+                <td><span th:replace="~{common/fragments :: status(${ev.status()})}"></span>
+                    <span class="d-block small text-danger" th:if="${ev.lastError() != null}" th:text="${ev.lastError()}">error</span></td>
+                <td th:text="${ev.journalId() == null ? '-' : ev.journalId()}">-</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+</body>
+</html>

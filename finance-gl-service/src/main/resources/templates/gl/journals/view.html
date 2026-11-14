@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title th:text="${journal.journalNo}">Journal</title></head>
+<body>
+<div layout:fragment="content">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a th:href="@{/journals}">Journals</a></li>
+            <li class="breadcrumb-item active" th:text="${journal.journalNo}">JNL</li>
+        </ol>
+    </nav>
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-journal-text"></i> <span th:text="${journal.journalNo}">JNL</span>
+                <span th:replace="~{common/fragments :: status(${journal.status})}"></span></h1>
+            <div class="tc-subtitle">
+                <span th:text="${journal.entity.code}">RSTC</span> &middot; period <b th:text="${journal.period.periodCode}">2026-10</b>
+                &middot; <span th:text="${journal.journalDate}">date</span> &middot; <span th:text="${journal.currency}">USD</span>
+                &middot; source <span class="badge text-bg-light border" th:text="${journal.sourceModule}">GL</span>
+                <code th:text="${journal.sourceReference}">ref</code>
+            </div>
+        </div>
+        <div class="d-flex gap-2 align-items-start">
+            <a class="btn btn-outline-secondary" th:if="${@access.isAuditorOrAdmin()}"
+               th:href="${tc.portalUrl + '/audit/events?schema=financial_gl&table=journal&recordId=' + journal.id}">
+                <i class="bi bi-clock-history me-1"></i>Audit history</a>
+            <form method="post" th:if="${journal.draft and @access.canManage()}" th:action="@{/journals/{id}/post(id=${journal.id})}">
+                <button class="btn btn-success" type="submit"><i class="bi bi-check2-circle me-1"></i>Post</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="alert alert-secondary d-flex align-items-center gap-2" th:if="${reversal != null}">
+        <i class="bi bi-arrow-counterclockwise"></i>
+        Reversed by <a class="fw-semibold" th:href="@{/journals/{id}(id=${reversal.id})}" th:text="${reversal.journalNo}">REV</a>
+        on <span th:text="${reversal.journalDate}">date</span>.
+    </div>
+    <div class="alert alert-info d-flex align-items-center gap-2" th:if="${reversalOf != null}">
+        <i class="bi bi-arrow-return-left"></i>
+        This journal reverses <a class="fw-semibold" th:href="@{/journals/{id}(id=${reversalOf.id})}" th:text="${reversalOf.journalNo}">JNL</a>.
+    </div>
+
+    <div class="row g-3">
+        <div class="col-xl-9">
+            <div class="card">
+                <div class="table-responsive">
+                    <table class="table table-sm table-tc">
+                        <thead><tr><th>#</th><th>Account</th><th>Description</th><th>Party</th><th class="text-end">Debit</th><th class="text-end">Credit</th></tr></thead>
+                        <tbody>
+                        <tr th:each="l : ${journal.lines}">
+                            <td class="text-muted" th:text="${l.lineNo}">1</td>
+                            <td><a th:href="@{/reports/ledger(accountId=${l.account.id})}" th:text="${l.account.label}">acct</a></td>
+                            <td class="small" th:text="${l.description}">desc</td>
+                            <td class="small" th:text="${@lookups.partyLabel(l.partyId)}">party</td>
+                            <td class="text-end" th:text="${l.debit.signum() == 0} ? '' : ${#numbers.formatDecimal(l.debit, 1, 'COMMA', 2, 'POINT')}">0.00</td>
+                            <td class="text-end" th:text="${l.credit.signum() == 0} ? '' : ${#numbers.formatDecimal(l.credit, 1, 'COMMA', 2, 'POINT')}">0.00</td>
+                        </tr>
+                        </tbody>
+                        <tfoot>
+                        <tr class="fw-bold">
+                            <td colspan="4" class="text-end">Totals</td>
+                            <td class="text-end" th:text="${#numbers.formatDecimal(journal.totalDebit, 1, 'COMMA', 2, 'POINT')}">0.00</td>
+                            <td class="text-end" th:text="${#numbers.formatDecimal(journal.totalCredit, 1, 'COMMA', 2, 'POINT')}">0.00</td>
+                        </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+            <div th:replace="~{common/fragments :: recordMeta(${journal})}"></div>
+            <div class="tc-meta" th:if="${journal.postedAt != null}">
+                <i class="bi bi-check2-circle me-1"></i>Posted <span th:text="${#temporals.format(journal.postedAt, 'yyyy-MM-dd HH:mm:ss')}"></span> UTC
+            </div>
+        </div>
+        <div class="col-xl-3" th:if="${journal.posted and reversal == null and @access.canManage()}">
+            <div class="card">
+                <div class="card-header"><i class="bi bi-arrow-counterclockwise me-1"></i>Reverse journal</div>
+                <div class="card-body">
+                    <p class="small text-muted">Posted journals are immutable. Reversing creates and posts a mirror journal
+                        (debits and credits swapped) and marks this one REVERSED.</p>
+                    <form method="post" th:action="@{/journals/{id}/reverse(id=${journal.id})}"
+                          data-confirm="Create and post a reversing journal?">
+                        <label class="form-label small" for="reversalDate">Reversal date</label>
+                        <input type="date" class="form-control mb-2" id="reversalDate" name="reversalDate" th:value="${today}" required>
+                        <button class="btn btn-warning w-100" type="submit"><i class="bi bi-arrow-counterclockwise me-1"></i>Reverse</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

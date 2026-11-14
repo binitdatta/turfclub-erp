@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Accounting Events</title></head>
+<body>
+<div layout:fragment="content">
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-arrow-left-right"></i> Accounting Events</h1>
+            <div class="tc-subtitle">Outbox of every module: PENDING waits for its relay, POSTED has a journal, FAILED needs attention</div>
+        </div>
+        <a class="btn btn-outline-success btn-excel" th:href="${@urls.export('/events/export')}"><i class="bi bi-file-earmark-excel me-1"></i>Export</a>
+    </div>
+    <div class="card">
+        <div class="card-body border-bottom">
+            <form class="tc-toolbar" method="get" th:action="@{/events}">
+                <div class="flex-grow-1" style="max-width: 300px;">
+                    <label class="form-label small mb-1" for="q">Search</label>
+                    <input type="search" class="form-control form-control-sm" id="q" name="q" th:value="${q}" placeholder="Reference, event code, error">
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="module">Module</label>
+                    <select class="form-select form-select-sm" id="module" name="module" data-autosubmit>
+                        <option value="">All</option>
+                        <option th:each="m : ${tc.modules}" th:value="${m.code}" th:text="${m.code}" th:selected="${m.code == module}">CORE</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="status">Status</label>
+                    <select class="form-select form-select-sm" id="status" name="status" data-autosubmit>
+                        <option value="">All</option>
+                        <option th:each="s : ${statuses}" th:value="${s}" th:text="${s}" th:selected="${s == status}">PENDING</option>
+                    </select>
+                </div>
+                <div class="d-flex gap-1">
+                    <button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-search"></i> Search</button>
+                    <a class="btn btn-sm btn-outline-secondary" th:href="@{/events}">Reset</a>
+                </div>
+            </form>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover table-tc">
+                <thead>
+                <tr>
+                    <th th:replace="~{common/fragments :: sortHeader('id', 'Id')}"></th>
+                    <th th:replace="~{common/fragments :: sortHeader('sourceModule', 'Module')}"></th>
+                    <th>Event</th><th>Reference</th><th>Date</th><th class="text-end">Amount</th>
+                    <th th:replace="~{common/fragments :: sortHeader('status', 'Status')}"></th>
+                    <th>Attempts</th><th>Journal / error</th><th></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${page.totalElements == 0}"><td colspan="10" class="tc-empty"><i class="bi bi-inbox"></i>No events match the filter.</td></tr>
+                <tr th:each="e : ${page.content}">
+                    <td class="small" th:text="${e.id}">1</td>
+                    <td><span class="badge text-bg-light border" th:text="${e.sourceModule}">CORE</span></td>
+                    <td class="small fw-semibold" th:text="${e.eventCode}">EVENT</td>
+                    <td class="small" th:text="${e.sourceReference}">ref</td>
+                    <td class="small" th:text="${e.eventDate}">date</td>
+                    <td class="text-end" th:text="|${e.currency} ${#numbers.formatDecimal(e.amount, 1, 'COMMA', 2, 'POINT')}|">USD 0</td>
+                    <td><span th:replace="~{common/fragments :: status(${e.status})}"></span></td>
+                    <td class="small" th:text="${e.attempts}">0</td>
+                    <td class="small">
+                        <a th:if="${e.journalId != null}" th:href="@{/journals/{id}(id=${e.journalId})}" th:text="|Journal #${e.journalId}|">journal</a>
+                        <span th:if="${e.journalId == null and e.lastError != null}" class="text-danger text-break" th:text="${e.lastError}">error</span>
+                    </td>
+                    <td class="tc-actions">
+                        <form method="post" th:if="${e.status == 'FAILED' and @access.canManage()}" th:action="@{/events/{id}/retry(id=${e.id})}">
+                            <button class="btn btn-sm btn-outline-primary" type="submit"><i class="bi bi-arrow-repeat"></i> Retry</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div th:replace="~{common/fragments :: pagination(${page})}"></div>
+    </div>
+</div>
+</body>
+</html>

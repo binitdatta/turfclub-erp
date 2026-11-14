@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Supplier Payments</title></head>
+<body>
+<div layout:fragment="content">
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-send-check"></i> Supplier Payments</h1>
+            <div class="tc-subtitle">EXECUTED payments post AP_PAYMENT (Dr 2100 / Cr the bank's GL account); reversing posts AP_PAYMENT_REVERSAL</div>
+        </div>
+        <a class="btn btn-outline-success btn-excel" th:href="${@urls.export('/payments/export')}"><i class="bi bi-file-earmark-excel me-1"></i>Export</a>
+    </div>
+
+    <div class="card mb-4" th:if="${@access.canManage()}">
+        <div class="card-header"><i class="bi bi-lightning-charge me-1"></i>Payment run - pay the open balance of every posted invoice due by a date</div>
+        <div class="card-body">
+            <form class="row g-2 align-items-end" method="post" th:action="@{/payments/run}">
+                <div class="col-md-3">
+                    <label class="form-label small" for="dueBy">Due by</label>
+                    <input type="date" class="form-control form-control-sm" id="dueBy" name="dueBy" th:value="${today}">
+                </div>
+                <div class="col-md-5">
+                    <label class="form-label small" for="bankAccountId">From bank account</label>
+                    <select class="form-select form-select-sm" id="bankAccountId" name="bankAccountId">
+                        <option th:each="b : ${banks}" th:value="${b.id}" th:text="${b.label}">bank</option>
+                    </select>
+                </div>
+                <div class="col-md-2 d-grid"><button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-send"></i> Run</button></div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-body border-bottom">
+            <form class="tc-toolbar" method="get" th:action="@{/payments}">
+                <div class="flex-grow-1" style="max-width: 240px;">
+                    <label class="form-label small mb-1" for="q">Search</label>
+                    <input type="search" class="form-control form-control-sm" id="q" name="q" th:value="${filter.q()}" placeholder="Payment, invoice or supplier">
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="status">Status</label>
+                    <select class="form-select form-select-sm" id="status" name="status" data-autosubmit>
+                        <option value="">All</option>
+                        <option th:each="st : ${statuses}" th:value="${st.name()}" th:text="${st.name()}" th:selected="${st.name() == filter.status()}">PENDING</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="from">From</label>
+                    <input type="date" class="form-control form-control-sm" id="from" name="from" th:value="${filter.from()}">
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="to">To</label>
+                    <input type="date" class="form-control form-control-sm" id="to" name="to" th:value="${filter.to()}">
+                </div>
+                <div class="d-flex gap-1">
+                    <button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-search"></i> Search</button>
+                    <a class="btn btn-sm btn-outline-secondary" th:href="@{/payments}">Reset</a>
+                </div>
+            </form>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover table-tc">
+                <thead>
+                <tr>
+                    <th th:replace="~{common/fragments :: sortHeader('paymentReference', 'Payment')}"></th>
+                    <th th:replace="~{common/fragments :: sortHeader('paidOn', 'Paid on')}"></th>
+                    <th>Invoice</th><th>Supplier</th><th>Bank</th><th class="text-end">Amount</th>
+                    <th th:replace="~{common/fragments :: sortHeader('status', 'Status')}"></th>
+                    <th></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${page.totalElements == 0}"><td colspan="8" class="tc-empty"><i class="bi bi-inbox"></i>No payments match the filter.</td></tr>
+                <tr th:each="p : ${page.content}">
+                    <td class="fw-semibold" th:text="${p.paymentReference}">APP</td>
+                    <td th:text="${#temporals.format(p.paidOn, 'dd MMM yyyy')}">date</td>
+                    <td><a th:href="@{/invoices/{id}(id=${p.invoice.id})}" th:text="${p.invoice.invoiceNumber}">INV</a></td>
+                    <td th:text="${p.invoice.supplier.party.displayName}">supplier</td>
+                    <td class="small" th:text="${p.bankAccount == null ? '-' : p.bankAccount.label}">bank</td>
+                    <td class="text-end" th:text="${#numbers.formatDecimal(p.amount, 1, 'COMMA', 2, 'POINT')}">0</td>
+                    <td><span th:replace="~{common/fragments :: status(${p.status})}"></span></td>
+                    <td class="tc-actions text-nowrap">
+                        <form class="d-inline" method="post" th:action="@{/payments/{id}/status(id=${p.id})}" th:if="${p.status == 'PENDING' and @access.canManage()}">
+                            <input type="hidden" name="versionNo" th:value="${p.versionNo}">
+                            <button class="btn btn-sm btn-outline-success" name="action" value="EXECUTE" type="submit" title="Execute"><i class="bi bi-check2"></i></button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div th:replace="~{common/fragments :: pagination(${page})}"></div>
+    </div>
+</div>
+</body>
+</html>

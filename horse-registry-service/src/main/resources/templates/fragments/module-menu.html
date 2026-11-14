@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="menu">
+    <div class="tc-sidebar-section">Horse Registry</div>
+    <a th:replace="~{common/fragments :: navItem('/', 'bi-speedometer2', 'Registry Dashboard')}"></a>
+    <a th:replace="~{common/fragments :: navItem('/horses', 'bi-award', 'Horses')}"></a>
+    <a th:replace="~{common/fragments :: navItem('/ownership', 'bi-pie-chart', 'Ownership Register')}"></a>
+    <a th:replace="~{common/fragments :: navItem('/documents', 'bi-file-earmark-text', 'Documents')}"></a>
+    <a th:replace="~{common/fragments :: navItem('/medical', 'bi-heart-pulse', 'Medical Records')}"></a>
+</div>
+</body>
+</html>

@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="menu">
+    <div class="tc-sidebar-section">Purchasing</div>
+    <a th:replace="~{common/fragments :: navItem('/', 'bi-speedometer2', 'Purchasing Dashboard')}"></a>
+    <a th:replace="~{common/fragments :: navItem('/requisitions', 'bi-clipboard-check', 'Requisitions')}"></a>
+    <a th:replace="~{common/fragments :: navItem('/orders', 'bi-cart3', 'Purchase Orders')}"></a>
+    <a th:replace="~{common/fragments :: navItem('/receipts', 'bi-box-arrow-in-down', 'Goods Receipts')}"></a>
+    <a th:replace="~{common/fragments :: navItem('/suppliers', 'bi-truck', 'Suppliers')}"></a>
+</div>
+</body>
+</html>

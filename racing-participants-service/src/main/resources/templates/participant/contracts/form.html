@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Jockey Contract</title></head>
+<body>
+<div layout:fragment="content">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a th:href="@{/jockey-contracts}">Jockey Contracts</a></li>
+            <li class="breadcrumb-item active" th:text="${contract == null} ? 'New contract' : ${contract.reference}">Contract</li>
+        </ol>
+    </nav>
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-file-earmark-text"></i> <span th:text="${contract == null} ? 'New jockey contract' : |Contract ${contract.reference}|">Contract</span></h1>
+            <div class="tc-subtitle" th:if="${contract == null}">The jockey needs a valid JOCKEY licence on the start date. A base fee above zero is accrued to the GL (Dr jockey fees / Cr accounts payable) when you save.</div>
+            <div class="tc-subtitle" th:if="${contract != null}">Saved contracts are fixed - the base fee is already in the GL. Only the end date can be set.</div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-body">
+                    <form class="tc-form" method="post" th:action="@{/jockey-contracts/save}" th:object="${form}">
+                        <div th:replace="~{common/fragments :: globalErrors}"></div>
+                        <fieldset th:disabled="${contract != null or !@access.canManage()}">
+                        <div class="row g-3">
+                            <div class="col-md-8">
+                                <label class="form-label" for="jockeyLookup">Jockey<span class="tc-req">*</span></label>
+                                <div class="tc-lookup">
+                                    <input type="text" class="form-control" id="jockeyLookup" autocomplete="off"
+                                           th:classappend="${#fields.hasErrors('jockeyPartyId')} ? 'is-invalid'"
+                                           th:value="${@lookups.partyLabel(form.jockeyPartyId)}"
+                                           data-lookup="/lookup/licensees?type=JOCKEY" data-target="jockeyPartyId"
+                                           placeholder="Licensed jockeys only">
+                                    <input type="hidden" th:field="*{jockeyPartyId}">
+                                    <div class="invalid-feedback" th:errors="*{jockeyPartyId}"></div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label" for="entityId">Legal entity<span class="tc-req">*</span></label>
+                                <select class="form-select" th:field="*{entityId}" th:errorclass="is-invalid">
+                                    <option th:each="ent : ${entities}" th:value="${ent.id}" th:text="|${ent.code} - ${ent.name}|">RSTC</option>
+                                </select>
+                                <div class="invalid-feedback" th:errors="*{entityId}"></div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="startDate">Start date<span class="tc-req">*</span></label>
+                                <input type="date" class="form-control" th:field="*{startDate}" th:errorclass="is-invalid">
+                                <div class="invalid-feedback" th:errors="*{startDate}"></div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="endDate">End date <span class="text-muted fw-normal">(optional)</span></label>
+                                <input type="date" class="form-control" th:field="*{endDate}"
+                                       th:classappend="${#fields.hasErrors('endDate') or #fields.hasErrors('datesValid')} ? 'is-invalid'">
+                                <div class="invalid-feedback" th:errors="*{endDate}"></div>
+                                <div class="invalid-feedback" th:errors="*{datesValid}"></div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="baseFee">Base fee<span class="tc-req">*</span></label>
+                                <input type="number" step="0.01" min="0" class="form-control text-end" th:field="*{baseFee}" th:errorclass="is-invalid">
+                                <div class="invalid-feedback" th:errors="*{baseFee}"></div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="currency">Currency<span class="tc-req">*</span></label>
+                                <select class="form-select" th:field="*{currency}" th:errorclass="is-invalid">
+                                    <option th:each="o : ${@ref.options('CURRENCY')}" th:value="${o.valueKey}" th:text="|${o.valueKey} - ${o.valueLabel}|">USD</option>
+                                </select>
+                                <div class="invalid-feedback" th:errors="*{currency}"></div>
+                            </div>
+                        </div>
+                        <div class="tc-form-actions" th:if="${contract == null}">
+                            <button class="btn btn-primary" type="submit"><i class="bi bi-check2 me-1"></i>Create contract</button>
+                            <a class="btn btn-outline-secondary" th:href="@{/jockey-contracts}">Cancel</a>
+                        </div>
+                        </fieldset>
+                    </form>
+                    <div th:replace="~{common/fragments :: recordMeta(${contract})}"></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4" th:if="${contract != null}">
+            <div class="card mb-3">
+                <div class="card-header"><i class="bi bi-info-circle me-1"></i>Status</div>
+                <div class="card-body small">
+                    <div class="mb-2">Current today: <span th:replace="~{common/fragments :: yesNo(${contract.isCurrentOn(today)})}"></span></div>
+                    <div>Accounting reference: <code th:text="${contract.reference}">JCT-1</code></div>
+                </div>
+            </div>
+            <div class="card" th:if="${@access.canManage()}">
+                <div class="card-header"><i class="bi bi-stop-circle me-1"></i>End contract</div>
+                <div class="card-body">
+                    <form class="tc-form" method="post" th:action="@{/jockey-contracts/{id}/end(id=${contract.id})}" data-confirm="Set the end date of this contract?">
+                        <input type="hidden" name="versionNo" th:value="${contract.versionNo}">
+                        <label class="form-label" for="endDateAction">End date</label>
+                        <input type="date" class="form-control mb-2" id="endDateAction" name="endDate"
+                               th:value="${contract.endDate != null} ? ${contract.endDate} : ${today}">
+                        <button class="btn btn-outline-danger w-100" type="submit">Save end date</button>
+                    </form>
+                </div>
+            </div>
+            <a class="btn btn-outline-secondary w-100 mt-3" th:href="@{/jockey-contracts}">Back to list</a>
+        </div>
+    </div>
+</div>
+</body>
+</html>

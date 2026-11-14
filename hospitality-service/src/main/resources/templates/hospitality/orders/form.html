@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Open a Bill</title></head>
+<body>
+<div layout:fragment="content">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a th:href="@{/orders}">POS Orders</a></li>
+            <li class="breadcrumb-item active">Open a bill</li>
+        </ol>
+    </nav>
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-receipt"></i> Open a bill</h1>
+            <div class="tc-subtitle">A member's bill can be charged to the member account; a seated reservation passes its member on.</div>
+        </div>
+    </div>
+    <div class="card" style="max-width: 760px;">
+        <div class="card-body">
+            <form class="tc-form" method="post" th:action="@{/orders}" th:object="${form}">
+                <div th:replace="~{common/fragments :: globalErrors}"></div>
+                <input type="hidden" th:field="*{reservationId}">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label" for="outletId">Outlet<span class="tc-req">*</span></label>
+                        <select class="form-select" th:field="*{outletId}" th:errorclass="is-invalid">
+                            <option value="">-</option>
+                            <option th:each="o : ${outlets}" th:value="${o.id}" th:text="${o.label}">GRILL</option>
+                        </select>
+                        <div class="invalid-feedback" th:errors="*{outletId}"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="memberLookup">Member <span class="text-muted small">(optional)</span></label>
+                        <div class="tc-lookup">
+                            <input type="text" class="form-control" id="memberLookup" autocomplete="off"
+                                   data-lookup="/lookup/members" data-target="memberId" placeholder="Member number or name">
+                            <input type="hidden" th:field="*{memberId}">
+                        </div>
+                    </div>
+                    <div class="col-12 small text-muted" th:if="${form.reservationId != null}">
+                        For reservation <a th:href="@{/reservations/{id}(id=${form.reservationId})}" th:text="${'#' + form.reservationId}">#1</a>.
+                    </div>
+                </div>
+                <div class="tc-form-actions">
+                    <button class="btn btn-primary" type="submit"><i class="bi bi-check2 me-1"></i>Open bill</button>
+                    <a class="btn btn-outline-secondary" th:href="@{/orders}">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+</body>
+</html>

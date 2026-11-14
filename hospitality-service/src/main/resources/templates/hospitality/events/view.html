@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Club Event</title></head>
+<body>
+<div layout:fragment="content">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a th:href="@{/events}">Club Events</a></li>
+            <li class="breadcrumb-item active" th:text="${event.eventCode}">code</li>
+        </ol>
+    </nav>
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-calendar-event"></i> <span th:text="${event.title}">event</span>
+                <span th:replace="~{common/fragments :: status(${event.status})}"></span></h1>
+            <div class="tc-subtitle">
+                <span th:text="${event.eventCode}">code</span> · <span th:text="${event.outlet.name}">outlet</span> ·
+                <span th:text="${#temporals.format(event.startAt, 'EEE dd MMM yyyy HH:mm')}">start</span> -
+                <span th:text="${#temporals.format(event.endAt, 'HH:mm')}">end</span> ·
+                <b th:text="|${booked} / ${event.capacity}|">0 / 0</b> booked ·
+                <span th:text="|${#numbers.formatDecimal(price, 1, 'COMMA', 2, 'POINT')} per attendee|">price</span>
+            </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2" th:if="${@access.canManage()}">
+            <a class="btn btn-outline-secondary" th:if="${event.status != 'COMPLETED' and event.status != 'CANCELLED'}"
+               th:href="@{/events/{id}/edit(id=${event.id})}"><i class="bi bi-pencil me-1"></i>Edit</a>
+            <form method="post" th:action="@{/events/{id}/status(id=${event.id})}" th:if="${event.status == 'DRAFT'}">
+                <input type="hidden" name="versionNo" th:value="${event.versionNo}">
+                <button class="btn btn-success" name="action" value="PUBLISH" type="submit"><i class="bi bi-megaphone me-1"></i>Publish</button>
+            </form>
+            <form method="post" th:action="@{/events/{id}/status(id=${event.id})}" th:if="${event.status == 'PUBLISHED' or event.status == 'SOLD_OUT'}">
+                <input type="hidden" name="versionNo" th:value="${event.versionNo}">
+                <button class="btn btn-outline-success" name="action" value="COMPLETE" type="submit"><i class="bi bi-flag me-1"></i>Complete</button>
+            </form>
+            <form method="post" th:action="@{/events/{id}/status(id=${event.id})}" th:if="${event.status != 'COMPLETED' and event.status != 'CANCELLED'}"
+                  data-confirm="Cancel the event and every booking? Confirmed bookings are credited.">
+                <input type="hidden" name="versionNo" th:value="${event.versionNo}">
+                <button class="btn btn-outline-danger" name="action" value="CANCEL" type="submit"><i class="bi bi-x-octagon me-1"></i>Cancel event</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header"><i class="bi bi-people me-1"></i>Bookings</div>
+        <div class="table-responsive">
+            <table class="table table-sm table-tc mb-0">
+                <thead><tr><th>Ref</th><th>For</th><th class="text-end">Attendees</th><th class="text-end">Amount</th><th>Status</th><th></th></tr></thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(bookings)}"><td colspan="6" class="tc-empty"><i class="bi bi-inbox"></i>No bookings yet.</td></tr>
+                <tr th:each="b : ${bookings}">
+                    <td th:text="${b.reference}">EB-1</td>
+                    <td th:text="${b.bookedFor}">name</td>
+                    <td class="text-end" th:text="${b.attendees}">2</td>
+                    <td class="text-end tc-num" th:text="${#numbers.formatDecimal(price * b.attendees, 1, 'COMMA', 2, 'POINT')}">0</td>
+                    <td><span th:replace="~{common/fragments :: status(${b.status})}"></span></td>
+                    <td class="tc-actions text-nowrap">
+                        <form class="d-inline" method="post" th:action="@{/events/{id}/bookings/{b}(id=${event.id},b=${b.id})}" th:if="${@access.canManage()}">
+                            <input type="hidden" name="versionNo" th:value="${b.versionNo}">
+                            <button class="btn btn-sm btn-outline-success" name="action" value="CONFIRM" type="submit" th:if="${b.status == 'PENDING'}" title="Confirm and charge"><i class="bi bi-check2"></i></button>
+                            <button class="btn btn-sm btn-outline-primary" name="action" value="ATTENDED" type="submit" th:if="${b.status == 'CONFIRMED'}" title="Attended"><i class="bi bi-person-check"></i></button>
+                            <button class="btn btn-sm btn-outline-danger" name="action" value="CANCEL" type="submit" th:if="${b.status == 'PENDING' or b.status == 'CONFIRMED'}" title="Cancel"><i class="bi bi-x-lg"></i></button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="card-body border-top" th:if="${@access.canManage() and event.status == 'PUBLISHED'}">
+            <form class="row g-2 align-items-end" method="post" th:action="@{/events/{id}/bookings(id=${event.id})}" th:object="${bookingForm}">
+                <div class="col-md-5">
+                    <label class="form-label small" for="memberLookup">Member <span class="text-muted">(member + guests)</span></label>
+                    <div class="tc-lookup">
+                        <input type="text" class="form-control form-control-sm" id="memberLookup" autocomplete="off"
+                               data-lookup="/lookup/members" data-target="memberId" placeholder="Member number or name">
+                        <input type="hidden" th:field="*{memberId}">
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small" for="partyLookup">or party</label>
+                    <div class="tc-lookup">
+                        <input type="text" class="form-control form-control-sm" id="partyLookup" autocomplete="off"
+                               data-lookup="/lookup/parties" data-target="partyId" placeholder="Non-member">
+                        <input type="hidden" th:field="*{partyId}">
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small" for="attendees">Attendees</label>
+                    <input type="number" min="1" class="form-control form-control-sm text-end" th:field="*{attendees}">
+                </div>
+                <div class="col-md-1 d-grid"><button class="btn btn-sm btn-primary" type="submit" title="Hold places"><i class="bi bi-plus-lg"></i></button></div>
+            </form>
+        </div>
+    </div>
+    <div th:replace="~{common/fragments :: recordMeta(${event})}"></div>
+</div>
+</body>
+</html>

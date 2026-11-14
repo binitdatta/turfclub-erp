@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Licence</title></head>
+<body>
+<div layout:fragment="content">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a th:href="@{/licences}">Licences</a></li>
+            <li class="breadcrumb-item active" th:text="${licence == null} ? 'New licence' : ${licence.licenseNo}">Licence</li>
+        </ol>
+    </nav>
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-person-vcard"></i>
+                <span th:text="${licence == null} ? 'New licence' : |${licence.typeEnum().label} licence ${licence.licenseNo}|">Licence</span>
+                <th:block th:if="${licence != null}"><span th:replace="~{common/fragments :: status(${licence.status})}"></span></th:block>
+            </h1>
+            <div class="tc-subtitle" th:if="${licence == null}">A new ACTIVE licence charges the licence fee for its type (Fee Schedule) to the holder.</div>
+            <div class="tc-subtitle" th:if="${licence != null}">
+                <a th:href="@{/participants/{id}(id=${licence.party.id})}" th:text="${licence.party.label}">holder</a>
+                · <span th:text="|valid ${licence.validFrom} to ${licence.validTo}|">dates</span>
+            </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2" th:if="${licence != null and @access.canManage()}">
+            <form method="post" th:action="@{/licences/{id}/status(id=${licence.id})}" th:if="${licence.status == 'ACTIVE'}" data-confirm="Suspend this licence?">
+                <input type="hidden" name="action" value="SUSPEND"><input type="hidden" name="versionNo" th:value="${licence.versionNo}">
+                <button class="btn btn-outline-warning" type="submit"><i class="bi bi-pause-circle me-1"></i>Suspend</button>
+            </form>
+            <form method="post" th:action="@{/licences/{id}/status(id=${licence.id})}" th:if="${licence.status == 'SUSPENDED'}">
+                <input type="hidden" name="action" value="REINSTATE"><input type="hidden" name="versionNo" th:value="${licence.versionNo}">
+                <button class="btn btn-success" type="submit"><i class="bi bi-play-circle me-1"></i>Reinstate</button>
+            </form>
+            <form method="post" th:action="@{/licences/{id}/status(id=${licence.id})}" th:if="${licence.status == 'ACTIVE' or licence.status == 'SUSPENDED'}" data-confirm="Revoke this licence? This cannot be undone.">
+                <input type="hidden" name="action" value="REVOKE"><input type="hidden" name="versionNo" th:value="${licence.versionNo}">
+                <button class="btn btn-outline-danger" type="submit"><i class="bi bi-x-octagon me-1"></i>Revoke</button>
+            </form>
+            <a class="btn btn-outline-primary" th:href="@{/licences/new(renewOf=${licence.id})}"><i class="bi bi-arrow-repeat me-1"></i>Renew</a>
+        </div>
+    </div>
+
+    <div class="card" style="max-width: 900px;">
+        <div class="card-body">
+            <form class="tc-form" method="post" th:action="@{/licences/save}" th:object="${form}">
+                <div th:replace="~{common/fragments :: globalErrors}"></div>
+                <input type="hidden" th:field="*{id}">
+                <input type="hidden" th:field="*{versionNo}">
+                <fieldset th:disabled="${!@access.canManage() or (licence != null and (licence.status == 'EXPIRED' or licence.status == 'REVOKED'))}">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label" for="licenseType">Licence type<span class="tc-req">*</span></label>
+                        <select class="form-select" th:field="*{licenseType}" th:disabled="${licence != null}" th:errorclass="is-invalid">
+                            <option value="">-- select --</option>
+                            <option th:each="ltype : ${types}" th:value="${ltype.name()}" th:text="${ltype.label}">Jockey</option>
+                        </select>
+                        <input type="hidden" th:if="${licence != null}" name="licenseType" th:value="${form.licenseType}">
+                        <div class="invalid-feedback" th:errors="*{licenseType}"></div>
+                    </div>
+                    <div class="col-md-8">
+                        <label class="form-label" for="partyLookup">Licence holder<span class="tc-req">*</span></label>
+                        <div class="tc-lookup">
+                            <input type="text" class="form-control" id="partyLookup" autocomplete="off"
+                                   th:classappend="${#fields.hasErrors('partyId')} ? 'is-invalid'"
+                                   th:value="${@lookups.partyLabel(form.partyId)}" th:readonly="${licence != null}"
+                                   data-lookup="/lookup/parties" data-target="partyId"
+                                   placeholder="Type 2+ letters of the name or reference">
+                            <input type="hidden" th:field="*{partyId}">
+                            <div class="invalid-feedback" th:errors="*{partyId}"></div>
+                        </div>
+                        <div class="form-text">Jockeys, trainers and officials must be people; owners can be people or organisations.</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="issuingAuthority">Issuing authority<span class="tc-req">*</span></label>
+                        <select class="form-select" th:field="*{issuingAuthority}" th:errorclass="is-invalid">
+                            <option value="">-- select --</option>
+                            <option th:each="o : ${@ref.options('ISSUING_AUTHORITY')}" th:value="${o.valueKey}" th:text="${o.valueLabel}">Authority</option>
+                        </select>
+                        <div class="invalid-feedback" th:errors="*{issuingAuthority}"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="licenseNo">Licence no<span class="tc-req">*</span></label>
+                        <input type="text" class="form-control text-uppercase" th:field="*{licenseNo}" maxlength="70" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{licenseNo}"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="validFrom">Valid from<span class="tc-req">*</span></label>
+                        <input type="date" class="form-control" th:field="*{validFrom}" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{validFrom}"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="validTo">Valid to<span class="tc-req">*</span></label>
+                        <input type="date" class="form-control" th:field="*{validTo}"
+                               th:classappend="${#fields.hasErrors('validTo') or #fields.hasErrors('datesValid')} ? 'is-invalid'">
+                        <div class="invalid-feedback" th:errors="*{validTo}"></div>
+                        <div class="invalid-feedback" th:errors="*{datesValid}"></div>
+                    </div>
+                </div>
+                <div class="tc-form-actions">
+                    <button class="btn btn-primary" type="submit" th:if="${@access.canManage()}"><i class="bi bi-check2 me-1"></i>Save</button>
+                    <a class="btn btn-outline-secondary" th:href="@{/licences}">Back to list</a>
+                </div>
+                </fieldset>
+            </form>
+            <div th:replace="~{common/fragments :: recordMeta(${licence})}"></div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

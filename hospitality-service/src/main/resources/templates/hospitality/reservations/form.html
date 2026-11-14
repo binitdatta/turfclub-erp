@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>New Reservation</title></head>
+<body>
+<div layout:fragment="content">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a th:href="@{/reservations}">Reservations</a></li>
+            <li class="breadcrumb-item active">New reservation</li>
+        </ol>
+    </nav>
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-calendar-plus"></i> New reservation</h1>
+            <div class="tc-subtitle">Venue local time. Leave the table blank to take the smallest free table that fits; members must be in good standing.</div>
+        </div>
+    </div>
+    <div class="card" style="max-width: 900px;">
+        <div class="card-body">
+            <form class="tc-form" method="post" th:action="@{/reservations}" th:object="${form}">
+                <div th:replace="~{common/fragments :: globalErrors}"></div>
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label" for="outletId">Outlet<span class="tc-req">*</span></label>
+                        <select class="form-select" th:field="*{outletId}" th:errorclass="is-invalid">
+                            <option value="">-</option>
+                            <option th:each="o : ${outlets}" th:value="${o.id}" th:text="${o.label}">GRILL</option>
+                        </select>
+                        <div class="invalid-feedback" th:errors="*{outletId}"></div>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label" for="date">Date<span class="tc-req">*</span></label>
+                        <input type="date" class="form-control" th:field="*{date}" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{date}"></div>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label" for="time">Time<span class="tc-req">*</span></label>
+                        <input type="time" class="form-control" th:field="*{time}" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{time}"></div>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label" for="minutes">Minutes <span class="text-muted small">(blank = default)</span></label>
+                        <input type="number" min="15" max="720" class="form-control text-end" th:field="*{minutes}" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{minutes}"></div>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label" for="partySize">Party<span class="tc-req">*</span></label>
+                        <input type="number" min="1" class="form-control text-end" th:field="*{partySize}" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{partySize}"></div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="tableId">Table</label>
+                        <select class="form-select" th:field="*{tableId}">
+                            <option value="">Smallest free table</option>
+                            <optgroup th:each="g : ${tableGroups}" th:label="${g.outlet().code}">
+                                <option th:each="t : ${g.tables()}" th:value="${t.id}" th:text="|${g.outlet().code} ${t.label}|">T1</option>
+                            </optgroup>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="memberLookup">Member</label>
+                        <div class="tc-lookup">
+                            <input type="text" class="form-control" id="memberLookup" autocomplete="off" th:value="${memberLabel}"
+                                   data-lookup="/lookup/members" data-target="memberId" placeholder="Member number or name">
+                            <input type="hidden" th:field="*{memberId}">
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="guestLookup">Guest <span class="text-muted small">(non-member, or the member's guest of honour)</span></label>
+                        <div class="tc-lookup">
+                            <input type="text" class="form-control" id="guestLookup" autocomplete="off" th:value="${@lookups.partyLabel(form.guestPartyId)}"
+                                   data-lookup="/lookup/parties" data-target="guestPartyId" placeholder="Search parties">
+                            <input type="hidden" th:field="*{guestPartyId}">
+                        </div>
+                    </div>
+                </div>
+                <div class="tc-form-actions">
+                    <button class="btn btn-primary" type="submit"><i class="bi bi-check2 me-1"></i>Hold table</button>
+                    <a class="btn btn-outline-secondary" th:href="@{/reservations}">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+</body>
+</html>

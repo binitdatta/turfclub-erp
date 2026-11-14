@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Prize Awards</title></head>
+<body>
+<div layout:fragment="content">
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-trophy"></i> Prize Awards</h1>
+            <div class="tc-subtitle">Prize money per beneficiary - owners by ownership share, jockeys and trainers by percentage</div>
+        </div>
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-success btn-excel" th:href="${@urls.export('/awards/export')}"><i class="bi bi-file-earmark-excel me-1"></i>Export</a>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-body border-bottom">
+            <form class="tc-toolbar" method="get" th:action="@{/awards}">
+                <div class="flex-grow-1" style="max-width: 240px;">
+                    <label class="form-label small mb-1" for="q">Search</label>
+                    <input type="search" class="form-control form-control-sm" id="q" name="q" th:value="${filter.q()}" placeholder="Beneficiary, horse, race">
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="awardType">Type</label>
+                    <select class="form-select form-select-sm" id="awardType" name="awardType" data-autosubmit>
+                        <option value="">All</option>
+                        <option th:each="t : ${types}" th:value="${t.name()}" th:text="${t.name()}" th:selected="${t.name() == filter.awardType()}">OWNER</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="status">Status</label>
+                    <select class="form-select form-select-sm" id="status" name="status" data-autosubmit>
+                        <option value="">All</option>
+                        <option th:each="st : ${statuses}" th:value="${st.name()}" th:text="${st.name()}" th:selected="${st.name() == filter.status()}">PAID</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="from">Race day from</label>
+                    <input type="date" class="form-control form-control-sm" id="from" name="from" th:value="${filter.from()}">
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="to">To</label>
+                    <input type="date" class="form-control form-control-sm" id="to" name="to" th:value="${filter.to()}">
+                </div>
+                <div class="d-flex gap-1">
+                    <button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-search"></i> Search</button>
+                    <a class="btn btn-sm btn-outline-secondary" th:href="@{/awards}">Reset</a>
+                </div>
+            </form>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover table-tc">
+                <thead>
+                <tr>
+                    <th>Race</th><th>Pos</th><th>Horse</th>
+                    <th th:replace="~{common/fragments :: sortHeader('awardType', 'Type')}"></th>
+                    <th th:replace="~{common/fragments :: sortHeader('beneficiary.displayName', 'Beneficiary')}"></th>
+                    <th class="text-end">Gross</th><th class="text-end">Withheld</th><th class="text-end">Net</th>
+                    <th th:replace="~{common/fragments :: sortHeader('status', 'Status')}"></th>
+                    <th></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${page.totalElements == 0}"><td colspan="10" class="tc-empty"><i class="bi bi-inbox"></i>No prize awards match the filter.</td></tr>
+                <tr th:each="a : ${page.content}">
+                    <td><a th:href="@{/races/{id}(id=${a.result.entry.race.id})}" th:text="${a.result.entry.race.fullLabel}">race</a></td>
+                    <td th:text="${a.result.finishPosition}">1</td>
+                    <td th:text="${a.result.entry.horse.registeredName}">horse</td>
+                    <td th:text="${a.awardType}">OWNER</td>
+                    <td th:text="${a.beneficiary.label}">party</td>
+                    <td class="text-end tc-num" th:text="${#numbers.formatDecimal(a.grossAmount, 1, 'COMMA', 2, 'POINT')}">0</td>
+                    <td class="text-end tc-num" th:text="${#numbers.formatDecimal(a.withholdingAmount, 1, 'COMMA', 2, 'POINT')}">0</td>
+                    <td class="text-end tc-num fw-semibold" th:text="${#numbers.formatDecimal(a.netAmount, 1, 'COMMA', 2, 'POINT')}">0</td>
+                    <td><span th:replace="~{common/fragments :: status(${a.status})}"></span></td>
+                    <td class="tc-actions">
+                        <form method="post" th:action="@{/awards/{id}/pay(id=${a.id})}" th:if="${@access.canManage() and a.status == 'APPROVED'}">
+                            <input type="hidden" name="versionNo" th:value="${a.versionNo}">
+                            <button class="btn btn-sm btn-outline-primary" type="submit" title="Pay"><i class="bi bi-cash-coin"></i></button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div th:replace="~{common/fragments :: pagination(${page})}"></div>
+    </div>
+</div>
+</body>
+</html>

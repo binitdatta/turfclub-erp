@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>New Application</title></head>
+<body>
+<div layout:fragment="content">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a th:href="@{/members}">Members</a></li>
+            <li class="breadcrumb-item active">New application</li>
+        </ol>
+    </nav>
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-person-plus"></i> New membership application</h1>
+            <div class="tc-subtitle">The applicant must exist as a party in Core. The member number is generated (MBR-yyyy-nnnnnn).</div>
+        </div>
+    </div>
+    <div class="card" style="max-width: 760px;">
+        <div class="card-body">
+            <form class="tc-form" method="post" th:action="@{/members}" th:object="${form}">
+                <div th:replace="~{common/fragments :: globalErrors}"></div>
+                <div class="row g-3">
+                    <div class="col-md-12">
+                        <label class="form-label" for="partyLookup">Applicant<span class="tc-req">*</span></label>
+                        <div class="tc-lookup">
+                            <input type="text" class="form-control" id="partyLookup" autocomplete="off" th:value="${@lookups.partyLabel(form.partyId)}"
+                                   data-lookup="/lookup/parties?type=PERSON" data-target="partyId" placeholder="Search people">
+                            <input type="hidden" th:field="*{partyId}">
+                        </div>
+                        <div class="text-danger small" th:if="${#fields.hasErrors('partyId')}" th:errors="*{partyId}"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="planId">Plan<span class="tc-req">*</span></label>
+                        <select class="form-select" th:field="*{planId}" th:errorclass="is-invalid">
+                            <option value="">-</option>
+                            <option th:each="p : ${plans}" th:value="${p.id}" th:text="${p.label + ' (' + p.annualFee + ' ' + p.currency + ')'}">FULL</option>
+                        </select>
+                        <div class="invalid-feedback" th:errors="*{planId}"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="joinedOn">Joining date<span class="tc-req">*</span></label>
+                        <input type="date" class="form-control" th:field="*{joinedOn}" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{joinedOn}"></div>
+                    </div>
+                </div>
+                <div class="tc-form-actions">
+                    <button class="btn btn-primary" type="submit"><i class="bi bi-check2 me-1"></i>Record application</button>
+                    <a class="btn btn-outline-secondary" th:href="@{/members}">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+</body>
+</html>

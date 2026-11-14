@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Assign Trainer</title></head>
+<body>
+<div layout:fragment="content">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a th:href="@{/trainer-assignments}">Trainer Assignments</a></li>
+            <li class="breadcrumb-item active">Assign / change trainer</li>
+        </ol>
+    </nav>
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-diagram-2"></i> Assign or change trainer</h1>
+            <div class="tc-subtitle">The trainer needs a valid TRAINER licence on the start date. The horse's current trainer (if any) is ended the day before.</div>
+        </div>
+    </div>
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="card">
+                <div class="card-body">
+                    <form class="tc-form" method="post" th:action="@{/trainer-assignments/save}" th:object="${form}">
+                        <div th:replace="~{common/fragments :: globalErrors}"></div>
+                        <div class="row g-3">
+                            <div class="col-12">
+                                <label class="form-label" for="horseLookup">Horse<span class="tc-req">*</span></label>
+                                <div class="tc-lookup">
+                                    <input type="text" class="form-control" id="horseLookup" autocomplete="off"
+                                           th:classappend="${#fields.hasErrors('horseId')} ? 'is-invalid'"
+                                           th:value="${@lookups.horseLabel(form.horseId)}"
+                                           data-lookup="/lookup/horses" data-target="horseId"
+                                           placeholder="Type 2+ letters of the name or registration no">
+                                    <input type="hidden" th:field="*{horseId}">
+                                    <div class="invalid-feedback" th:errors="*{horseId}"></div>
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label" for="trainerLookup">Trainer<span class="tc-req">*</span></label>
+                                <div class="tc-lookup">
+                                    <input type="text" class="form-control" id="trainerLookup" autocomplete="off"
+                                           th:classappend="${#fields.hasErrors('trainerPartyId')} ? 'is-invalid'"
+                                           th:value="${@lookups.partyLabel(form.trainerPartyId)}"
+                                           data-lookup="/lookup/licensees?type=TRAINER" data-target="trainerPartyId"
+                                           placeholder="Licensed trainers only">
+                                    <input type="hidden" th:field="*{trainerPartyId}">
+                                    <div class="invalid-feedback" th:errors="*{trainerPartyId}"></div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="startDate">Start date<span class="tc-req">*</span></label>
+                                <input type="date" class="form-control" th:field="*{startDate}" th:errorclass="is-invalid">
+                                <div class="invalid-feedback" th:errors="*{startDate}"></div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="endDate">End date <span class="text-muted fw-normal">(optional)</span></label>
+                                <input type="date" class="form-control" th:field="*{endDate}"
+                                       th:classappend="${#fields.hasErrors('endDate') or #fields.hasErrors('datesValid')} ? 'is-invalid'">
+                                <div class="invalid-feedback" th:errors="*{endDate}"></div>
+                                <div class="invalid-feedback" th:errors="*{datesValid}"></div>
+                            </div>
+                        </div>
+                        <div class="tc-form-actions">
+                            <button class="btn btn-primary" type="submit"><i class="bi bi-check2 me-1"></i>Assign</button>
+                            <a class="btn btn-outline-secondary" th:href="@{/trainer-assignments}">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-5" th:if="${!#lists.isEmpty(history)}">
+            <div class="card">
+                <div class="card-header"><i class="bi bi-clock-history me-1"></i>Trainer history of this horse</div>
+                <ul class="list-group list-group-flush small">
+                    <li class="list-group-item d-flex justify-content-between" th:each="a : ${history}">
+                        <span th:text="${a.trainer.label}">trainer</span>
+                        <span class="text-muted" th:text="|${a.startDate} - ${a.endDate != null ? a.endDate : 'open'}|">dates</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

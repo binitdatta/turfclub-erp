@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Trainer Assignments</title></head>
+<body>
+<div layout:fragment="content">
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-diagram-2"></i> Trainer Assignments</h1>
+            <div class="tc-subtitle">Which licensed trainer has each horse. Assigning a new trainer ends the previous assignment the day before.</div>
+        </div>
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-success btn-excel" th:href="${@urls.export('/trainer-assignments/export')}"><i class="bi bi-file-earmark-excel me-1"></i>Export</a>
+            <a class="btn btn-primary" th:if="${@access.canManage()}" th:href="@{/trainer-assignments/new}"><i class="bi bi-plus-lg me-1"></i>Assign / change trainer</a>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-body border-bottom">
+            <form class="tc-toolbar" method="get" th:action="@{/trainer-assignments}">
+                <div class="flex-grow-1" style="max-width: 300px;">
+                    <label class="form-label small mb-1" for="q">Search</label>
+                    <input type="search" class="form-control form-control-sm" id="q" name="q" th:value="${q}" placeholder="Horse, registration no or trainer">
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="current">Period</label>
+                    <select class="form-select form-select-sm" id="current" name="current" data-autosubmit>
+                        <option value="true" th:selected="${current == true}">Current</option>
+                        <option value="false" th:selected="${current == false}">Full history</option>
+                    </select>
+                </div>
+                <div class="d-flex gap-1">
+                    <button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-search"></i> Search</button>
+                    <a class="btn btn-sm btn-outline-secondary" th:href="@{/trainer-assignments}">Reset</a>
+                </div>
+            </form>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover table-tc align-middle">
+                <thead>
+                <tr>
+                    <th th:replace="~{common/fragments :: sortHeader('horse.registeredName', 'Horse')}"></th>
+                    <th>Horse status</th>
+                    <th th:replace="~{common/fragments :: sortHeader('trainer.displayName', 'Trainer')}"></th>
+                    <th th:replace="~{common/fragments :: sortHeader('startDate', 'Start')}"></th>
+                    <th th:replace="~{common/fragments :: sortHeader('endDate', 'End')}"></th>
+                    <th class="text-end">Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${page.totalElements == 0}"><td colspan="6" class="tc-empty"><i class="bi bi-inbox"></i>No trainer assignments match the filter.</td></tr>
+                <tr th:each="a : ${page.content}" th:classappend="${a.isCurrentOn(today)} ? '' : 'text-muted'">
+                    <td class="fw-semibold" th:text="${a.horse.label}">horse</td>
+                    <td><span th:replace="~{common/fragments :: status(${a.horse.status})}"></span></td>
+                    <td><a th:href="@{/participants/{id}(id=${a.trainer.id})}" th:text="${a.trainer.label}">trainer</a></td>
+                    <td class="small" th:text="${a.startDate}">start</td>
+                    <td class="small" th:text="${a.endDate != null} ? ${a.endDate} : 'open'">end</td>
+                    <td class="tc-actions text-nowrap">
+                        <th:block th:if="${@access.canManage() and a.endDate == null}">
+                            <a class="btn btn-sm btn-outline-primary" th:href="@{/trainer-assignments/new(horseId=${a.horse.id})}" title="Change trainer"><i class="bi bi-arrow-left-right"></i></a>
+                            <form class="d-inline-flex gap-1" method="post" th:action="@{/trainer-assignments/{id}/end(id=${a.id})}" data-confirm="End this assignment on the chosen date?">
+                                <input type="hidden" name="versionNo" th:value="${a.versionNo}">
+                                <input type="date" class="form-control form-control-sm" name="endDate" th:value="${today}" style="width: 9.5rem;">
+                                <button class="btn btn-sm btn-outline-danger" type="submit" title="End assignment"><i class="bi bi-stop-circle"></i></button>
+                            </form>
+                        </th:block>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div th:replace="~{common/fragments :: pagination(${page})}"></div>
+    </div>
+</div>
+</body>
+</html>

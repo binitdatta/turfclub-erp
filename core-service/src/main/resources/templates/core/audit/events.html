@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Audit Trail</title></head>
+<body>
+<div layout:fragment="content">
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-clock-history"></i> Audit Trail</h1>
+            <div class="tc-subtitle">Every insert / update / delete across all 18 schemas, captured by database triggers with the Keycloak user and request id</div>
+        </div>
+        <a class="btn btn-outline-success btn-excel" th:href="${@urls.export('/audit/events/export')}">
+            <i class="bi bi-file-earmark-excel me-1"></i>Export</a>
+    </div>
+
+    <div class="card">
+        <div class="card-body border-bottom">
+            <form class="tc-toolbar" method="get" th:action="@{/audit/events}" th:object="${filter}">
+                <div>
+                    <label class="form-label small mb-1" for="schema">Schema</label>
+                    <select class="form-select form-select-sm" th:field="*{schema}">
+                        <option value="">All</option>
+                        <option th:each="s : ${schemas}" th:value="${s}" th:text="${s}">schema</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="table">Table</label>
+                    <select class="form-select form-select-sm" th:field="*{table}">
+                        <option value="">All</option>
+                        <option th:each="t : ${tables}" th:value="${t}" th:text="${t}">table</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="action">Action</label>
+                    <select class="form-select form-select-sm" th:field="*{action}">
+                        <option value="">All</option>
+                        <option th:each="a : ${actions}" th:value="${a}" th:text="${a}">INSERT</option>
+                    </select>
+                </div>
+                <div style="max-width: 110px;">
+                    <label class="form-label small mb-1" for="recordId">Record id</label>
+                    <input type="number" class="form-control form-control-sm" th:field="*{recordId}" style="min-width: 0;">
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="actor">Actor</label>
+                    <input type="text" class="form-control form-control-sm" th:field="*{actor}" placeholder="username">
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="requestId">Request id</label>
+                    <input type="text" class="form-control form-control-sm" th:field="*{requestId}">
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="from">From</label>
+                    <input type="date" class="form-control form-control-sm" th:field="*{from}">
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="to">To</label>
+                    <input type="date" class="form-control form-control-sm" th:field="*{to}">
+                </div>
+                <div class="d-flex gap-1">
+                    <button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-search"></i> Search</button>
+                    <a class="btn btn-sm btn-outline-secondary" th:href="@{/audit/events}">Reset</a>
+                </div>
+            </form>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover table-tc">
+                <thead>
+                <tr>
+                    <th th:replace="~{common/fragments :: sortHeader('eventTime', 'Time (UTC)')}"></th>
+                    <th th:replace="~{common/fragments :: sortHeader('schemaName', 'Schema')}"></th>
+                    <th th:replace="~{common/fragments :: sortHeader('tableName', 'Table')}"></th>
+                    <th>Record</th>
+                    <th>Action</th>
+                    <th th:replace="~{common/fragments :: sortHeader('actor', 'Actor')}"></th>
+                    <th>Request id</th>
+                    <th></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${page.totalElements == 0}">
+                    <td colspan="8" class="tc-empty"><i class="bi bi-inbox"></i>No audit events match the filter.</td>
+                </tr>
+                <tr th:each="a : ${page.content}">
+                    <td class="small text-nowrap" th:text="${#temporals.format(a.eventTime, 'yyyy-MM-dd HH:mm:ss')}">time</td>
+                    <td class="small" th:text="${a.schemaName}">schema</td>
+                    <td class="small fw-semibold" th:text="${a.tableName}">table</td>
+                    <td><a class="small" th:href="@{/audit/events(schema=${a.schemaName},table=${a.tableName},recordId=${a.recordId})}"
+                           th:text="${a.recordId}" title="History of this record">1</a></td>
+                    <td><span th:replace="~{common/fragments :: status(${a.action})}"></span></td>
+                    <td class="small" th:text="${a.actor}">actor</td>
+                    <td><code class="small" th:text="${a.requestId}">req</code></td>
+                    <td class="tc-actions"><a class="btn btn-sm btn-outline-primary" th:href="@{/audit/events/{id}(id=${a.id})}"><i class="bi bi-eye"></i></a></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div th:replace="~{common/fragments :: pagination(${page})}"></div>
+    </div>
+</div>
+</body>
+</html>

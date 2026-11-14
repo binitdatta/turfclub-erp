@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Account Ledger</title></head>
+<body>
+<div layout:fragment="content">
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-receipt-cutoff"></i> Account Ledger</h1>
+            <div class="tc-subtitle">Posted lines with opening and running balance (debit minus credit)</div>
+        </div>
+        <a class="btn btn-outline-success btn-excel" th:if="${accountId != null}" th:href="${@urls.export('/reports/ledger/export')}">
+            <i class="bi bi-file-earmark-excel me-1"></i>Export</a>
+    </div>
+    <div class="card mb-3">
+        <div class="card-body">
+            <form class="tc-toolbar" method="get" th:action="@{/reports/ledger}">
+                <div style="min-width: 320px;">
+                    <label class="form-label small mb-1" for="accountId">Account</label>
+                    <select class="form-select form-select-sm" id="accountId" name="accountId" required>
+                        <option value="">-- select account --</option>
+                        <option th:each="a : ${accounts}" th:value="${a.id}" th:text="|${a.entity.code} ${a.label}|" th:selected="${a.id == accountId}">1100</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="from">From</label>
+                    <input type="date" class="form-control form-control-sm" id="from" name="from" th:value="${from}">
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="to">To</label>
+                    <input type="date" class="form-control form-control-sm" id="to" name="to" th:value="${to}">
+                </div>
+                <button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-arrow-repeat"></i> Run</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="card" th:if="${ledger != null}">
+        <div class="card-header"><i class="bi bi-receipt me-1"></i><span th:text="${account.label}">acct</span>
+            <span class="text-muted small" th:text="|(${account.accountType})|">type</span></div>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover table-tc">
+                <thead><tr><th>Date</th><th>Journal</th><th>Source</th><th>Reference</th><th>Description</th>
+                    <th class="text-end">Debit</th><th class="text-end">Credit</th><th class="text-end">Balance</th></tr></thead>
+                <tbody>
+                <tr class="table-light fw-semibold">
+                    <td th:text="${from}">from</td><td colspan="6">Opening balance</td>
+                    <td class="text-end" th:text="${#numbers.formatDecimal(ledger.opening(), 1, 'COMMA', 2, 'POINT')}">0</td>
+                </tr>
+                <tr th:each="r : ${ledger.rows()}">
+                    <td th:text="${r.journalDate()}">date</td>
+                    <td><a th:href="@{/journals/{id}(id=${r.journalId()})}" th:text="${r.journalNo()}">JNL</a></td>
+                    <td><span class="badge text-bg-light border" th:text="${r.sourceModule()}">GL</span></td>
+                    <td class="small" th:text="${r.sourceReference()}">ref</td>
+                    <td class="small" th:text="${r.description()}">desc</td>
+                    <td class="text-end" th:text="${r.debit().signum() == 0} ? '' : ${#numbers.formatDecimal(r.debit(), 1, 'COMMA', 2, 'POINT')}">0</td>
+                    <td class="text-end" th:text="${r.credit().signum() == 0} ? '' : ${#numbers.formatDecimal(r.credit(), 1, 'COMMA', 2, 'POINT')}">0</td>
+                    <td class="text-end fw-semibold" th:text="${#numbers.formatDecimal(r.runningBalance(), 1, 'COMMA', 2, 'POINT')}">0</td>
+                </tr>
+                </tbody>
+                <tfoot>
+                <tr class="fw-bold"><td colspan="7" class="text-end">Closing balance</td>
+                    <td class="text-end" th:text="${#numbers.formatDecimal(ledger.closing(), 1, 'COMMA', 2, 'POINT')}">0</td></tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+</div>
+</body>
+</html>

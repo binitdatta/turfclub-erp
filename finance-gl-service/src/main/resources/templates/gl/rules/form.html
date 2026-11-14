@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Posting Rule</title></head>
+<body>
+<div layout:fragment="content">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a th:href="@{/posting-rules}">Posting Rules</a></li>
+            <li class="breadcrumb-item active" th:text="${form.id == null} ? 'New' : |${form.sourceModule} / ${form.eventCode}|">Rule</li>
+        </ol>
+    </nav>
+    <div class="tc-page-header">
+        <h1><i class="bi bi-signpost-split"></i> <span th:text="${form.id == null} ? 'New posting rule' : 'Edit posting rule'">Rule</span></h1>
+    </div>
+    <div class="card" style="max-width: 900px;">
+        <div class="card-body">
+            <form class="tc-form" method="post" th:action="@{/posting-rules/save}" th:object="${form}">
+                <div th:replace="~{common/fragments :: globalErrors}"></div>
+                <input type="hidden" th:field="*{id}">
+                <input type="hidden" th:field="*{versionNo}">
+                <fieldset th:disabled="${!@access.canManage()}">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label" for="entityId">Legal entity<span class="tc-req">*</span></label>
+                        <select class="form-select" th:field="*{entityId}" th:disabled="${form.id != null}">
+                            <option th:each="ent : ${entities}" th:value="${ent.id}" th:text="|${ent.code} - ${ent.name}|">RSTC</option>
+                        </select>
+                        <input type="hidden" th:if="${form.id != null}" name="entityId" th:value="${form.entityId}">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label" for="sourceModule">Source module<span class="tc-req">*</span></label>
+                        <select class="form-select" th:field="*{sourceModule}" th:errorclass="is-invalid">
+                            <option value="">-- select --</option>
+                            <option th:each="m : ${tc.modules}" th:value="${m.code}" th:text="|${m.code} - ${m.name}|">CORE</option>
+                        </select>
+                        <div class="invalid-feedback" th:errors="*{sourceModule}"></div>
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label" for="eventCode">Event code<span class="tc-req">*</span></label>
+                        <input type="text" class="form-control" th:field="*{eventCode}" list="eventCodes" maxlength="80" th:errorclass="is-invalid">
+                        <datalist id="eventCodes">
+                            <option th:each="e : ${@ref.options('ACCOUNTING_EVENT_CODE')}" th:value="${e.valueKey}" th:text="${e.valueLabel}"></option>
+                        </datalist>
+                        <div class="invalid-feedback" th:errors="*{eventCode}"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="debitAccountId"><span class="text-success">Debit</span> account<span class="tc-req">*</span></label>
+                        <select class="form-select" th:field="*{debitAccountId}" th:errorclass="is-invalid">
+                            <option value="">-- select --</option>
+                            <option th:each="a : ${accounts}" th:value="${a.id}" th:text="|${a.label} (${a.accountType})|">acct</option>
+                        </select>
+                        <div class="invalid-feedback" th:errors="*{debitAccountId}"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="creditAccountId"><span class="text-danger">Credit</span> account<span class="tc-req">*</span></label>
+                        <select class="form-select" th:field="*{creditAccountId}"
+                                th:classappend="${#fields.hasErrors('creditAccountId') or #fields.hasErrors('accountsDifferent')} ? 'is-invalid'">
+                            <option value="">-- select --</option>
+                            <option th:each="a : ${accounts}" th:value="${a.id}" th:text="|${a.label} (${a.accountType})|">acct</option>
+                        </select>
+                        <div class="invalid-feedback" th:errors="*{creditAccountId}"></div>
+                        <div class="invalid-feedback" th:errors="*{accountsDifferent}"></div>
+                    </div>
+                    <div class="col-md-12">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" th:field="*{active}">
+                            <label class="form-check-label" th:for="${#ids.prev('active')}">Active (inactive rules reject events, which then retry)</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="tc-form-actions">
+                    <button class="btn btn-primary" type="submit" th:if="${@access.canManage()}"><i class="bi bi-check2 me-1"></i>Save</button>
+                    <a class="btn btn-outline-secondary" th:href="@{/posting-rules}">Back to list</a>
+                </div>
+                </fieldset>
+            </form>
+            <div th:replace="~{common/fragments :: recordMeta(${rule})}"></div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

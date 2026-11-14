@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Prizes &amp; Settlement</title></head>
+<body>
+<div layout:fragment="content">
+    <div class="tc-hero mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <div class="text-white-50 small text-uppercase fw-semibold">Settlement</div>
+                <h1 class="mb-1">Prizes &amp; Settlement</h1>
+                <div class="text-white-50">Prize schedules, prize money from certified results split to owners, jockeys and trainers, and tote ticket payouts.</div>
+            </div>
+            <div class="d-flex gap-2">
+                <a class="btn btn-light fw-semibold" th:href="@{/races}"><i class="bi bi-flag me-1"></i>Races</a>
+                <a class="btn btn-outline-light" th:href="@{/payouts}"><i class="bi bi-cash-stack me-1"></i>Ticket payouts</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="alert alert-warning" th:if="${stats == null}">
+        <i class="bi bi-info-circle me-1"></i>You can sign in, but you have no Prizes role (PRIZE_VIEW / PRIZE_MANAGE).
+    </div>
+
+    <div class="row g-3 mb-4" th:if="${stats != null}">
+        <div class="col-6 col-md-4 col-xl-2" th:each="s : ${stats}">
+            <a class="tc-stat d-flex justify-content-between align-items-start text-decoration-none" th:href="@{${s.link()}}">
+                <div>
+                    <div class="tc-stat-label" th:text="${s.label()}">Label</div>
+                    <div class="tc-stat-value" th:text="${#numbers.formatInteger(s.value(), 1, 'COMMA')}">0</div>
+                </div>
+                <i th:class="'bi ' + ${s.icon()}"></i>
+            </a>
+        </div>
+    </div>
+
+    <div class="card" th:if="${races != null}">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span><i class="bi bi-flag me-1"></i>Races (14 days back, 30 ahead)</span>
+            <a class="small" th:href="@{/races}">All races</a>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover table-tc mb-0">
+                <thead><tr><th>Date</th><th>Meeting</th><th>Race</th><th>Status</th><th class="text-end">Purse</th><th class="text-end">Schedule</th></tr></thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(races)}"><td colspan="6" class="tc-empty"><i class="bi bi-calendar-x"></i>No races in the period.</td></tr>
+                <tr th:each="r : ${races}">
+                    <td th:text="${#temporals.format(r.race().meeting.meetingDate, 'EEE dd MMM')}">date</td>
+                    <td th:text="${r.race().meeting.meetingCode}">MAIN</td>
+                    <td><a class="fw-semibold" th:href="@{/races/{id}(id=${r.race().id})}" th:text="${r.race().label}">R1</a></td>
+                    <td><span th:replace="~{common/fragments :: status(${r.race().status})}"></span></td>
+                    <td class="text-end tc-num" th:text="${#numbers.formatDecimal(r.race().purseAmount, 1, 'COMMA', 2, 'POINT')}">0</td>
+                    <td class="text-end tc-num" th:classappend="${r.scheduleTotal().compareTo(r.race().purseAmount) != 0} ? 'text-warning'"
+                        th:text="${#numbers.formatDecimal(r.scheduleTotal(), 1, 'COMMA', 2, 'POINT')}">0</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+</body>
+</html>

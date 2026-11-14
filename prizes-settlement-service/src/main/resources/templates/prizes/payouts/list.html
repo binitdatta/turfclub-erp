@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Ticket Payouts</title></head>
+<body>
+<div layout:fragment="content">
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-cash-stack"></i> Ticket Payouts</h1>
+            <div class="tc-subtitle">Winning tote tickets paid at the window, with withholding on large winnings</div>
+        </div>
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-success btn-excel" th:href="${@urls.export('/payouts/export')}"><i class="bi bi-file-earmark-excel me-1"></i>Export</a>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-body border-bottom">
+            <form class="tc-toolbar" method="get" th:action="@{/payouts}">
+                <div class="flex-grow-1" style="max-width: 240px;">
+                    <label class="form-label small mb-1" for="q">Search</label>
+                    <input type="search" class="form-control form-control-sm" id="q" name="q" th:value="${filter.q()}" placeholder="Ticket, payment ref, race">
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="status">Status</label>
+                    <select class="form-select form-select-sm" id="status" name="status" data-autosubmit>
+                        <option value="">All</option>
+                        <option th:each="st : ${statuses}" th:value="${st.name()}" th:text="${st.name()}" th:selected="${st.name() == filter.status()}">PAID</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="from">Race day from</label>
+                    <input type="date" class="form-control form-control-sm" id="from" name="from" th:value="${filter.from()}">
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="to">To</label>
+                    <input type="date" class="form-control form-control-sm" id="to" name="to" th:value="${filter.to()}">
+                </div>
+                <div class="d-flex gap-1">
+                    <button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-search"></i> Search</button>
+                    <a class="btn btn-sm btn-outline-secondary" th:href="@{/payouts}">Reset</a>
+                </div>
+            </form>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover table-tc">
+                <thead>
+                <tr>
+                    <th th:replace="~{common/fragments :: sortHeader('ticket.ticketNumber', 'Ticket')}"></th>
+                    <th>Race</th><th>Bet</th>
+                    <th class="text-end">Gross</th><th class="text-end">Tax</th><th class="text-end">Paid</th>
+                    <th>Winner</th>
+                    <th th:replace="~{common/fragments :: sortHeader('status', 'Status')}"></th>
+                    <th th:replace="~{common/fragments :: sortHeader('paidAt', 'Paid (UTC)')}"></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${page.totalElements == 0}"><td colspan="9" class="tc-empty"><i class="bi bi-inbox"></i>No payouts match the filter.</td></tr>
+                <tr th:each="p : ${page.content}">
+                    <td><a class="fw-semibold" th:href="@{/payouts/{id}(id=${p.id})}" th:text="${p.ticket.ticketNumber}">TKT</a></td>
+                    <td><a th:href="@{/races/{id}(id=${p.ticket.pool.race.id})}" th:text="${p.ticket.pool.race.fullLabel}">race</a></td>
+                    <td th:text="${p.ticket.pool.betType}">WIN</td>
+                    <td class="text-end tc-num" th:text="${#numbers.formatDecimal(p.grossAmount, 1, 'COMMA', 2, 'POINT')}">0</td>
+                    <td class="text-end tc-num" th:text="${#numbers.formatDecimal(p.taxWithheld, 1, 'COMMA', 2, 'POINT')}">0</td>
+                    <td class="text-end tc-num fw-semibold" th:text="${#numbers.formatDecimal(p.paidAmount, 1, 'COMMA', 2, 'POINT')}">0</td>
+                    <td th:text="${p.beneficiary == null ? '' : p.beneficiary.label}"></td>
+                    <td><span th:replace="~{common/fragments :: status(${p.status})}"></span></td>
+                    <td class="small" th:text="${p.paidAt == null ? '' : #temporals.format(p.paidAt, 'yyyy-MM-dd HH:mm')}"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div th:replace="~{common/fragments :: pagination(${page})}"></div>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Bank Account</title></head>
+<body>
+<div layout:fragment="content">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a th:href="@{/accounts}">Bank Accounts</a></li>
+            <li class="breadcrumb-item active" th:text="${account == null} ? 'New' : ${account.label}">Account</li>
+        </ol>
+    </nav>
+    <div class="tc-page-header">
+        <h1><i class="bi bi-bank"></i> <span th:text="${account == null} ? 'New bank account' : 'Edit bank account'">Bank account</span></h1>
+    </div>
+    <div class="card" style="max-width: 820px;">
+        <div class="card-body">
+            <form class="tc-form" method="post" th:action="@{/accounts}" th:object="${form}">
+                <div th:replace="~{common/fragments :: globalErrors}"></div>
+                <input type="hidden" th:field="*{id}">
+                <input type="hidden" th:field="*{versionNo}">
+                <fieldset th:disabled="${!@access.canManage()}">
+                <div class="row g-3">
+                    <div class="col-md-8">
+                        <label class="form-label" for="bankName">Bank and account name<span class="tc-req">*</span></label>
+                        <input type="text" class="form-control" th:field="*{bankName}" maxlength="160" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{bankName}"></div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="accountMask">Masked number<span class="tc-req">*</span></label>
+                        <input type="text" class="form-control" th:field="*{accountMask}" maxlength="32" placeholder="****4821" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{accountMask}"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="glAccountId">GL cash account<span class="tc-req">*</span></label>
+                        <select class="form-select" th:field="*{glAccountId}" th:disabled="${account != null}" th:errorclass="is-invalid">
+                            <option value="">Select...</option>
+                            <option th:each="a : ${glAccounts}" th:value="${a.id}" th:text="${a.label}">1100</option>
+                        </select>
+                        <input type="hidden" th:if="${account != null}" name="glAccountId" th:value="${form.glAccountId}">
+                        <div class="invalid-feedback" th:errors="*{glAccountId}"></div>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label" for="currency">Currency<span class="tc-req">*</span></label>
+                        <input type="text" class="form-control" th:field="*{currency}" maxlength="3" th:readonly="${account != null}" th:errorclass="is-invalid">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label" for="status">Status</label>
+                        <select class="form-select" th:field="*{status}">
+                            <option value="ACTIVE">ACTIVE</option>
+                            <option value="CLOSED">CLOSED</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="tc-form-actions">
+                    <button class="btn btn-primary" type="submit" th:if="${@access.canManage()}"><i class="bi bi-check2 me-1"></i>Save</button>
+                    <a class="btn btn-outline-secondary" th:href="${account == null} ? @{/accounts} : @{/accounts/{id}(id=${account.id})}">Cancel</a>
+                </div>
+                </fieldset>
+            </form>
+            <div th:replace="~{common/fragments :: recordMeta(${account})}"></div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Races &amp; Prize Money</title></head>
+<body>
+<div layout:fragment="content">
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-flag"></i> Races &amp; Prize Money</h1>
+            <div class="tc-subtitle">Prize schedule per race; prize money is awarded once the stewards certify the result.</div>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-body border-bottom">
+            <form class="tc-toolbar" method="get" th:action="@{/races}">
+                <div>
+                    <label class="form-label small mb-1" for="from">From</label>
+                    <input type="date" class="form-control form-control-sm" id="from" name="from" th:value="${from}">
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="to">To</label>
+                    <input type="date" class="form-control form-control-sm" id="to" name="to" th:value="${to}">
+                </div>
+                <div class="d-flex gap-1">
+                    <button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-search"></i> Show</button>
+                    <a class="btn btn-sm btn-outline-secondary" th:href="@{/races}">Reset</a>
+                </div>
+            </form>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover table-tc mb-0">
+                <thead><tr><th>Date</th><th>Meeting</th><th>Race</th><th>Status</th><th class="text-end">Purse</th><th class="text-end">Places</th><th class="text-end">Schedule total</th><th></th></tr></thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(rows)}"><td colspan="8" class="tc-empty"><i class="bi bi-calendar-x"></i>No races in the period.</td></tr>
+                <tr th:each="r : ${rows}">
+                    <td th:text="${#temporals.format(r.race().meeting.meetingDate, 'EEE dd MMM yyyy')}">date</td>
+                    <td th:text="${r.race().meeting.meetingCode}">MAIN</td>
+                    <td><a class="fw-semibold" th:href="@{/races/{id}(id=${r.race().id})}" th:text="${r.race().label}">R1</a></td>
+                    <td><span th:replace="~{common/fragments :: status(${r.race().status})}"></span></td>
+                    <td class="text-end tc-num" th:text="${#numbers.formatDecimal(r.race().purseAmount, 1, 'COMMA', 2, 'POINT')}">0</td>
+                    <td class="text-end" th:text="${r.lines()}">5</td>
+                    <td class="text-end tc-num" th:classappend="${r.scheduleTotal().compareTo(r.race().purseAmount) != 0} ? 'text-warning'"
+                        th:text="${#numbers.formatDecimal(r.scheduleTotal(), 1, 'COMMA', 2, 'POINT')}">0</td>
+                    <td class="tc-actions"><a class="btn btn-sm btn-outline-primary" th:href="@{/races/{id}(id=${r.race().id})}" title="Open"><i class="bi bi-eye"></i></a></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+</body>
+</html>

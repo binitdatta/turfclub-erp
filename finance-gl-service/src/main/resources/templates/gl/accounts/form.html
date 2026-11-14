@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>GL Account</title></head>
+<body>
+<div layout:fragment="content">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a th:href="@{/accounts}">Chart of Accounts</a></li>
+            <li class="breadcrumb-item active" th:text="${form.id == null} ? 'New' : ${form.accountCode}">Account</li>
+        </ol>
+    </nav>
+    <div class="tc-page-header">
+        <h1><i class="bi bi-list-columns"></i> <span th:text="${form.id == null} ? 'New GL account' : |${form.accountCode} - ${form.name}|">Account</span></h1>
+        <a class="btn btn-outline-secondary" th:if="${account != null and account.allowPosting}" th:href="@{/reports/ledger(accountId=${account.id})}">
+            <i class="bi bi-receipt-cutoff me-1"></i>Ledger</a>
+    </div>
+    <div class="card" style="max-width: 900px;">
+        <div class="card-body">
+            <form class="tc-form" method="post" th:action="@{/accounts/save}" th:object="${form}">
+                <div th:replace="~{common/fragments :: globalErrors}"></div>
+                <input type="hidden" th:field="*{id}">
+                <input type="hidden" th:field="*{versionNo}">
+                <fieldset th:disabled="${!@access.canManage()}">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label" for="entityId">Legal entity<span class="tc-req">*</span></label>
+                        <select class="form-select" th:field="*{entityId}" th:errorclass="is-invalid" th:disabled="${form.id != null}">
+                            <option th:each="ent : ${entities}" th:value="${ent.id}" th:text="|${ent.code} - ${ent.name}|">RSTC</option>
+                        </select>
+                        <input type="hidden" th:if="${form.id != null}" name="entityId" th:value="${form.entityId}">
+                        <div class="invalid-feedback" th:errors="*{entityId}"></div>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label" for="accountCode">Account code<span class="tc-req">*</span></label>
+                        <input type="text" class="form-control" th:field="*{accountCode}" maxlength="40" th:readonly="${form.id != null}" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{accountCode}"></div>
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label" for="name">Name<span class="tc-req">*</span></label>
+                        <input type="text" class="form-control" th:field="*{name}" maxlength="160" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{name}"></div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="accountType">Type<span class="tc-req">*</span></label>
+                        <select class="form-select" th:field="*{accountType}" th:errorclass="is-invalid">
+                            <option th:each="t : ${accountTypes}" th:value="${t}" th:text="${t}">ASSET</option>
+                        </select>
+                        <div class="invalid-feedback" th:errors="*{accountType}"></div>
+                    </div>
+                    <div class="col-md-8">
+                        <label class="form-label" for="parentId">Parent (header) account</label>
+                        <select class="form-select" th:field="*{parentId}" th:errorclass="is-invalid">
+                            <option value="">-- none (top level) --</option>
+                            <option th:each="p : ${parents}" th:value="${p.id}" th:text="|${p.accountCode} - ${p.name} (${p.accountType})|">1000</option>
+                        </select>
+                        <div class="invalid-feedback" th:errors="*{parentId}"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" th:field="*{allowPosting}">
+                            <label class="form-check-label" th:for="${#ids.prev('allowPosting')}">Posting account (accepts journal lines)</label>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" th:field="*{active}">
+                            <label class="form-check-label" th:for="${#ids.prev('active')}">Active</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="tc-form-actions">
+                    <button class="btn btn-primary" type="submit" th:if="${@access.canManage()}"><i class="bi bi-check2 me-1"></i>Save</button>
+                    <a class="btn btn-outline-secondary" th:href="@{/accounts}">Back to list</a>
+                </div>
+                </fieldset>
+            </form>
+            <div th:replace="~{common/fragments :: recordMeta(${account})}"></div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

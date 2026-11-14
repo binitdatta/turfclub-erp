@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Goods Receipt</title></head>
+<body>
+<div layout:fragment="content">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a th:href="@{/receipts}">Goods Receipts</a></li>
+            <li class="breadcrumb-item active" th:text="${receipt.receiptNumber}">GRN</li>
+        </ol>
+    </nav>
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-box-arrow-in-down"></i> <span th:text="${receipt.receiptNumber}">GRN</span>
+                <span th:replace="~{common/fragments :: status(${receipt.status})}"></span></h1>
+            <div class="tc-subtitle">Order <a th:href="@{/orders/{id}(id=${receipt.purchaseOrder.id})}" th:text="${receipt.purchaseOrder.poNumber}">PO</a>
+                · <span th:text="${receipt.purchaseOrder.supplier.label}">supplier</span>
+                · received by <b th:text="${receipt.receivedBy.displayName}">name</b>
+                <span th:text="${#temporals.format(receipt.receivedAt, 'dd MMM yyyy HH:mm')}">when</span>
+                · accepted value <b th:text="${receipt.purchaseOrder.currency + ' ' + #numbers.formatDecimal(total, 1, 'COMMA', 2, 'POINT')}">USD 0.00</b></div>
+        </div>
+        <div class="d-flex flex-wrap gap-2" th:if="${@access.canManage()}">
+            <th:block th:if="${receipt.status == 'DRAFT'}">
+                <form method="post" th:action="@{/receipts/{id}/status(id=${receipt.id})}">
+                    <input type="hidden" name="versionNo" th:value="${receipt.versionNo}">
+                    <button class="btn btn-success" name="action" value="POST" type="submit"><i class="bi bi-check2-circle me-1"></i>Post into stock</button>
+                </form>
+                <form method="post" th:action="@{/receipts/{id}/status(id=${receipt.id})}">
+                    <input type="hidden" name="versionNo" th:value="${receipt.versionNo}">
+                    <button class="btn btn-outline-danger" name="action" value="DISCARD" type="submit"><i class="bi bi-trash me-1"></i>Discard draft</button>
+                </form>
+            </th:block>
+            <form method="post" th:action="@{/receipts/{id}/status(id=${receipt.id})}" th:if="${receipt.status == 'POSTED'}">
+                <input type="hidden" name="versionNo" th:value="${receipt.versionNo}">
+                <button class="btn btn-outline-danger" name="action" value="REVERSE" type="submit"><i class="bi bi-arrow-return-left me-1"></i>Reverse (return to supplier)</button>
+            </form>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-header"><i class="bi bi-list-ol me-1"></i>Lines</div>
+        <div class="table-responsive">
+            <table class="table table-sm table-tc mb-0">
+                <thead><tr><th>PO line</th><th>SKU</th><th>Description</th><th class="text-end">Outstanding</th><th class="text-end">Received</th>
+                    <th class="text-end">Accepted</th><th class="text-end">Rejected</th><th>Location</th><th class="text-end">Unit price</th><th class="text-end">Value</th><th></th></tr></thead>
+                <tbody>
+                <tr th:each="l : ${lines}">
+                    <td th:text="${l.poLine.lineNo}">1</td>
+                    <td class="fw-semibold" th:text="${l.poLine.item.sku}">SKU</td>
+                    <td th:text="${l.poLine.item.description}">description</td>
+                    <td class="text-end text-muted" th:text="${#numbers.formatDecimal(l.poLine.outstanding, 1, 'COMMA', 3, 'POINT')}">0</td>
+                    <th:block th:if="${receipt.status == 'DRAFT' and @access.canManage()}">
+                        <td colspan="4">
+                            <form class="d-flex gap-1" method="post" th:action="@{/receipts/{id}/lines(id=${receipt.id})}">
+                                <input type="hidden" name="lineId" th:value="${l.id}">
+                                <input type="hidden" name="versionNo" th:value="${l.versionNo}">
+                                <input type="number" step="0.001" min="0.001" class="form-control form-control-sm text-end" name="receivedQty" th:value="${l.receivedQty}" style="max-width: 110px;" title="Received">
+                                <input type="number" step="0.001" min="0" class="form-control form-control-sm text-end" name="acceptedQty" th:value="${l.acceptedQty}" style="max-width: 110px;" title="Accepted">
+                                <select class="form-select form-select-sm" name="locationId" style="max-width: 170px;" title="Location">
+                                    <option th:each="loc : ${locations}" th:value="${loc.id}" th:text="${loc.code}" th:selected="${loc.id == l.location.id}">LOC</option>
+                                </select>
+                                <button class="btn btn-sm btn-outline-primary" type="submit" title="Save line"><i class="bi bi-check2"></i></button>
+                            </form>
+                        </td>
+                    </th:block>
+                    <th:block th:unless="${receipt.status == 'DRAFT' and @access.canManage()}">
+                        <td class="text-end" th:text="${#numbers.formatDecimal(l.receivedQty, 1, 'COMMA', 3, 'POINT')}">0</td>
+                        <td class="text-end" th:text="${#numbers.formatDecimal(l.acceptedQty, 1, 'COMMA', 3, 'POINT')}">0</td>
+                        <td class="text-end" th:text="${#numbers.formatDecimal(l.rejectedQty, 1, 'COMMA', 3, 'POINT')}">0</td>
+                        <td th:text="${l.location.code}">LOC</td>
+                    </th:block>
+                    <td class="text-end" th:text="${#numbers.formatDecimal(l.poLine.unitPrice, 1, 'COMMA', 4, 'POINT')}">0</td>
+                    <td class="text-end" th:text="${#numbers.formatDecimal(l.value, 1, 'COMMA', 2, 'POINT')}">0</td>
+                    <td class="tc-actions">
+                        <form method="post" th:action="@{/receipts/{id}/lines/{lineId}/delete(id=${receipt.id}, lineId=${l.id})}"
+                              th:if="${receipt.status == 'DRAFT' and @access.canManage()}">
+                            <button class="btn btn-sm btn-outline-danger" type="submit" title="Remove (not delivered)"><i class="bi bi-trash"></i></button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="small text-muted mt-2" th:if="${receipt.status == 'DRAFT'}">Received = what arrived; accepted = what goes into stock at the order price (the rest is rejected and stays outstanding).</div>
+    <div th:replace="~{common/fragments :: recordMeta(${receipt})}"></div>
+</div>
+</body>
+</html>

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Stock Movements</title></head>
+<body>
+<div layout:fragment="content">
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-arrow-left-right"></i> Stock Movements</h1>
+            <div class="tc-subtitle">The immutable movement ledger - receipts and supplier returns come from purchasing; correct mistakes with a new movement</div>
+        </div>
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-success btn-excel" th:href="${@urls.export('/movements/export')}"><i class="bi bi-file-earmark-excel me-1"></i>Export</a>
+            <a class="btn btn-primary" th:if="${@access.canManage()}" th:href="@{/movements/new}"><i class="bi bi-plus-lg me-1"></i>Post a movement</a>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-body border-bottom">
+            <form class="tc-toolbar" method="get" th:action="@{/movements}">
+                <div class="flex-grow-1" style="max-width: 220px;">
+                    <label class="form-label small mb-1" for="q">Search</label>
+                    <input type="search" class="form-control form-control-sm" id="q" name="q" th:value="${filter.q()}" placeholder="SKU or description">
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="movementType">Type</label>
+                    <select class="form-select form-select-sm" id="movementType" name="movementType" data-autosubmit>
+                        <option value="">All</option>
+                        <option th:each="t : ${types}" th:value="${t.name()}" th:text="${t.name()}" th:selected="${t.name() == filter.movementType()}">ISSUE</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="locationId">Location</label>
+                    <select class="form-select form-select-sm" id="locationId" name="locationId" data-autosubmit>
+                        <option value="">All</option>
+                        <option th:each="l : ${locations}" th:value="${l.id}" th:text="${l.code}" th:selected="${l.id == filter.locationId()}">LOC</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="from">From</label>
+                    <input type="date" class="form-control form-control-sm" id="from" name="from" th:value="${filter.from()}">
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="to">To</label>
+                    <input type="date" class="form-control form-control-sm" id="to" name="to" th:value="${filter.to()}">
+                </div>
+                <div class="d-flex gap-1">
+                    <button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-search"></i> Search</button>
+                    <a class="btn btn-sm btn-outline-secondary" th:href="@{/movements}">Reset</a>
+                </div>
+            </form>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover table-tc">
+                <thead>
+                <tr>
+                    <th>Ref</th>
+                    <th th:replace="~{common/fragments :: sortHeader('movedAt', 'When')}"></th>
+                    <th th:replace="~{common/fragments :: sortHeader('movementType', 'Type')}"></th>
+                    <th>SKU</th><th>Lot</th><th>From</th><th>To</th>
+                    <th class="text-end">Qty</th><th class="text-end">Unit cost</th><th class="text-end">Value</th><th>Source</th><th>By</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${page.totalElements == 0}"><td colspan="12" class="tc-empty"><i class="bi bi-inbox"></i>No movements match the filter.</td></tr>
+                <tr th:each="m : ${page.content}">
+                    <td class="small" th:text="${m.reference}">MOV-1</td>
+                    <td class="text-nowrap" th:text="${#temporals.format(m.movedAt, 'yyyy-MM-dd HH:mm')}">when</td>
+                    <td><span th:replace="~{common/fragments :: status(${m.movementType})}"></span></td>
+                    <td><a class="fw-semibold" th:href="@{/items/{id}(id=${m.item.id})}" th:text="${m.item.sku}">SKU</a></td>
+                    <td th:text="${m.lot == null ? '-' : m.lot.lotNumber}">-</td>
+                    <td th:text="${m.fromLocation == null ? '-' : m.fromLocation.code}">-</td>
+                    <td th:text="${m.toLocation == null ? '-' : m.toLocation.code}">-</td>
+                    <td class="text-end" th:text="${#numbers.formatDecimal(m.quantity, 1, 'COMMA', 3, 'POINT')}">0</td>
+                    <td class="text-end" th:text="${#numbers.formatDecimal(m.unitCost, 1, 'COMMA', 4, 'POINT')}">0</td>
+                    <td class="text-end" th:text="${#numbers.formatDecimal(m.value, 1, 'COMMA', 2, 'POINT')}">0</td>
+                    <td class="small" th:text="${m.referenceType == null ? '' : m.referenceType + (m.referenceId == null ? '' : ' ' + m.referenceId)}">MANUAL</td>
+                    <td class="small" th:text="${m.createdBy}">user</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div th:replace="~{common/fragments :: pagination(${page})}"></div>
+    </div>
+</div>
+</body>
+</html>

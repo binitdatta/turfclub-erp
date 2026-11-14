@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Ownership Register</title></head>
+<body>
+<div layout:fragment="content">
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-pie-chart"></i> Ownership Register</h1>
+            <div class="tc-subtitle">Who owns which horse, with share and effective period. Prize money (Stage 5) is split by these shares.</div>
+        </div>
+        <a class="btn btn-outline-success btn-excel" th:href="${@urls.export('/ownership/export')}"><i class="bi bi-file-earmark-excel me-1"></i>Export</a>
+    </div>
+    <div class="card">
+        <div class="card-body border-bottom">
+            <form class="tc-toolbar" method="get" th:action="@{/ownership}">
+                <div class="flex-grow-1" style="max-width: 320px;">
+                    <label class="form-label small mb-1" for="q">Search</label>
+                    <input type="search" class="form-control form-control-sm" id="q" name="q" th:value="${q}" placeholder="Horse, registration no or owner">
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="current">Period</label>
+                    <select class="form-select form-select-sm" id="current" name="current" data-autosubmit>
+                        <option value="true" th:selected="${current == true}">In force today</option>
+                        <option value="false" th:selected="${current == false}">Full history</option>
+                    </select>
+                </div>
+                <div class="d-flex gap-1">
+                    <button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-search"></i> Search</button>
+                    <a class="btn btn-sm btn-outline-secondary" th:href="@{/ownership}">Reset</a>
+                </div>
+            </form>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover table-tc">
+                <thead>
+                <tr>
+                    <th th:replace="~{common/fragments :: sortHeader('horse.registeredName', 'Horse')}"></th>
+                    <th>Horse status</th>
+                    <th th:replace="~{common/fragments :: sortHeader('owner.displayName', 'Owner')}"></th>
+                    <th th:replace="~{common/fragments :: sortHeader('ownershipPct', 'Share %')}"></th>
+                    <th th:replace="~{common/fragments :: sortHeader('effectiveFrom', 'From')}"></th>
+                    <th th:replace="~{common/fragments :: sortHeader('effectiveTo', 'To')}"></th>
+                    <th>Recorded by</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${page.totalElements == 0}"><td colspan="7" class="tc-empty"><i class="bi bi-inbox"></i>No ownership records match the filter.</td></tr>
+                <tr th:each="o : ${page.content}" th:classappend="${o.isInForceOn(today)} ? '' : 'text-muted'">
+                    <td><a class="fw-semibold" th:href="@{/horses/{id}(id=${o.horse.id}, tab='ownership')}" th:text="${o.horse.label}">Horse</a></td>
+                    <td><span th:replace="~{common/fragments :: status(${o.horse.status})}"></span></td>
+                    <td th:text="${o.owner.label}">owner</td>
+                    <td class="tc-num" th:text="${#numbers.formatDecimal(o.ownershipPct, 1, 4)}">100</td>
+                    <td class="small" th:text="${o.effectiveFrom}">from</td>
+                    <td class="small" th:text="${o.effectiveTo != null} ? ${o.effectiveTo} : 'open'">to</td>
+                    <td class="small" th:text="${o.createdBy}">user</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div th:replace="~{common/fragments :: pagination(${page})}"></div>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Address</title></head>
+<body>
+<div layout:fragment="content">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a th:href="@{/parties}">Parties</a></li>
+            <li class="breadcrumb-item"><a th:href="@{/parties/{id}(id=${party.id})}" th:text="${party.displayName}">Party</a></li>
+            <li class="breadcrumb-item active" th:text="${form.id == null} ? 'New address' : 'Edit address'">Address</li>
+        </ol>
+    </nav>
+    <div class="tc-page-header">
+        <h1><i class="bi bi-mailbox"></i> <span th:text="${party.displayName}">Party</span> &middot; address</h1>
+    </div>
+
+    <div class="card" style="max-width: 900px;">
+        <div class="card-body">
+            <form class="tc-form" method="post" th:action="@{/parties/{id}/addresses/save(id=${party.id})}" th:object="${form}">
+                <div th:replace="~{common/fragments :: globalErrors}"></div>
+                <input type="hidden" th:field="*{id}">
+                <input type="hidden" th:field="*{versionNo}">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label" for="addressType">Type<span class="tc-req">*</span></label>
+                        <select class="form-select" th:field="*{addressType}" th:errorclass="is-invalid">
+                            <option value="">-- select --</option>
+                            <option th:each="o : ${@ref.options('ADDRESS_TYPE')}" th:value="${o.valueKey}" th:text="${o.valueLabel}">Type</option>
+                        </select>
+                        <div class="invalid-feedback" th:errors="*{addressType}"></div>
+                    </div>
+                    <div class="col-md-8">
+                        <label class="form-label" for="line1">Address line<span class="tc-req">*</span></label>
+                        <input type="text" class="form-control" th:field="*{line1}" maxlength="180" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{line1}"></div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="city">City<span class="tc-req">*</span></label>
+                        <input type="text" class="form-control" th:field="*{city}" maxlength="100" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{city}"></div>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label" for="region">Region / state</label>
+                        <input type="text" class="form-control" th:field="*{region}" maxlength="100" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{region}"></div>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label" for="postalCode">Postal code</label>
+                        <input type="text" class="form-control" th:field="*{postalCode}" maxlength="24" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{postalCode}"></div>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label" for="countryCode">Country<span class="tc-req">*</span></label>
+                        <select class="form-select" th:field="*{countryCode}" th:errorclass="is-invalid">
+                            <option value="">-- select --</option>
+                            <option th:each="o : ${@ref.options('COUNTRY')}" th:value="${o.valueKey}" th:text="|${o.valueKey} - ${o.valueLabel}|">US</option>
+                        </select>
+                        <div class="invalid-feedback" th:errors="*{countryCode}"></div>
+                    </div>
+                    <div class="col-md-12">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" th:field="*{primaryAddress}">
+                            <label class="form-check-label" th:for="${#ids.prev('primaryAddress')}">Primary address (clears the flag on the party's other addresses)</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="tc-form-actions">
+                    <button class="btn btn-primary" type="submit"><i class="bi bi-check2 me-1"></i>Save</button>
+                    <a class="btn btn-outline-secondary" th:href="@{/parties/{id}(id=${party.id})}">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+</body>
+</html>

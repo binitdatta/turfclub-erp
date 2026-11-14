@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Bank Reconciliation</title></head>
+<body>
+<div layout:fragment="content">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a th:href="@{/reconciliations}">Reconciliations</a></li>
+            <li class="breadcrumb-item active" th:text="${#temporals.format(rec.statementDate, 'dd MMM yyyy')}">date</li>
+        </ol>
+    </nav>
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-check2-all"></i> <span th:text="${rec.bankAccount.label}">bank</span>
+                <span th:replace="~{common/fragments :: status(${rec.status})}"></span></h1>
+            <div class="tc-subtitle">Statement of <b th:text="${#temporals.format(rec.statementDate, 'dd MMM yyyy')}">date</b>
+                · GL <span th:text="${rec.bankAccount.glAccount.label}">1100</span> · match window ± <span th:text="${window}">5</span> days</div>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-outline-success btn-excel" th:href="@{/reconciliations/{id}/export(id=${rec.id})}"><i class="bi bi-file-earmark-excel me-1"></i>Export</a>
+            <th:block th:if="${@access.canManage() and rec.status == 'OPEN'}">
+                <form method="post" th:action="@{/reconciliations/{id}/auto(id=${rec.id})}">
+                    <button class="btn btn-outline-primary" type="submit"><i class="bi bi-magic me-1"></i>Auto-match</button>
+                </form>
+                <form method="post" th:action="@{/reconciliations/{id}/complete(id=${rec.id})}">
+                    <input type="hidden" name="versionNo" th:value="${rec.versionNo}">
+                    <button class="btn btn-success" type="submit"><i class="bi bi-check2-all me-1"></i>Complete</button>
+                </form>
+                <form method="post" th:action="@{/reconciliations/{id}/delete(id=${rec.id})}" th:if="${#lists.isEmpty(lines)}">
+                    <button class="btn btn-outline-danger" type="submit"><i class="bi bi-trash me-1"></i>Delete</button>
+                </form>
+            </th:block>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3"><div class="tc-stat"><div class="tc-stat-label">Opening</div>
+            <div class="tc-stat-value" th:text="${#numbers.formatDecimal(summary.opening(), 1, 'COMMA', 2, 'POINT')}">0</div></div></div>
+        <div class="col-6 col-md-3"><div class="tc-stat"><div class="tc-stat-label">+ Matched lines</div>
+            <div class="tc-stat-value" th:text="${#numbers.formatDecimal(summary.matched(), 1, 'COMMA', 2, 'POINT')}">0</div></div></div>
+        <div class="col-6 col-md-3"><div class="tc-stat"><div class="tc-stat-label">Statement closing</div>
+            <div class="tc-stat-value" th:text="${#numbers.formatDecimal(summary.closing(), 1, 'COMMA', 2, 'POINT')}">0</div></div></div>
+        <div class="col-6 col-md-3"><div class="tc-stat"><div class="tc-stat-label">Difference</div>
+            <div class="tc-stat-value" th:classappend="${summary.difference().signum() == 0} ? 'text-success' : 'text-danger'"
+                 th:text="${#numbers.formatDecimal(summary.difference(), 1, 'COMMA', 2, 'POINT')}">0</div></div></div>
+    </div>
+
+    <div class="card mb-4" th:if="${@access.canManage() and rec.status == 'OPEN'}">
+        <div class="card-body">
+            <form class="row g-2 align-items-end" method="post" th:action="@{/reconciliations/{id}/balances(id=${rec.id})}">
+                <input type="hidden" name="versionNo" th:value="${rec.versionNo}">
+                <div class="col-md-3"><label class="form-label small" for="openingBalance">Opening balance</label>
+                    <input type="number" step="0.01" class="form-control form-control-sm text-end" id="openingBalance" name="openingBalance" th:value="${rec.openingBalance}"></div>
+                <div class="col-md-3"><label class="form-label small" for="closingBalance">Closing balance</label>
+                    <input type="number" step="0.01" class="form-control form-control-sm text-end" id="closingBalance" name="closingBalance" th:value="${rec.closingBalance}"></div>
+                <div class="col-md-2 d-grid"><button class="btn btn-sm btn-outline-primary" type="submit">Save balances</button></div>
+                <div class="col-md-4 small text-muted">Book check: GL <b th:text="${#numbers.formatDecimal(summary.glBalance(), 1, 'COMMA', 2, 'POINT')}">0</b>
+                    - outstanding <b th:text="${#numbers.formatDecimal(summary.outstanding(), 1, 'COMMA', 2, 'POINT')}">0</b>
+                    - closing = <b th:text="${#numbers.formatDecimal(summary.bookDifference(), 1, 'COMMA', 2, 'POINT')}">0</b></div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card mb-4" th:if="${rec.status == 'OPEN'}">
+        <div class="card-header"><i class="bi bi-question-circle me-1"></i>Statement lines to match (<span th:text="${#lists.size(unmatched)}">0</span>)</div>
+        <div class="table-responsive">
+            <table class="table table-sm table-tc mb-0">
+                <thead><tr><th>Date</th><th>Reference</th><th>Description</th><th class="text-end">Amount</th><th>GL candidates (same amount, within the window)</th></tr></thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(unmatched)}"><td colspan="5" class="tc-empty"><i class="bi bi-check2-circle"></i>Every line up to the statement date is matched.</td></tr>
+                <tr th:each="t : ${unmatched}">
+                    <td th:text="${#temporals.format(t.valueDate, 'dd MMM yyyy')}">date</td>
+                    <td class="fw-semibold" th:text="${t.bankReference}">ref</td>
+                    <td class="small" th:text="${t.description}">desc</td>
+                    <td class="text-end" th:text="${#numbers.formatDecimal(t.amount, 1, 'COMMA', 2, 'POINT')}">0</td>
+                    <td>
+                        <th:block th:if="${#lists.isEmpty(candidates.get(t.id))}">
+                            <span class="text-muted small">No GL line.</span>
+                            <form class="d-inline" method="post" th:action="@{/transactions/{id}/post-gl(id=${t.id})}" th:if="${@access.canManage()}">
+                                <input type="hidden" name="back" th:value="${'/reconciliations/' + rec.id}">
+                                <button class="btn btn-sm btn-outline-primary" type="submit"><i class="bi bi-journal-plus"></i>
+                                    <span th:text="${t.amount.signum() < 0} ? 'Post bank charge' : 'Post interest'">Post</span></button>
+                            </form>
+                        </th:block>
+                        <form class="d-flex gap-1" method="post" th:action="@{/reconciliations/{id}/match(id=${rec.id})}"
+                              th:if="${!#lists.isEmpty(candidates.get(t.id)) and @access.canManage()}">
+                            <input type="hidden" name="transactionId" th:value="${t.id}">
+                            <select class="form-select form-select-sm" name="journalLineId">
+                                <option th:each="c : ${candidates.get(t.id)}" th:value="${c.id}"
+                                        th:text="${c.journal.journalNo + ' ' + #temporals.format(c.journal.journalDate, 'dd MMM') + ' ' + c.journal.sourceModule + ' ' + c.journal.sourceReference}">journal</option>
+                            </select>
+                            <button class="btn btn-sm btn-outline-success" type="submit" title="Match"><i class="bi bi-link-45deg"></i></button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-header"><i class="bi bi-link-45deg me-1"></i>Matched (<span th:text="${#lists.size(lines)}">0</span>)</div>
+        <div class="table-responsive">
+            <table class="table table-sm table-tc mb-0">
+                <thead><tr><th>Date</th><th>Reference</th><th class="text-end">Amount</th><th>Journal</th><th>Source</th><th></th></tr></thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(lines)}"><td colspan="6" class="tc-empty"><i class="bi bi-inbox"></i>Nothing matched yet.</td></tr>
+                <tr th:each="l : ${lines}">
+                    <td th:text="${#temporals.format(l.transaction.valueDate, 'dd MMM yyyy')}">date</td>
+                    <td class="fw-semibold" th:text="${l.transaction.bankReference}">ref</td>
+                    <td class="text-end" th:text="${#numbers.formatDecimal(l.matchedAmount, 1, 'COMMA', 2, 'POINT')}">0</td>
+                    <td th:text="${l.journalLine == null ? '-' : l.journalLine.journal.journalNo}">journal</td>
+                    <td class="small" th:text="${l.journalLine == null ? '' : l.journalLine.journal.sourceModule + ' ' + l.journalLine.journal.sourceReference}">source</td>
+                    <td class="tc-actions">
+                        <form method="post" th:action="@{/reconciliations/{id}/lines/{lineId}/delete(id=${rec.id}, lineId=${l.id})}"
+                              th:if="${@access.canManage() and rec.status == 'OPEN'}">
+                            <button class="btn btn-sm btn-outline-danger" type="submit" title="Remove match"><i class="bi bi-x-lg"></i></button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header"><i class="bi bi-hourglass-split me-1"></i>Outstanding GL lines up to the statement date (not on any statement yet)</div>
+        <div class="table-responsive">
+            <table class="table table-sm table-tc mb-0">
+                <thead><tr><th>Journal</th><th>Date</th><th>Source</th><th>Description</th><th class="text-end">Amount</th></tr></thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(outstanding)}"><td colspan="5" class="tc-empty"><i class="bi bi-check2-circle"></i>None.</td></tr>
+                <tr th:each="o : ${outstanding}">
+                    <td th:text="${o.journal.journalNo}">journal</td>
+                    <td th:text="${#temporals.format(o.journal.journalDate, 'dd MMM yyyy')}">date</td>
+                    <td class="small" th:text="${o.journal.sourceModule + ' ' + o.journal.sourceReference}">source</td>
+                    <td class="small" th:text="${o.description}">desc</td>
+                    <td class="text-end" th:text="${#numbers.formatDecimal(o.amount, 1, 'COMMA', 2, 'POINT')}">0</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div th:replace="~{common/fragments :: recordMeta(${rec})}"></div>
+</div>
+</body>
+</html>

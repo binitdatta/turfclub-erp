@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="menu">
+    <div class="tc-sidebar-section">Restaurants and Events</div>
+    <a th:replace="~{common/fragments :: navItem('/', 'bi-speedometer2', 'Hospitality Dashboard')}"></a>
+    <a th:replace="~{common/fragments :: navItem('/reservations', 'bi-calendar-check', 'Reservations')}"></a>
+    <a th:replace="~{common/fragments :: navItem('/orders', 'bi-receipt', 'POS Orders')}"></a>
+    <a th:replace="~{common/fragments :: navItem('/events', 'bi-calendar-event', 'Club Events')}"></a>
+    <a th:replace="~{common/fragments :: navItem('/outlets', 'bi-shop', 'Outlets, Tables and Menus')}"></a>
+</div>
+</body>
+</html>

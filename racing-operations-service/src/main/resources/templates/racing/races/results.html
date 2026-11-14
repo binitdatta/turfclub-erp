@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Results</title></head>
+<body>
+<div layout:fragment="content">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a th:href="@{/meetings/{id}(id=${meeting.id})}" th:text="${meeting.meetingCode}">code</a></li>
+            <li class="breadcrumb-item"><a th:href="@{/races/{id}(id=${race.id})}" th:text="${race.label}">race</a></li>
+            <li class="breadcrumb-item active">Results</li>
+        </ol>
+    </nav>
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-trophy"></i> Results - <span th:text="${race.label}">race</span>
+                <span th:replace="~{common/fragments :: status(${race.status})}"></span></h1>
+            <div class="tc-subtitle">Judge: record positions and times (save as often as needed). Stewards: <b>Save &amp; certify</b> makes the result OFFICIAL and locks it.
+                Dead heats share a position (1, 1, 3). Leave the position empty for a runner that did not finish.</div>
+        </div>
+    </div>
+    <div class="alert alert-warning small" th:if="${race.status != 'RUNNING'}">
+        <i class="bi bi-info-circle me-1"></i>Results can only be recorded while the race is RUNNING.
+    </div>
+    <div class="card">
+        <div class="card-body">
+            <form class="tc-form" method="post" th:action="@{/races/{id}/results(id=${race.id})}" th:object="${form}">
+                <div th:replace="~{common/fragments :: globalErrors}"></div>
+                <div class="alert alert-danger small" th:if="${#fields.hasErrors('rows*')}">
+                    <div th:each="err : ${#fields.errors('rows*')}" th:text="${err}">error</div>
+                </div>
+                <input type="hidden" th:field="*{raceVersionNo}">
+                <fieldset th:disabled="${!@access.canManage() or race.status != 'RUNNING'}">
+                <table class="table table-sm align-middle">
+                    <thead><tr><th style="width: 4rem;">No</th><th>Horse</th><th style="width: 7rem;">Position</th><th style="width: 9rem;">Time</th><th style="width: 4rem;">DQ</th><th>Steward notes</th></tr></thead>
+                    <tbody>
+                    <tr th:if="${#lists.isEmpty(form.rows)}"><td colspan="6" class="tc-empty small">No runners started.</td></tr>
+                    <tr th:each="row, it : *{rows}">
+                        <td>
+                            <span class="tc-silks" th:text="${row.saddlecloth}">1</span>
+                            <input type="hidden" th:field="*{rows[__${it.index}__].entryId}">
+                            <input type="hidden" th:field="*{rows[__${it.index}__].saddlecloth}">
+                            <input type="hidden" th:field="*{rows[__${it.index}__].horse}">
+                        </td>
+                        <td class="fw-semibold" th:text="${row.horse}">horse</td>
+                        <td><input type="number" min="1" max="40" class="form-control form-control-sm text-end" th:field="*{rows[__${it.index}__].finishPosition}" th:errorclass="is-invalid"></td>
+                        <td><input type="text" class="form-control form-control-sm" th:field="*{rows[__${it.index}__].finishTime}" placeholder="1:12.345" th:errorclass="is-invalid"></td>
+                        <td class="text-center"><input type="checkbox" class="form-check-input" th:field="*{rows[__${it.index}__].disqualified}"></td>
+                        <td><input type="text" class="form-control form-control-sm" th:field="*{rows[__${it.index}__].stewardNotes}" maxlength="4000"></td>
+                    </tr>
+                    </tbody>
+                </table>
+                <div class="tc-form-actions" th:if="${@access.canManage() and race.status == 'RUNNING'}">
+                    <button class="btn btn-outline-primary" type="submit"><i class="bi bi-save me-1"></i>Save provisional</button>
+                    <button class="btn btn-success" type="submit" name="certify" value="true"
+                            onclick="return confirm('Certify this result? It becomes OFFICIAL and can no longer be changed.');"><i class="bi bi-patch-check me-1"></i>Save &amp; certify</button>
+                    <a class="btn btn-outline-secondary" th:href="@{/races/{id}(id=${race.id})}">Back to race</a>
+                </div>
+                </fieldset>
+            </form>
+            <div class="small text-muted mt-2" th:if="${!#lists.isEmpty(officials)}">
+                <i class="bi bi-person-badge me-1"></i>
+                <span th:each="o, st : ${officials}"><span th:text="|${o.roleCode}: ${o.official.displayName}|">official</span><span th:unless="${st.last}"> · </span></span>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Business Calendar</title></head>
+<body>
+<div layout:fragment="content">
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-calendar3"></i> Business Calendar</h1>
+            <div class="tc-subtitle">Open / closed days per venue - race meetings in Stage 4 are planned on open days</div>
+        </div>
+        <div class="d-flex gap-2" th:if="${venueId != null}">
+            <a class="btn btn-outline-success btn-excel" th:href="@{/calendar/export(venueId=${venueId},month=${month})}">
+                <i class="bi bi-file-earmark-excel me-1"></i>Export month</a>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-body d-flex flex-wrap gap-3 align-items-end justify-content-between">
+            <form class="tc-toolbar" method="get" th:action="@{/calendar}">
+                <div>
+                    <label class="form-label small mb-1" for="venueId">Venue</label>
+                    <select class="form-select form-select-sm" id="venueId" name="venueId" data-autosubmit>
+                        <option th:each="v : ${venues}" th:value="${v.id}" th:text="|${v.code} - ${v.name}|" th:selected="${v.id == venueId}">MAIN</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="month">Month</label>
+                    <input type="month" class="form-control form-control-sm" id="month" name="month" th:value="${month}" data-autosubmit>
+                </div>
+            </form>
+            <div class="btn-group" th:if="${venueId != null}">
+                <a class="btn btn-sm btn-outline-primary" th:href="@{/calendar(venueId=${venueId},month=${prevMonth})}"><i class="bi bi-chevron-left"></i></a>
+                <span class="btn btn-sm btn-primary disabled fw-semibold" th:text="${monthLabel}">October 2026</span>
+                <a class="btn btn-sm btn-outline-primary" th:href="@{/calendar(venueId=${venueId},month=${nextMonth})}"><i class="bi bi-chevron-right"></i></a>
+            </div>
+        </div>
+    </div>
+
+    <div class="alert alert-info" th:if="${venueId == null}">
+        <i class="bi bi-info-circle me-1"></i>Create a <a th:href="@{/venues/new}">venue</a> first.
+    </div>
+
+    <div class="row g-3" th:if="${venueId != null}">
+        <div class="col-xl-8">
+            <div class="card">
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover table-tc">
+                        <thead>
+                        <tr><th>Date</th><th>Day</th><th>Open</th><th>Notes</th><th class="text-end"></th></tr>
+                        </thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(days)}">
+                            <td colspan="5" class="tc-empty"><i class="bi bi-calendar-x"></i>No days defined for this month - generate them on the right.</td>
+                        </tr>
+                        <tr th:each="d : ${days}" th:classappend="${!d.openForBusiness} ? 'table-secondary'">
+                            <form method="post" th:action="@{/calendar/day}" th:id="|day-${d.id}|"></form>
+                            <td class="fw-semibold" th:text="${d.businessDate}">2026-10-01</td>
+                            <td th:text="${#temporals.format(d.businessDate, 'EEE')}">Thu</td>
+                            <td>
+                                <input type="hidden" name="id" th:value="${d.id}" th:form="|day-${d.id}|">
+                                <input type="hidden" name="versionNo" th:value="${d.versionNo}" th:form="|day-${d.id}|">
+                                <input type="hidden" name="venueId" th:value="${venueId}" th:form="|day-${d.id}|">
+                                <input type="hidden" name="month" th:value="${month}" th:form="|day-${d.id}|">
+                                <div class="form-check form-switch mb-0">
+                                    <input class="form-check-input" type="checkbox" name="openForBusiness" value="true"
+                                           th:checked="${d.openForBusiness}" th:form="|day-${d.id}|"
+                                           th:disabled="${!@access.canManage()}">
+                                </div>
+                            </td>
+                            <td>
+                                <input type="text" class="form-control form-control-sm" name="notes" maxlength="250"
+                                       th:value="${d.notes}" th:form="|day-${d.id}|" th:readonly="${!@access.canManage()}">
+                            </td>
+                            <td class="tc-actions">
+                                <button class="btn btn-sm btn-outline-primary" type="submit" th:form="|day-${d.id}|"
+                                        th:if="${@access.canManage()}" title="Save this day"><i class="bi bi-check2"></i></button>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-4" th:if="${@access.canManage()}">
+            <div class="card">
+                <div class="card-header"><i class="bi bi-magic me-1"></i>Generate missing days</div>
+                <div class="card-body">
+                    <form method="post" th:action="@{/calendar/generate}">
+                        <input type="hidden" name="venueId" th:value="${venueId}">
+                        <input type="hidden" name="month" th:value="${month}">
+                        <p class="small text-muted">Creates every day of <b th:text="${monthLabel}">month</b> that does not exist yet.
+                            Days on the selected weekdays are noted as race days.</p>
+                        <div class="d-flex flex-wrap gap-2 mb-3">
+                            <div class="form-check" th:each="w : ${weekdays}">
+                                <input class="form-check-input" type="checkbox" name="raceDays" th:value="${w}" th:id="|rd-${w}|"
+                                       th:checked="${w.name() == 'WEDNESDAY' or w.name() == 'SATURDAY' or w.name() == 'SUNDAY'}">
+                                <label class="form-check-label small" th:for="|rd-${w}|" th:text="${#strings.substring(w.name(), 0, 3)}">MON</label>
+                            </div>
+                        </div>
+                        <button class="btn btn-primary w-100" type="submit"><i class="bi bi-calendar-plus me-1"></i>Generate</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Betting Pool</title></head>
+<body>
+<div layout:fragment="content">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a th:href="@{/pools}">Betting Pools</a></li>
+            <li class="breadcrumb-item"><a th:href="@{/races/{id}(id=${pool.race.id})}" th:text="${pool.race.fullLabel}">race</a></li>
+            <li class="breadcrumb-item active" th:text="${pool.betType}">WIN</li>
+        </ol>
+    </nav>
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-collection"></i> <span th:text="${pool.betType}">WIN</span> pool <span th:replace="~{common/fragments :: status(${pool.status})}"></span></h1>
+            <div class="tc-subtitle">
+                <span th:text="${pool.race.fullLabel}">race</span> · off <span th:text="${#temporals.format(pool.race.scheduledStart, 'dd MMM HH:mm')}">time</span> venue time ·
+                <span th:text="${pool.betTypeEnum().description}">desc</span> · takeout <span th:text="|${#numbers.formatDecimal(pool.takeoutPct, 1, 3)} %|">16 %</span>
+            </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2" th:if="${@access.canManage()}">
+            <form method="post" th:action="@{/pools/{id}/status(id=${pool.id})}" th:if="${pool.status == 'OPEN'}">
+                <input type="hidden" name="versionNo" th:value="${pool.versionNo}">
+                <button class="btn btn-outline-warning" name="action" value="SUSPEND" type="submit"><i class="bi bi-pause me-1"></i>Suspend</button>
+            </form>
+            <form method="post" th:action="@{/pools/{id}/status(id=${pool.id})}" th:if="${pool.status == 'SUSPENDED'}">
+                <input type="hidden" name="versionNo" th:value="${pool.versionNo}">
+                <button class="btn btn-outline-success" name="action" value="RESUME" type="submit"><i class="bi bi-play me-1"></i>Resume</button>
+            </form>
+            <form method="post" th:action="@{/pools/{id}/status(id=${pool.id})}" th:if="${pool.status == 'OPEN' or pool.status == 'SUSPENDED'}">
+                <input type="hidden" name="versionNo" th:value="${pool.versionNo}">
+                <button class="btn btn-outline-secondary" name="action" value="CLOSE" type="submit"><i class="bi bi-lock me-1"></i>Close</button>
+            </form>
+            <form method="post" th:action="@{/pools/{id}/status(id=${pool.id})}" th:if="${pool.status == 'CLOSED' and pool.race.official}">
+                <input type="hidden" name="versionNo" th:value="${pool.versionNo}">
+                <button class="btn btn-success" name="action" value="SETTLE" type="submit"><i class="bi bi-calculator me-1"></i>Settle</button>
+            </form>
+            <form method="post" th:action="@{/pools/{id}/status(id=${pool.id})}" th:if="${pool.status != 'SETTLED' and pool.status != 'VOID'}"
+                  data-confirm="Void this pool and refund every ticket?">
+                <input type="hidden" name="versionNo" th:value="${pool.versionNo}">
+                <button class="btn btn-outline-danger" name="action" value="VOID" type="submit"><i class="bi bi-x-octagon me-1"></i>Void</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3"><div class="tc-stat"><div class="tc-stat-label">Tickets</div><div class="tc-stat-value" th:text="${row.tickets()}">0</div></div></div>
+        <div class="col-6 col-md-3"><div class="tc-stat"><div class="tc-stat-label">Handle</div><div class="tc-stat-value" th:text="${#numbers.formatDecimal(row.handle(), 1, 'COMMA', 2, 'POINT')}">0</div></div></div>
+        <div class="col-6 col-md-3" th:if="${settlement != null}"><div class="tc-stat"><div class="tc-stat-label">Takeout</div><div class="tc-stat-value" th:text="${#numbers.formatDecimal(settlement.takeoutAmount, 1, 'COMMA', 2, 'POINT')}">0</div></div></div>
+        <div class="col-6 col-md-3" th:if="${settlement != null}"><div class="tc-stat"><div class="tc-stat-label">Net pool</div><div class="tc-stat-value" th:text="${#numbers.formatDecimal(settlement.netPool, 1, 'COMMA', 2, 'POINT')}">0</div></div></div>
+    </div>
+
+    <div class="card mb-4" th:if="${settlement != null}">
+        <div class="card-header"><i class="bi bi-calculator me-1"></i>Settlement <b th:text="${settlement.settlementRef}">STL</b>
+            <span class="text-muted small" th:text="|· ${#temporals.format(settlement.settledAt, 'yyyy-MM-dd HH:mm')} UTC by ${settlement.createdBy}|"></span></div>
+        <div class="card-body small">
+            Gross handle <b th:text="${#numbers.formatDecimal(settlement.grossHandle, 1, 'COMMA', 2, 'POINT')}">0</b>
+            (refunded tickets excluded) = takeout <b th:text="${#numbers.formatDecimal(settlement.takeoutAmount, 1, 'COMMA', 2, 'POINT')}">0</b>
+            + net pool <b th:text="${#numbers.formatDecimal(settlement.netPool, 1, 'COMMA', 2, 'POINT')}">0</b>.
+            <span th:if="${#lists.isEmpty(dividends)}">No dividend declared - the stakes were refunded.</span>
+        </div>
+        <div class="table-responsive" th:unless="${#lists.isEmpty(dividends)}">
+            <table class="table table-sm table-tc mb-0">
+                <thead><tr><th>Winning combination</th><th class="text-end">Unit stake</th><th class="text-end">Dividend</th></tr></thead>
+                <tbody>
+                <tr th:each="d : ${dividends}">
+                    <td class="fw-semibold" th:text="${d.winningCombination}">3</td>
+                    <td class="text-end" th:text="${d.unitStake}">1.00</td>
+                    <td class="text-end tc-num" th:text="${#numbers.formatDecimal(d.dividendAmount, 1, 'COMMA', 2, 'POINT')}">4.20</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header"><i class="bi bi-ticket-perforated me-1"></i>Tickets</div>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover table-tc mb-0">
+                <thead><tr><th>Ticket</th><th>Sold (UTC)</th><th>Selection</th><th class="text-end">Stake</th><th>Channel</th><th>Purchaser</th><th>Status</th></tr></thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(tickets)}"><td colspan="7" class="tc-empty"><i class="bi bi-inbox"></i>No tickets sold.</td></tr>
+                <tr th:each="t : ${tickets}">
+                    <td><a class="fw-semibold" th:href="@{/tickets/{id}(id=${t.id})}" th:text="${t.ticketNumber}">TKT</a></td>
+                    <td class="small" th:text="${#temporals.format(t.soldAt, 'yyyy-MM-dd HH:mm:ss')}">time</td>
+                    <td th:text="${labels.get(t.id)}">1</td>
+                    <td class="text-end tc-num" th:text="${#numbers.formatDecimal(t.stakeAmount, 1, 'COMMA', 2, 'POINT')}">2.00</td>
+                    <td th:text="${t.channel}">KIOSK</td>
+                    <td th:text="${t.purchaser == null ? '' : t.purchaser.label}"></td>
+                    <td><span th:replace="~{common/fragments :: status(${t.status})}"></span></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div th:replace="~{common/fragments :: recordMeta(${pool})}"></div>
+</div>
+</body>
+</html>

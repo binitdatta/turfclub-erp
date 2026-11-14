@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Outlet</title></head>
+<body>
+<div layout:fragment="content">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a th:href="@{/outlets}">Outlets</a></li>
+            <li class="breadcrumb-item active" th:text="${outlet.code}">GRILL</li>
+        </ol>
+    </nav>
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-shop"></i> <span th:text="${outlet.name}">name</span></h1>
+            <div class="tc-subtitle"><span th:text="${outlet.code}">GRILL</span> · <span th:text="${outlet.outletType}">RESTAURANT</span> ·
+                <span th:text="${outlet.venue.label}">venue</span> · capacity <span th:text="${outlet.capacity}">80</span></div>
+        </div>
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-secondary" th:if="${@access.canManage()}" th:href="@{/outlets/{id}/edit(id=${outlet.id})}"><i class="bi bi-pencil me-1"></i>Edit</a>
+            <a class="btn btn-outline-primary" th:if="${@access.canManage()}" th:href="@{/reservations/new(outletId=${outlet.id})}"><i class="bi bi-calendar-plus me-1"></i>Reserve</a>
+            <a class="btn btn-primary" th:if="${@access.canManage()}" th:href="@{/orders/new(outletId=${outlet.id})}"><i class="bi bi-receipt me-1"></i>Open a bill</a>
+        </div>
+    </div>
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <div class="card">
+                <div class="card-header"><i class="bi bi-grid-3x3-gap me-1"></i>Tables</div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-tc mb-0">
+                        <thead><tr><th>Table</th><th class="text-end">Seats</th><th>In service</th><th></th></tr></thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(tables)}"><td colspan="4" class="tc-empty"><i class="bi bi-inbox"></i>No tables - reservations book seats only.</td></tr>
+                        <tr th:each="t : ${tables}">
+                            <td class="fw-semibold" th:text="${t.tableCode}">T1</td>
+                            <td class="text-end" th:text="${t.seatCount}">2</td>
+                            <td><span th:replace="~{common/fragments :: yesNo(${t.active})}"></span></td>
+                            <td class="tc-actions">
+                                <form method="post" th:action="@{/outlets/{id}/tables(id=${outlet.id})}" th:if="${@access.canManage()}">
+                                    <input type="hidden" name="id" th:value="${t.id}">
+                                    <input type="hidden" name="versionNo" th:value="${t.versionNo}">
+                                    <input type="hidden" name="tableCode" th:value="${t.tableCode}">
+                                    <input type="hidden" name="seatCount" th:value="${t.seatCount}">
+                                    <input type="hidden" name="active" th:value="${!t.active}">
+                                    <button class="btn btn-sm btn-outline-secondary" type="submit" th:title="${t.active} ? 'Take out of service' : 'Back in service'">
+                                        <i th:class="${t.active} ? 'bi bi-pause' : 'bi bi-play'"></i></button>
+                                </form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="card-body border-top" th:if="${@access.canManage()}">
+                    <form class="row g-2 align-items-end" method="post" th:action="@{/outlets/{id}/tables(id=${outlet.id})}" th:object="${tableForm}">
+                        <div class="col-5">
+                            <label class="form-label small" for="tableCode">New table</label>
+                            <input type="text" class="form-control form-control-sm" th:field="*{tableCode}" maxlength="30" placeholder="T7">
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small" for="seatCount">Seats</label>
+                            <input type="number" min="1" class="form-control form-control-sm text-end" th:field="*{seatCount}">
+                        </div>
+                        <input type="hidden" name="active" value="true">
+                        <div class="col-3 d-grid"><button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-plus-lg"></i> Add</button></div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-7">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-journal-text me-1"></i>Menu (prices exclude sales tax)</span>
+                    <a class="btn btn-sm btn-outline-success" th:href="@{/outlets/{id}/menu/export(id=${outlet.id})}"><i class="bi bi-file-earmark-excel"></i> Export</a>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-tc mb-0">
+                        <thead><tr><th>SKU</th><th>Item</th><th class="text-end">Price</th><th>Tax</th><th>Active</th><th></th></tr></thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(menu)}"><td colspan="6" class="tc-empty"><i class="bi bi-inbox"></i>No menu items yet.</td></tr>
+                        <tr th:each="i : ${menu}">
+                            <td class="small" th:text="${i.sku}">SKU</td>
+                            <td th:text="${i.name}">item</td>
+                            <td class="text-end tc-num" th:text="${#numbers.formatDecimal(i.price, 1, 'COMMA', 2, 'POINT')}">0</td>
+                            <td th:text="${i.taxCode}">STD</td>
+                            <td><span th:replace="~{common/fragments :: yesNo(${i.active})}"></span></td>
+                            <td class="tc-actions">
+                                <form method="post" th:action="@{/outlets/{id}/menu(id=${outlet.id})}" th:if="${@access.canManage()}">
+                                    <input type="hidden" name="id" th:value="${i.id}">
+                                    <input type="hidden" name="versionNo" th:value="${i.versionNo}">
+                                    <input type="hidden" name="sku" th:value="${i.sku}">
+                                    <input type="hidden" name="name" th:value="${i.name}">
+                                    <input type="hidden" name="price" th:value="${i.price}">
+                                    <input type="hidden" name="taxCode" th:value="${i.taxCode}">
+                                    <input type="hidden" name="active" th:value="${!i.active}">
+                                    <button class="btn btn-sm btn-outline-secondary" type="submit" th:title="${i.active} ? 'Take off the menu' : 'Back on the menu'">
+                                        <i th:class="${i.active} ? 'bi bi-eye-slash' : 'bi bi-eye'"></i></button>
+                                </form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="card-body border-top" th:if="${@access.canManage()}">
+                    <form class="row g-2 align-items-end" method="post" th:action="@{/outlets/{id}/menu(id=${outlet.id})}" th:object="${itemForm}">
+                        <div class="col-md-2">
+                            <label class="form-label small" for="sku">SKU</label>
+                            <input type="text" class="form-control form-control-sm" th:field="*{sku}" maxlength="60">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small" for="name">New item</label>
+                            <input type="text" class="form-control form-control-sm" th:field="*{name}" maxlength="160">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small" for="price">Price</label>
+                            <input type="number" step="0.01" min="0" class="form-control form-control-sm text-end" th:field="*{price}">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small" for="taxCode">Tax</label>
+                            <select class="form-select form-select-sm" th:field="*{taxCode}">
+                                <option th:each="c : ${taxCodes}" th:value="${c.valueKey}" th:text="${c.valueKey}">STD</option>
+                            </select>
+                        </div>
+                        <input type="hidden" name="active" value="true">
+                        <div class="col-md-2 d-grid"><button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-plus-lg"></i> Add</button></div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div th:replace="~{common/fragments :: recordMeta(${outlet})}"></div>
+</div>
+</body>
+</html>

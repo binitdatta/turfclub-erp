@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="menu">
+    <div class="tc-sidebar-section">Accounts Payable</div>
+    <a th:replace="~{common/fragments :: navItem('/', 'bi-speedometer2', 'AP Dashboard')}"></a>
+    <a th:replace="~{common/fragments :: navItem('/invoices', 'bi-receipt', 'Supplier Invoices')}"></a>
+    <a th:replace="~{common/fragments :: navItem('/payments', 'bi-send-check', 'Payments')}"></a>
+    <a th:replace="~{common/fragments :: navItem('/ageing', 'bi-hourglass-bottom', 'AP Ageing')}"></a>
+</div>
+</body>
+</html>

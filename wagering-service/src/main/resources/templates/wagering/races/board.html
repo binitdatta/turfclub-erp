@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Race Board</title></head>
+<body>
+<div layout:fragment="content">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a th:href="@{/races}">Race Board</a></li>
+            <li class="breadcrumb-item active" th:text="${race.fullLabel}">race</li>
+        </ol>
+    </nav>
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-flag"></i> <span th:text="${race.label}">R1</span></h1>
+            <div class="tc-subtitle">
+                <span th:text="${race.meeting.meetingCode}">MAIN</span> ·
+                <span th:text="${#temporals.format(race.meeting.meetingDate, 'EEE dd MMM yyyy')}">date</span> ·
+                off <b th:text="${#temporals.format(race.scheduledStart, 'HH:mm')}">13:00</b> venue time
+                (now <span th:text="${#temporals.format(venueNow, 'dd MMM HH:mm')}">now</span>) ·
+                <span th:text="${race.distanceM}">1200</span> m <span th:text="${race.surface}">TURF</span> ·
+                race <span th:replace="~{common/fragments :: status(${race.status})}"></span>
+            </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2" th:if="${@access.canManage()}">
+            <form method="post" th:action="@{/races/{id}/pools(id=${race.id})}" th:if="${beforeOff and missingPools}">
+                <button class="btn btn-outline-primary" type="submit"><i class="bi bi-plus-lg me-1"></i>Open all pools</button>
+            </form>
+            <a class="btn btn-primary" th:if="${beforeOff}" th:href="@{/tickets/new(raceId=${race.id})}"><i class="bi bi-ticket-perforated me-1"></i>Sell ticket</a>
+            <form method="post" th:action="@{/races/{id}/settle(id=${race.id})}" th:if="${race.official and toSettle}"
+                  data-confirm="Settle every pool of this race on the certified result?">
+                <button class="btn btn-success" type="submit"><i class="bi bi-calculator me-1"></i>Settle race</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="alert alert-info small" th:if="${!beforeOff and !race.official and !race.cancelled}">
+        <i class="bi bi-info-circle me-1"></i>The race is off - betting has closed. Pools are settled once the stewards certify the result (race OFFICIAL).
+    </div>
+    <div class="alert alert-warning small" th:if="${race.cancelled}">
+        <i class="bi bi-x-octagon me-1"></i>The race is cancelled - its pools are voided automatically and every ticket refunded.
+    </div>
+
+    <div class="row g-4">
+        <div class="col-xl-8">
+            <div class="card">
+                <div class="card-header"><i class="bi bi-collection me-1"></i>Pools</div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover table-tc mb-0">
+                        <thead><tr><th>Bet type</th><th>Status</th><th class="text-end">Takeout</th><th class="text-end">Tickets</th><th class="text-end">Handle</th><th></th></tr></thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(pools)}"><td colspan="6" class="tc-empty"><i class="bi bi-inbox"></i>No pools yet.</td></tr>
+                        <tr th:each="p : ${pools}">
+                            <td><a class="fw-semibold" th:href="@{/pools/{id}(id=${p.pool().id})}" th:text="${p.pool().betType}">WIN</a></td>
+                            <td><span th:replace="~{common/fragments :: status(${p.pool().status})}"></span></td>
+                            <td class="text-end" th:text="|${#numbers.formatDecimal(p.pool().takeoutPct, 1, 1)} %|">16 %</td>
+                            <td class="text-end" th:text="${p.tickets()}">0</td>
+                            <td class="text-end tc-num" th:text="|${#numbers.formatDecimal(p.handle(), 1, 'COMMA', 2, 'POINT')} ${p.pool().currency}|">0.00</td>
+                            <td class="tc-actions text-nowrap">
+                                <th:block th:if="${@access.canManage()}">
+                                    <a class="btn btn-sm btn-outline-primary" th:if="${p.pool().status == 'OPEN' and beforeOff}"
+                                       th:href="@{/tickets/new(raceId=${race.id},betType=${p.pool().betType})}" title="Sell"><i class="bi bi-ticket-perforated"></i></a>
+                                    <form class="d-inline" method="post" th:action="@{/pools/{id}/status(id=${p.pool().id})}" th:if="${p.pool().status == 'OPEN'}">
+                                        <input type="hidden" name="action" value="SUSPEND"><input type="hidden" name="back" value="race">
+                                        <input type="hidden" name="versionNo" th:value="${p.pool().versionNo}">
+                                        <button class="btn btn-sm btn-outline-warning" type="submit" title="Suspend"><i class="bi bi-pause"></i></button>
+                                    </form>
+                                    <form class="d-inline" method="post" th:action="@{/pools/{id}/status(id=${p.pool().id})}" th:if="${p.pool().status == 'SUSPENDED' and beforeOff}">
+                                        <input type="hidden" name="action" value="RESUME"><input type="hidden" name="back" value="race">
+                                        <input type="hidden" name="versionNo" th:value="${p.pool().versionNo}">
+                                        <button class="btn btn-sm btn-outline-success" type="submit" title="Resume"><i class="bi bi-play"></i></button>
+                                    </form>
+                                    <form class="d-inline" method="post" th:action="@{/pools/{id}/status(id=${p.pool().id})}" th:if="${p.pool().status == 'CLOSED' and race.official}">
+                                        <input type="hidden" name="action" value="SETTLE"><input type="hidden" name="back" value="race">
+                                        <input type="hidden" name="versionNo" th:value="${p.pool().versionNo}">
+                                        <button class="btn btn-sm btn-outline-success" type="submit" title="Settle"><i class="bi bi-calculator"></i></button>
+                                    </form>
+                                </th:block>
+                                <a class="btn btn-sm btn-outline-secondary" th:href="@{/pools/{id}(id=${p.pool().id})}" title="Open"><i class="bi bi-eye"></i></a>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card mt-4" th:unless="${#lists.isEmpty(dividends)}">
+                <div class="card-header"><i class="bi bi-trophy me-1"></i>Declared dividends (per 1.00, stake included)</div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-tc mb-0">
+                        <thead><tr><th>Bet type</th><th>Combination</th><th class="text-end">Dividend</th></tr></thead>
+                        <tbody>
+                        <tr th:each="d : ${dividends}">
+                            <td th:text="${d.settlement.pool.betType}">WIN</td>
+                            <td class="fw-semibold" th:text="${d.winningCombination}">3</td>
+                            <td class="text-end tc-num" th:text="${#numbers.formatDecimal(d.dividendAmount, 1, 'COMMA', 2, 'POINT')}">4.20</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-4">
+            <div class="card">
+                <div class="card-header"><i class="bi bi-list-ol me-1"></i>Runners</div>
+                <ul class="list-group list-group-flush small">
+                    <li class="list-group-item text-muted" th:if="${#lists.isEmpty(runners)}">No runners entered yet.</li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center" th:each="e : ${runners}">
+                        <span>
+                            <span class="tc-silks" th:text="${e.saddleclothNo == null ? '-' : e.saddleclothNo}">1</span>
+                            <b th:text="${e.horse.registeredName}">horse</b>
+                            <span class="text-muted" th:if="${e.jockey != null}" th:text="|· ${e.jockey.displayName}|">jockey</span>
+                        </span>
+                        <span th:replace="~{common/fragments :: status(${e.status})}"></span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

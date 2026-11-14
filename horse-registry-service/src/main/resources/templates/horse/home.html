@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Horse Registry</title></head>
+<body>
+<div layout:fragment="content">
+    <div class="tc-hero mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <div class="text-white-50 small text-uppercase fw-semibold">Racing</div>
+                <h1 class="mb-1">Horse Registry</h1>
+                <div class="text-white-50">Registration, pedigree, ownership, documents and medical withdrawals. First activation charges the registration fee to the owner.</div>
+            </div>
+            <div class="d-flex gap-2" th:if="${@access.canManage()}">
+                <a class="btn btn-light fw-semibold" th:href="@{/horses/new}"><i class="bi bi-plus-lg me-1"></i>Register horse</a>
+                <a class="btn btn-outline-light" th:href="@{/documents(expiry='30')}"><i class="bi bi-calendar-x me-1"></i>Expiring documents</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="alert alert-warning" th:if="${stats == null}">
+        <i class="bi bi-info-circle me-1"></i>You can sign in, but you have no Horse Registry role (HORSE_VIEW / HORSE_MANAGE).
+    </div>
+
+    <div class="row g-3 mb-4" th:if="${stats != null}">
+        <div class="col-6 col-md-4 col-xl-2" th:each="s : ${stats}">
+            <a class="tc-stat d-flex justify-content-between align-items-start text-decoration-none" th:href="@{${s.link()}}">
+                <div>
+                    <div class="tc-stat-label" th:text="${s.label()}">Label</div>
+                    <div class="tc-stat-value" th:text="${#numbers.formatInteger(s.value(), 1, 'COMMA')}">0</div>
+                </div>
+                <i th:class="'bi ' + ${s.icon()}"></i>
+            </a>
+        </div>
+    </div>
+
+    <div class="card" th:if="${recent != null}">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span><i class="bi bi-clock-history me-1"></i>Recently registered</span>
+            <a class="small" th:href="@{/horses}">All horses</a>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover table-tc">
+                <thead><tr><th>Horse</th><th>Reg. no</th><th>Sex</th><th>Foaled</th><th>Sire</th><th>Dam</th><th>Status</th></tr></thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(recent)}"><td colspan="7" class="tc-empty"><i class="bi bi-award"></i>No horses registered yet.</td></tr>
+                <tr th:each="h : ${recent}">
+                    <td><a class="fw-semibold" th:href="@{/horses/{id}(id=${h.id})}" th:text="${h.registeredName}">Horse</a></td>
+                    <td class="small" th:text="${h.registrationNo}">REG</td>
+                    <td th:text="${h.sex}">COLT</td>
+                    <td th:text="${h.birthDate}">2023-01-01</td>
+                    <td class="small" th:text="${h.sire != null} ? ${h.sire.registeredName} : '-'">sire</td>
+                    <td class="small" th:text="${h.dam != null} ? ${h.dam.registeredName} : '-'">dam</td>
+                    <td><span th:replace="~{common/fragments :: status(${h.status})}"></span></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+</body>
+</html>

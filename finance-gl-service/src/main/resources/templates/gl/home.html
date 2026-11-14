@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>GL Dashboard</title></head>
+<body>
+<div layout:fragment="content">
+    <div class="tc-hero mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <div class="text-white-50 small text-uppercase fw-semibold">Finance</div>
+                <h1 class="mb-1">General Ledger</h1>
+                <div class="text-white-50">Every module posts here through accounting events; finance keeps control of the accounts via posting rules.</div>
+            </div>
+            <div class="d-flex gap-2" th:if="${@access.canManage()}">
+                <a class="btn btn-light fw-semibold" th:href="@{/journals/new}"><i class="bi bi-plus-lg me-1"></i>New journal</a>
+                <a class="btn btn-outline-light" th:href="@{/reports/trial-balance}"><i class="bi bi-table me-1"></i>Trial balance</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="alert alert-warning" th:if="${stats == null}">
+        <i class="bi bi-info-circle me-1"></i>You can sign in, but you have no General Ledger role (GL_VIEW / GL_MANAGE).
+    </div>
+
+    <div class="row g-3 mb-4" th:if="${stats != null}">
+        <div class="col-6 col-md-4 col-xl-2" th:each="s : ${stats}">
+            <a class="tc-stat d-flex justify-content-between align-items-start text-decoration-none" th:href="@{${s.link()}}">
+                <div>
+                    <div class="tc-stat-label" th:text="${s.label()}">Label</div>
+                    <div class="tc-stat-value" th:text="${#numbers.formatInteger(s.value(), 1, 'COMMA')}">0</div>
+                </div>
+                <i th:class="'bi ' + ${s.icon()}"></i>
+            </a>
+        </div>
+    </div>
+
+    <div class="card" th:if="${recent != null}">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span><i class="bi bi-clock-history me-1"></i>Latest journals</span>
+            <a class="small" th:href="@{/journals}">All journals</a>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover table-tc">
+                <thead><tr><th>Journal</th><th>Date</th><th>Period</th><th>Source</th><th>Reference</th><th>Status</th></tr></thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(recent)}"><td colspan="6" class="tc-empty"><i class="bi bi-journal"></i>No journals yet.</td></tr>
+                <tr th:each="j : ${recent}">
+                    <td><a class="fw-semibold" th:href="@{/journals/{id}(id=${j.id})}" th:text="${j.journalNo}">JNL</a></td>
+                    <td th:text="${j.journalDate}">date</td>
+                    <td th:text="${j.period.periodCode}">2026-10</td>
+                    <td><span class="badge text-bg-light border" th:text="${j.sourceModule}">GL</span></td>
+                    <td class="small" th:text="${j.sourceReference}">ref</td>
+                    <td><span th:replace="~{common/fragments :: status(${j.status})}"></span></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Ownership</title></head>
+<body>
+<div layout:fragment="content">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a th:href="@{/horses}">Horses</a></li>
+            <li class="breadcrumb-item"><a th:href="@{/horses/{id}(id=${horse.id})}" th:text="${horse.registeredName}">Horse</a></li>
+            <li class="breadcrumb-item active">Ownership structure</li>
+        </ol>
+    </nav>
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-pie-chart"></i> Ownership of <span th:text="${horse.registeredName}">Horse</span></h1>
+            <div class="tc-subtitle">Enter the complete structure from the effective date. Shares must total exactly 100 %. The shares in force today end the day before; a structure starting on the same date is replaced.</div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-body">
+                    <form class="tc-form" method="post" th:action="@{/horses/{id}/ownership(id=${horse.id})}" th:object="${form}" id="ownershipForm">
+                        <div th:replace="~{common/fragments :: globalErrors}"></div>
+                        <div class="alert alert-danger small" th:if="${#fields.hasErrors('hasOwners') or #fields.hasErrors('rowsComplete') or #fields.hasErrors('ownersUnique') or #fields.hasErrors('totalHundred') or #fields.hasErrors('rows*')}">
+                            <div th:each="err : ${#fields.errors('hasOwners')}" th:text="${err}">e</div>
+                            <div th:each="err : ${#fields.errors('rowsComplete')}" th:text="${err}">e</div>
+                            <div th:each="err : ${#fields.errors('ownersUnique')}" th:text="${err}">e</div>
+                            <div th:each="err : ${#fields.errors('totalHundred')}" th:text="${err}">e</div>
+                            <div th:each="err : ${#fields.errors('rows*')}" th:text="${err}">e</div>
+                        </div>
+                        <input type="hidden" th:field="*{horseVersionNo}">
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-5">
+                                <label class="form-label" for="effectiveFrom">Effective from<span class="tc-req">*</span></label>
+                                <input type="date" class="form-control" th:field="*{effectiveFrom}" th:errorclass="is-invalid">
+                                <div class="invalid-feedback" th:errors="*{effectiveFrom}"></div>
+                            </div>
+                        </div>
+                        <table class="table table-sm align-middle mb-2">
+                            <thead><tr><th>Owner (person or organisation)</th><th style="width: 11rem;" class="text-end">Share %</th></tr></thead>
+                            <tbody>
+                            <tr th:each="row, it : *{rows}">
+                                <td>
+                                    <div class="tc-lookup">
+                                        <input type="text" class="form-control form-control-sm" autocomplete="off"
+                                               th:id="|ownerLookup${it.index}|"
+                                               th:value="${@lookups.partyLabel(row.ownerPartyId)}"
+                                               th:attr="data-target=|rows${it.index}.ownerPartyId|"
+                                               data-lookup="/lookup/parties" placeholder="Type 2+ letters of the owner's name">
+                                        <input type="hidden" th:field="*{rows[__${it.index}__].ownerPartyId}">
+                                    </div>
+                                </td>
+                                <td>
+                                    <input type="number" step="0.0001" min="0" max="100" class="form-control form-control-sm text-end tc-share"
+                                           th:field="*{rows[__${it.index}__].ownershipPct}" th:errorclass="is-invalid">
+                                </td>
+                            </tr>
+                            </tbody>
+                            <tfoot>
+                            <tr class="fw-semibold">
+                                <td class="text-end">Total</td>
+                                <td class="text-end"><span id="shareTotal">0</span> %</td>
+                            </tr>
+                            </tfoot>
+                        </table>
+                        <div class="form-text mb-2">Leave unused rows empty. Save with fewer rows than shown, or save and reopen to add more owners.</div>
+                        <div class="tc-form-actions">
+                            <button class="btn btn-primary" type="submit"><i class="bi bi-check2 me-1"></i>Save structure</button>
+                            <a class="btn btn-outline-secondary" th:href="@{/horses/{id}(id=${horse.id}, tab='ownership')}">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header"><i class="bi bi-pie-chart me-1"></i>In force today</div>
+                <ul class="list-group list-group-flush small">
+                    <li class="list-group-item text-muted" th:if="${#lists.isEmpty(current)}">No owners recorded.</li>
+                    <li class="list-group-item d-flex justify-content-between" th:each="o : ${current}">
+                        <span th:text="${o.owner.label}">owner</span>
+                        <span class="tc-num" th:text="|${#numbers.formatDecimal(o.ownershipPct, 1, 4)} %|">100 %</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    <script>
+        (function () {
+            function recalc() {
+                var total = 0;
+                document.querySelectorAll('#ownershipForm .tc-share').forEach(function (el) {
+                    var v = parseFloat(el.value);
+                    if (!isNaN(v)) { total += v; }
+                });
+                var out = document.getElementById('shareTotal');
+                out.textContent = total.toFixed(4).replace(/\.?0+$/, '');
+                out.parentElement.classList.toggle('text-success', Math.abs(total - 100) < 0.00005);
+                out.parentElement.classList.toggle('text-danger', Math.abs(total - 100) >= 0.00005);
+            }
+            document.addEventListener('input', function (e) {
+                if (e.target.classList && e.target.classList.contains('tc-share')) { recalc(); }
+            });
+            document.addEventListener('DOMContentLoaded', recalc);
+        })();
+    </script>
+</div>
+</body>
+</html>

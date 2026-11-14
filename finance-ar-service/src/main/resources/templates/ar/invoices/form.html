@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Customer Invoice</title></head>
+<body>
+<div layout:fragment="content">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a th:href="@{/invoices}">Customer Invoices</a></li>
+            <li class="breadcrumb-item active" th:text="${invoice == null} ? 'New' : ${invoice.invoiceNumber}">Invoice</li>
+        </ol>
+    </nav>
+    <div class="tc-page-header">
+        <h1><i class="bi bi-cash-coin"></i> <span th:text="${invoice == null} ? 'New customer invoice' : 'Edit invoice header'">Invoice</span></h1>
+    </div>
+    <div class="card" style="max-width: 820px;">
+        <div class="card-body">
+            <form class="tc-form" method="post" th:action="@{/invoices}" th:object="${form}">
+                <div th:replace="~{common/fragments :: globalErrors}"></div>
+                <input type="hidden" th:field="*{id}">
+                <input type="hidden" th:field="*{versionNo}">
+                <fieldset th:disabled="${!@access.canManage()}">
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label class="form-label" for="customerLookup">Customer<span class="tc-req">*</span></label>
+                        <div class="tc-lookup">
+                            <input type="text" class="form-control" id="customerLookup" autocomplete="off" th:classappend="${#fields.hasErrors('customerPartyId')} ? 'is-invalid'"
+                                   data-lookup="/lookup/parties" data-target="customerPartyId" placeholder="Search people and organisations"
+                                   th:value="${form.customerPartyId == null ? '' : @lookups.partyLabel(form.customerPartyId)}">
+                            <input type="hidden" th:field="*{customerPartyId}">
+                        </div>
+                        <div class="invalid-feedback d-block" th:errors="*{customerPartyId}"></div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="invoiceDate">Invoice date<span class="tc-req">*</span></label>
+                        <input type="date" class="form-control" th:field="*{invoiceDate}" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{invoiceDate}"></div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="dueDate">Due date</label>
+                        <input type="date" class="form-control" th:field="*{dueDate}">
+                        <div class="form-text">Empty: invoice date + TERMS_DAYS</div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="currency">Currency<span class="tc-req">*</span></label>
+                        <input type="text" class="form-control" th:field="*{currency}" maxlength="3" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{currency}"></div>
+                    </div>
+                </div>
+                <div class="tc-form-actions">
+                    <button class="btn btn-primary" type="submit" th:if="${@access.canManage()}"><i class="bi bi-check2 me-1"></i>Save</button>
+                    <a class="btn btn-outline-secondary" th:href="${invoice == null} ? @{/invoices} : @{/invoices/{id}(id=${invoice.id})}">Cancel</a>
+                </div>
+                </fieldset>
+            </form>
+            <div th:replace="~{common/fragments :: recordMeta(${invoice})}"></div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

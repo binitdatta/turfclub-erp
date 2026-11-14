@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Chart of Accounts</title></head>
+<body>
+<div layout:fragment="content">
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-list-columns"></i> Chart of Accounts</h1>
+            <div class="tc-subtitle">Header accounts group posting accounts; only active posting accounts accept journal lines</div>
+        </div>
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-success btn-excel" th:href="${@urls.export('/accounts/export')}"><i class="bi bi-file-earmark-excel me-1"></i>Export</a>
+            <a class="btn btn-primary" th:if="${@access.canManage()}" th:href="@{/accounts/new(entityId=${entityId})}"><i class="bi bi-plus-lg me-1"></i>New account</a>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-body border-bottom">
+            <form class="tc-toolbar" method="get" th:action="@{/accounts}">
+                <input type="hidden" name="sort" th:value="${param.sort}" th:if="${param.sort}">
+                <div class="flex-grow-1" style="max-width: 300px;">
+                    <label class="form-label small mb-1" for="q">Search</label>
+                    <input type="search" class="form-control form-control-sm" id="q" name="q" th:value="${q}" placeholder="Code or name">
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="entityId">Entity</label>
+                    <select class="form-select form-select-sm" id="entityId" name="entityId" data-autosubmit>
+                        <option value="">All</option>
+                        <option th:each="ent : ${entities}" th:value="${ent.id}" th:text="${ent.code}" th:selected="${ent.id == entityId}">RSTC</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="type">Type</label>
+                    <select class="form-select form-select-sm" id="type" name="type" data-autosubmit>
+                        <option value="">All</option>
+                        <option th:each="t : ${accountTypes}" th:value="${t}" th:text="${t}" th:selected="${t == type}">ASSET</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="posting">Kind</label>
+                    <select class="form-select form-select-sm" id="posting" name="posting" data-autosubmit>
+                        <option value="">All</option>
+                        <option value="true" th:selected="${posting == true}">Posting</option>
+                        <option value="false" th:selected="${posting == false}">Header</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="active">Status</label>
+                    <select class="form-select form-select-sm" id="active" name="active" data-autosubmit>
+                        <option value="">All</option>
+                        <option value="true" th:selected="${active == true}">Active</option>
+                        <option value="false" th:selected="${active == false}">Inactive</option>
+                    </select>
+                </div>
+                <div class="d-flex gap-1">
+                    <button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-search"></i> Search</button>
+                    <a class="btn btn-sm btn-outline-secondary" th:href="@{/accounts}">Reset</a>
+                </div>
+            </form>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover table-tc">
+                <thead>
+                <tr>
+                    <th th:replace="~{common/fragments :: sortHeader('accountCode', 'Code')}"></th>
+                    <th th:replace="~{common/fragments :: sortHeader('name', 'Name')}"></th>
+                    <th th:replace="~{common/fragments :: sortHeader('accountType', 'Type')}"></th>
+                    <th>Parent</th>
+                    <th>Kind</th>
+                    <th>Entity</th>
+                    <th>Active</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${page.totalElements == 0}"><td colspan="8" class="tc-empty"><i class="bi bi-inbox"></i>No accounts match the filter.</td></tr>
+                <tr th:each="a : ${page.content}" th:classappend="${!a.allowPosting} ? 'table-light fw-semibold'">
+                    <td><a th:href="@{/accounts/{id}(id=${a.id})}" th:text="${a.accountCode}">1000</a></td>
+                    <td><span th:if="${a.parent != null}" class="text-muted me-1">&#8627;</span><span th:text="${a.name}">Name</span></td>
+                    <td class="small" th:text="${a.accountType}">ASSET</td>
+                    <td class="small" th:text="${a.parent != null} ? ${a.parent.accountCode} : ''">-</td>
+                    <td><span class="badge rounded-pill" th:classappend="${a.allowPosting} ? 'text-bg-light border' : 'text-bg-secondary'"
+                              th:text="${a.allowPosting} ? 'Posting' : 'Header'">Posting</span></td>
+                    <td><span class="badge text-bg-light border" th:text="${a.entity.code}">RSTC</span></td>
+                    <td><span th:replace="~{common/fragments :: yesNo(${a.active})}"></span></td>
+                    <td class="tc-actions">
+                        <a class="btn btn-sm btn-outline-primary" th:href="@{/accounts/{id}(id=${a.id})}"><i class="bi" th:classappend="${@access.canManage()} ? 'bi-pencil' : 'bi-eye'"></i></a>
+                        <a class="btn btn-sm btn-outline-secondary" th:if="${a.allowPosting}" title="Ledger"
+                           th:href="@{/reports/ledger(accountId=${a.id})}"><i class="bi bi-receipt-cutoff"></i></a>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div th:replace="~{common/fragments :: pagination(${page})}"></div>
+    </div>
+</div>
+</body>
+</html>

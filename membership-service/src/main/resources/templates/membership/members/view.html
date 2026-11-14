@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Member</title></head>
+<body>
+<div layout:fragment="content">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a th:href="@{/members}">Members</a></li>
+            <li class="breadcrumb-item active" th:text="${member.memberNumber}">MBR</li>
+        </ol>
+    </nav>
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-person-badge"></i> <span th:text="${member.party.displayName}">name</span>
+                <span th:replace="~{common/fragments :: status(${member.status})}"></span></h1>
+            <div class="tc-subtitle">
+                <span th:text="${member.memberNumber}">MBR</span> · <span th:text="${member.plan.label}">plan</span> ·
+                joined <span th:text="${member.joinedOn}">date</span>
+                <span th:if="${member.expiresOn != null}" th:text="|· expires ${member.expiresOn}|"></span>
+            </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2" th:if="${@access.canManage()}">
+            <form method="post" th:action="@{/members/{id}/status(id=${member.id})}" th:if="${member.status == 'APPLIED'}"
+                  data-confirm="Activate and invoice the first year?">
+                <input type="hidden" name="versionNo" th:value="${member.versionNo}">
+                <button class="btn btn-success" name="action" value="ACTIVATE" type="submit"><i class="bi bi-check2-circle me-1"></i>Activate</button>
+            </form>
+            <form method="post" th:action="@{/members/{id}/status(id=${member.id})}" th:if="${member.status == 'ACTIVE' or member.status == 'EXPIRED'}">
+                <input type="hidden" name="versionNo" th:value="${member.versionNo}">
+                <button class="btn btn-outline-primary" name="action" value="RENEW" type="submit"><i class="bi bi-arrow-repeat me-1"></i>Raise next renewal</button>
+            </form>
+            <form method="post" th:action="@{/members/{id}/status(id=${member.id})}" th:if="${member.status == 'ACTIVE'}">
+                <input type="hidden" name="versionNo" th:value="${member.versionNo}">
+                <button class="btn btn-outline-warning" name="action" value="SUSPEND" type="submit"><i class="bi bi-pause me-1"></i>Suspend</button>
+            </form>
+            <form method="post" th:action="@{/members/{id}/status(id=${member.id})}" th:if="${member.status == 'SUSPENDED'}">
+                <input type="hidden" name="versionNo" th:value="${member.versionNo}">
+                <button class="btn btn-outline-success" name="action" value="REINSTATE" type="submit"><i class="bi bi-play me-1"></i>Reinstate</button>
+            </form>
+            <form method="post" th:action="@{/members/{id}/status(id=${member.id})}" th:if="${member.status != 'CANCELLED'}"
+                  data-confirm="Cancel this membership? This cannot be undone.">
+                <input type="hidden" name="versionNo" th:value="${member.versionNo}">
+                <button class="btn btn-outline-danger" name="action" value="CANCEL" type="submit"><i class="bi bi-x-octagon me-1"></i>Cancel</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <div class="card">
+                <div class="card-body">
+                    <dl class="row mb-0 small">
+                        <dt class="col-4">Party</dt><dd class="col-8" th:text="${member.party.label}">party</dd>
+                        <dt class="col-4">Email</dt><dd class="col-8" th:text="${member.party.email == null ? '-' : member.party.email}">-</dd>
+                        <dt class="col-4">Plan</dt><dd class="col-8" th:text="${member.plan.label}">plan</dd>
+                        <dt class="col-4">Annual fee</dt><dd class="col-8" th:text="|${#numbers.formatDecimal(member.plan.annualFee, 1, 'COMMA', 2, 'POINT')} ${member.plan.currency}|">fee</dd>
+                        <dt class="col-4">Guests per visit</dt><dd class="col-8" th:text="${member.plan.maxGuests}">0</dd>
+                        <dt class="col-4">Good standing</dt>
+                        <dd class="col-8"><span th:replace="~{common/fragments :: yesNo(${member.isInGoodStanding(today)})}"></span></dd>
+                    </dl>
+                </div>
+                <div class="card-footer" th:if="${@access.canManage() and member.status != 'CANCELLED'}">
+                    <form class="d-flex gap-2 align-items-center" method="post" th:action="@{/members/{id}/status(id=${member.id})}">
+                        <input type="hidden" name="versionNo" th:value="${member.versionNo}">
+                        <input type="hidden" name="action" value="PLAN">
+                        <select class="form-select form-select-sm" name="planId">
+                            <option th:each="p : ${plans}" th:value="${p.id}" th:text="${p.label}" th:selected="${p.id == member.plan.id}">plan</option>
+                        </select>
+                        <button class="btn btn-sm btn-outline-primary text-nowrap" type="submit">Change plan</button>
+                    </form>
+                    <div class="small text-muted mt-1">The new fee applies from the next renewal raised.</div>
+                </div>
+            </div>
+            <div th:replace="~{common/fragments :: recordMeta(${member})}"></div>
+        </div>
+        <div class="col-lg-7">
+            <div class="card">
+                <div class="card-header"><i class="bi bi-people me-1"></i>Dependents</div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-tc mb-0">
+                        <thead><tr><th>Name</th><th>Relationship</th><th>Access until</th><th></th></tr></thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(dependents)}"><td colspan="4" class="tc-empty"><i class="bi bi-inbox"></i>No dependents.</td></tr>
+                        <tr th:each="d : ${dependents}">
+                            <td th:text="${d.dependent.label}">name</td>
+                            <td th:text="${d.relationship}">CHILD</td>
+                            <td>
+                                <span th:text="${d.accessUntil == null ? 'open' : d.accessUntil}">date</span>
+                                <span class="badge badge-status rounded-pill badge-ENDED ms-1" th:unless="${d.hasAccess(today)}">ENDED</span>
+                            </td>
+                            <td class="tc-actions">
+                                <form method="post" th:action="@{/members/{id}/dependents/{d}/end(id=${member.id},d=${d.id})}"
+                                      th:if="${@access.canManage() and d.hasAccess(today)}" data-confirm="End this dependent's access?">
+                                    <input type="hidden" name="versionNo" th:value="${d.versionNo}">
+                                    <button class="btn btn-sm btn-outline-danger" type="submit" title="End access"><i class="bi bi-person-dash"></i></button>
+                                </form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="card-body border-top" th:if="${@access.canManage() and member.status != 'CANCELLED'}">
+                    <form class="tc-form" method="post" th:action="@{/members/{id}/dependents(id=${member.id})}" th:object="${dependentForm}">
+                        <div class="row g-2 align-items-end">
+                            <div class="col-md-5">
+                                <label class="form-label small" for="dependentLookup">Add dependent</label>
+                                <div class="tc-lookup">
+                                    <input type="text" class="form-control form-control-sm" id="dependentLookup" autocomplete="off"
+                                           data-lookup="/lookup/parties?type=PERSON" data-target="partyId" placeholder="Search people">
+                                    <input type="hidden" th:field="*{partyId}">
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label small" for="relationship">Relationship</label>
+                                <select class="form-select form-select-sm" th:field="*{relationship}">
+                                    <option th:each="r : ${relationships}" th:value="${r.valueKey}" th:text="${r.valueLabel}">CHILD</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label small" for="accessUntil">Access until</label>
+                                <input type="date" class="form-control form-control-sm" th:field="*{accessUntil}">
+                            </div>
+                            <div class="col-md-1 d-grid">
+                                <button class="btn btn-sm btn-primary" type="submit" title="Add"><i class="bi bi-plus-lg"></i></button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="card mt-4">
+                <div class="card-header"><i class="bi bi-arrow-repeat me-1"></i>Membership years</div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-tc mb-0">
+                        <thead><tr><th>Ref</th><th>Period</th><th class="text-end">Fee</th><th>Status</th><th></th></tr></thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(renewals)}"><td colspan="5" class="tc-empty"><i class="bi bi-inbox"></i>No membership years yet - activate the application.</td></tr>
+                        <tr th:each="r : ${renewals}">
+                            <td th:text="${r.reference}">REN-1</td>
+                            <td th:text="|${r.periodStart} - ${r.periodEnd}|">period</td>
+                            <td class="text-end tc-num" th:text="${#numbers.formatDecimal(r.feeAmount, 1, 'COMMA', 2, 'POINT')}">0</td>
+                            <td><span th:replace="~{common/fragments :: status(${r.status})}"></span></td>
+                            <td class="tc-actions text-nowrap">
+                                <th:block th:if="${@access.canManage()}">
+                                    <form class="d-inline" method="post" th:action="@{/renewals/{id}/status(id=${r.id})}" th:if="${r.status == 'DUE'}">
+                                        <input type="hidden" name="versionNo" th:value="${r.versionNo}"><input type="hidden" name="memberId" th:value="${member.id}">
+                                        <button class="btn btn-sm btn-outline-primary" name="action" value="INVOICE" type="submit" title="Invoice"><i class="bi bi-receipt"></i></button>
+                                        <button class="btn btn-sm btn-outline-secondary" name="action" value="WAIVE" type="submit" title="Waive"><i class="bi bi-gift"></i></button>
+                                        <button class="btn btn-sm btn-outline-danger" name="action" value="DELETE" type="submit" title="Delete"><i class="bi bi-trash"></i></button>
+                                    </form>
+                                    <form class="d-inline" method="post" th:action="@{/renewals/{id}/status(id=${r.id})}" th:if="${r.status == 'INVOICED'}">
+                                        <input type="hidden" name="versionNo" th:value="${r.versionNo}"><input type="hidden" name="memberId" th:value="${member.id}">
+                                        <button class="btn btn-sm btn-outline-success" name="action" value="PAID" type="submit" title="Mark paid"><i class="bi bi-cash-coin"></i></button>
+                                    </form>
+                                </th:block>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,1320 @@
+{
+  "realm": "turfclub",
+  "displayName": "Rollingstone Turf Club",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": true,
+  "rememberMe": true,
+  "bruteForceProtected": true,
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 36000,
+  "roles": {
+    "realm": [
+      {
+        "name": "CORE_VIEW",
+        "description": "Enterprise Core - view"
+      },
+      {
+        "name": "CORE_MANAGE",
+        "description": "Enterprise Core - create/update/approve",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "CORE_VIEW"
+          ]
+        }
+      },
+      {
+        "name": "GL_VIEW",
+        "description": "General Ledger - view"
+      },
+      {
+        "name": "GL_MANAGE",
+        "description": "General Ledger - create/update/approve",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "GL_VIEW"
+          ]
+        }
+      },
+      {
+        "name": "HORSE_VIEW",
+        "description": "Horse Registry - view"
+      },
+      {
+        "name": "HORSE_MANAGE",
+        "description": "Horse Registry - create/update/approve",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "HORSE_VIEW"
+          ]
+        }
+      },
+      {
+        "name": "PARTICIPANT_VIEW",
+        "description": "Jockeys, Owners & Trainers - view"
+      },
+      {
+        "name": "PARTICIPANT_MANAGE",
+        "description": "Jockeys, Owners & Trainers - create/update/approve",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "PARTICIPANT_VIEW"
+          ]
+        }
+      },
+      {
+        "name": "RACING_VIEW",
+        "description": "Race Operations - view"
+      },
+      {
+        "name": "RACING_MANAGE",
+        "description": "Race Operations - create/update/approve",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "RACING_VIEW"
+          ]
+        }
+      },
+      {
+        "name": "WAGERING_VIEW",
+        "description": "Wagering - view"
+      },
+      {
+        "name": "WAGERING_MANAGE",
+        "description": "Wagering - create/update/approve",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "WAGERING_VIEW"
+          ]
+        }
+      },
+      {
+        "name": "PRIZE_VIEW",
+        "description": "Prize Distribution - view"
+      },
+      {
+        "name": "PRIZE_MANAGE",
+        "description": "Prize Distribution - create/update/approve",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "PRIZE_VIEW"
+          ]
+        }
+      },
+      {
+        "name": "MEMBERSHIP_VIEW",
+        "description": "Club Membership - view"
+      },
+      {
+        "name": "MEMBERSHIP_MANAGE",
+        "description": "Club Membership - create/update/approve",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "MEMBERSHIP_VIEW"
+          ]
+        }
+      },
+      {
+        "name": "HOSPITALITY_VIEW",
+        "description": "Restaurants, Reservations & Events - view"
+      },
+      {
+        "name": "HOSPITALITY_MANAGE",
+        "description": "Restaurants, Reservations & Events - create/update/approve",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "HOSPITALITY_VIEW"
+          ]
+        }
+      },
+      {
+        "name": "INVENTORY_VIEW",
+        "description": "Inventory Control - view"
+      },
+      {
+        "name": "INVENTORY_MANAGE",
+        "description": "Inventory Control - create/update/approve",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "INVENTORY_VIEW"
+          ]
+        }
+      },
+      {
+        "name": "PROCUREMENT_VIEW",
+        "description": "Purchasing - view"
+      },
+      {
+        "name": "PROCUREMENT_MANAGE",
+        "description": "Purchasing - create/update/approve",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "PROCUREMENT_VIEW"
+          ]
+        }
+      },
+      {
+        "name": "AP_VIEW",
+        "description": "Accounts Payable - view"
+      },
+      {
+        "name": "AP_MANAGE",
+        "description": "Accounts Payable - create/update/approve",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "AP_VIEW"
+          ]
+        }
+      },
+      {
+        "name": "AR_VIEW",
+        "description": "Accounts Receivable - view"
+      },
+      {
+        "name": "AR_MANAGE",
+        "description": "Accounts Receivable - create/update/approve",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "AR_VIEW"
+          ]
+        }
+      },
+      {
+        "name": "TREASURY_VIEW",
+        "description": "Treasury - view"
+      },
+      {
+        "name": "TREASURY_MANAGE",
+        "description": "Treasury - create/update/approve",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "TREASURY_VIEW"
+          ]
+        }
+      },
+      {
+        "name": "TC_ADMIN",
+        "description": "Turf Club super administrator",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "CORE_MANAGE",
+            "GL_MANAGE",
+            "HORSE_MANAGE",
+            "PARTICIPANT_MANAGE",
+            "RACING_MANAGE",
+            "WAGERING_MANAGE",
+            "PRIZE_MANAGE",
+            "MEMBERSHIP_MANAGE",
+            "HOSPITALITY_MANAGE",
+            "INVENTORY_MANAGE",
+            "PROCUREMENT_MANAGE",
+            "AP_MANAGE",
+            "AR_MANAGE",
+            "TREASURY_MANAGE"
+          ]
+        }
+      },
+      {
+        "name": "TC_AUDITOR",
+        "description": "Read-only access to every module",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "CORE_VIEW",
+            "GL_VIEW",
+            "HORSE_VIEW",
+            "PARTICIPANT_VIEW",
+            "RACING_VIEW",
+            "WAGERING_VIEW",
+            "PRIZE_VIEW",
+            "MEMBERSHIP_VIEW",
+            "HOSPITALITY_VIEW",
+            "INVENTORY_VIEW",
+            "PROCUREMENT_VIEW",
+            "AP_VIEW",
+            "AR_VIEW",
+            "TREASURY_VIEW"
+          ]
+        }
+      },
+      {
+        "name": "SVC_GL_POST",
+        "description": "Service account may post accounting events to the GL"
+      },
+      {
+        "name": "SVC_READ",
+        "description": "Service account may call read-only APIs"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "turfclub-web",
+      "name": "Turf Club ERP Web (all module UIs)",
+      "enabled": true,
+      "publicClient": true,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "frontchannelLogout": true,
+      "redirectUris": [
+        "http://localhost:8101/*",
+        "http://localhost:8102/*",
+        "http://localhost:8103/*",
+        "http://localhost:8104/*",
+        "http://localhost:8105/*",
+        "http://localhost:8106/*",
+        "http://localhost:8107/*",
+        "http://localhost:8108/*",
+        "http://localhost:8109/*",
+        "http://localhost:8110/*",
+        "http://localhost:8111/*",
+        "http://localhost:8112/*",
+        "http://localhost:8113/*",
+        "http://localhost:8114/*",
+        "http://localhost:8120/*"
+      ],
+      "webOrigins": [
+        "+"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "+"
+      },
+      "protocolMappers": [
+        {
+          "name": "realm-roles-flat",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "multivalued": "true",
+            "claim.name": "roles",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "turfclub-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "turfclub-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "svc-core",
+      "name": "Enterprise Core service account",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "svc-core-secret",
+      "protocol": "openid-connect",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "realm-roles-flat",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "multivalued": "true",
+            "claim.name": "roles",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "turfclub-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "turfclub-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "svc-gl",
+      "name": "General Ledger service account",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "svc-gl-secret",
+      "protocol": "openid-connect",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "realm-roles-flat",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "multivalued": "true",
+            "claim.name": "roles",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "turfclub-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "turfclub-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "svc-horse",
+      "name": "Horse Registry service account",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "svc-horse-secret",
+      "protocol": "openid-connect",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "realm-roles-flat",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "multivalued": "true",
+            "claim.name": "roles",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "turfclub-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "turfclub-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "svc-participants",
+      "name": "Jockeys, Owners & Trainers service account",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "svc-participants-secret",
+      "protocol": "openid-connect",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "realm-roles-flat",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "multivalued": "true",
+            "claim.name": "roles",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "turfclub-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "turfclub-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "svc-racing",
+      "name": "Race Operations service account",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "svc-racing-secret",
+      "protocol": "openid-connect",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "realm-roles-flat",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "multivalued": "true",
+            "claim.name": "roles",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "turfclub-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "turfclub-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "svc-wagering",
+      "name": "Wagering service account",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "svc-wagering-secret",
+      "protocol": "openid-connect",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "realm-roles-flat",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "multivalued": "true",
+            "claim.name": "roles",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "turfclub-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "turfclub-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "svc-prizes",
+      "name": "Prize Distribution service account",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "svc-prizes-secret",
+      "protocol": "openid-connect",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "realm-roles-flat",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "multivalued": "true",
+            "claim.name": "roles",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "turfclub-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "turfclub-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "svc-membership",
+      "name": "Club Membership service account",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "svc-membership-secret",
+      "protocol": "openid-connect",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "realm-roles-flat",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "multivalued": "true",
+            "claim.name": "roles",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "turfclub-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "turfclub-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "svc-hospitality",
+      "name": "Restaurants, Reservations & Events service account",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "svc-hospitality-secret",
+      "protocol": "openid-connect",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "realm-roles-flat",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "multivalued": "true",
+            "claim.name": "roles",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "turfclub-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "turfclub-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "svc-inventory",
+      "name": "Inventory Control service account",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "svc-inventory-secret",
+      "protocol": "openid-connect",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "realm-roles-flat",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "multivalued": "true",
+            "claim.name": "roles",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "turfclub-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "turfclub-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "svc-procurement",
+      "name": "Purchasing service account",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "svc-procurement-secret",
+      "protocol": "openid-connect",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "realm-roles-flat",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "multivalued": "true",
+            "claim.name": "roles",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "turfclub-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "turfclub-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "svc-ap",
+      "name": "Accounts Payable service account",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "svc-ap-secret",
+      "protocol": "openid-connect",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "realm-roles-flat",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "multivalued": "true",
+            "claim.name": "roles",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "turfclub-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "turfclub-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "svc-ar",
+      "name": "Accounts Receivable service account",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "svc-ar-secret",
+      "protocol": "openid-connect",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "realm-roles-flat",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "multivalued": "true",
+            "claim.name": "roles",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "turfclub-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "turfclub-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "svc-treasury",
+      "name": "Treasury service account",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "svc-treasury-secret",
+      "protocol": "openid-connect",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "realm-roles-flat",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "multivalued": "true",
+            "claim.name": "roles",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "turfclub-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "turfclub-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "svc-chatbot",
+      "name": "LangGraph chatbot service account",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "svc-chatbot-secret",
+      "protocol": "openid-connect",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "realm-roles-flat",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "multivalued": "true",
+            "claim.name": "roles",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "turfclub-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "turfclub-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "tcadmin",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Turf",
+      "lastName": "Admin",
+      "email": "tcadmin@rstc.example",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Passw0rd!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "TC_ADMIN"
+      ]
+    },
+    {
+      "username": "auditor",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Ada",
+      "lastName": "Auditor",
+      "email": "auditor@rstc.example",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Passw0rd!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "TC_AUDITOR"
+      ]
+    },
+    {
+      "username": "coreadmin",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Cora",
+      "lastName": "Core",
+      "email": "coreadmin@rstc.example",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Passw0rd!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "CORE_MANAGE"
+      ]
+    },
+    {
+      "username": "registrar",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Rhys",
+      "lastName": "Registrar",
+      "email": "registrar@rstc.example",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Passw0rd!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "HORSE_MANAGE",
+        "PARTICIPANT_MANAGE",
+        "CORE_VIEW"
+      ]
+    },
+    {
+      "username": "steward",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Stella",
+      "lastName": "Steward",
+      "email": "steward@rstc.example",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Passw0rd!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "RACING_MANAGE",
+        "HORSE_VIEW",
+        "PARTICIPANT_VIEW",
+        "CORE_VIEW"
+      ]
+    },
+    {
+      "username": "tote",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Tobias",
+      "lastName": "Tote",
+      "email": "tote@rstc.example",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Passw0rd!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "WAGERING_MANAGE",
+        "PRIZE_MANAGE",
+        "RACING_VIEW",
+        "CORE_VIEW"
+      ]
+    },
+    {
+      "username": "memberdesk",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Mia",
+      "lastName": "Members",
+      "email": "memberdesk@rstc.example",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Passw0rd!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "MEMBERSHIP_MANAGE",
+        "HOSPITALITY_VIEW",
+        "CORE_VIEW"
+      ]
+    },
+    {
+      "username": "hospitality",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Hugo",
+      "lastName": "Hospitality",
+      "email": "hospitality@rstc.example",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Passw0rd!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "HOSPITALITY_MANAGE",
+        "MEMBERSHIP_VIEW",
+        "INVENTORY_VIEW",
+        "CORE_VIEW"
+      ]
+    },
+    {
+      "username": "storekeeper",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Sam",
+      "lastName": "Stores",
+      "email": "storekeeper@rstc.example",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Passw0rd!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "INVENTORY_MANAGE",
+        "PROCUREMENT_VIEW",
+        "CORE_VIEW"
+      ]
+    },
+    {
+      "username": "buyer",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Bianca",
+      "lastName": "Buyer",
+      "email": "buyer@rstc.example",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Passw0rd!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "PROCUREMENT_MANAGE",
+        "INVENTORY_VIEW",
+        "CORE_VIEW"
+      ]
+    },
+    {
+      "username": "accountant",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Arjun",
+      "lastName": "Accounts",
+      "email": "accountant@rstc.example",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Passw0rd!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "GL_MANAGE",
+        "AP_MANAGE",
+        "AR_MANAGE",
+        "TREASURY_MANAGE",
+        "CORE_VIEW"
+      ]
+    },
+    {
+      "username": "service-account-svc-core",
+      "enabled": true,
+      "serviceAccountClientId": "svc-core",
+      "realmRoles": [
+        "SVC_READ",
+        "SVC_GL_POST"
+      ]
+    },
+    {
+      "username": "service-account-svc-gl",
+      "enabled": true,
+      "serviceAccountClientId": "svc-gl",
+      "realmRoles": [
+        "SVC_READ"
+      ]
+    },
+    {
+      "username": "service-account-svc-horse",
+      "enabled": true,
+      "serviceAccountClientId": "svc-horse",
+      "realmRoles": [
+        "SVC_READ",
+        "SVC_GL_POST"
+      ]
+    },
+    {
+      "username": "service-account-svc-participants",
+      "enabled": true,
+      "serviceAccountClientId": "svc-participants",
+      "realmRoles": [
+        "SVC_READ",
+        "SVC_GL_POST"
+      ]
+    },
+    {
+      "username": "service-account-svc-racing",
+      "enabled": true,
+      "serviceAccountClientId": "svc-racing",
+      "realmRoles": [
+        "SVC_READ",
+        "SVC_GL_POST"
+      ]
+    },
+    {
+      "username": "service-account-svc-wagering",
+      "enabled": true,
+      "serviceAccountClientId": "svc-wagering",
+      "realmRoles": [
+        "SVC_READ",
+        "SVC_GL_POST"
+      ]
+    },
+    {
+      "username": "service-account-svc-prizes",
+      "enabled": true,
+      "serviceAccountClientId": "svc-prizes",
+      "realmRoles": [
+        "SVC_READ",
+        "SVC_GL_POST"
+      ]
+    },
+    {
+      "username": "service-account-svc-membership",
+      "enabled": true,
+      "serviceAccountClientId": "svc-membership",
+      "realmRoles": [
+        "SVC_READ",
+        "SVC_GL_POST"
+      ]
+    },
+    {
+      "username": "service-account-svc-hospitality",
+      "enabled": true,
+      "serviceAccountClientId": "svc-hospitality",
+      "realmRoles": [
+        "SVC_READ",
+        "SVC_GL_POST"
+      ]
+    },
+    {
+      "username": "service-account-svc-inventory",
+      "enabled": true,
+      "serviceAccountClientId": "svc-inventory",
+      "realmRoles": [
+        "SVC_READ",
+        "SVC_GL_POST"
+      ]
+    },
+    {
+      "username": "service-account-svc-procurement",
+      "enabled": true,
+      "serviceAccountClientId": "svc-procurement",
+      "realmRoles": [
+        "SVC_READ",
+        "SVC_GL_POST"
+      ]
+    },
+    {
+      "username": "service-account-svc-ap",
+      "enabled": true,
+      "serviceAccountClientId": "svc-ap",
+      "realmRoles": [
+        "SVC_READ",
+        "SVC_GL_POST"
+      ]
+    },
+    {
+      "username": "service-account-svc-ar",
+      "enabled": true,
+      "serviceAccountClientId": "svc-ar",
+      "realmRoles": [
+        "SVC_READ",
+        "SVC_GL_POST"
+      ]
+    },
+    {
+      "username": "service-account-svc-treasury",
+      "enabled": true,
+      "serviceAccountClientId": "svc-treasury",
+      "realmRoles": [
+        "SVC_READ",
+        "SVC_GL_POST"
+      ]
+    },
+    {
+      "username": "service-account-svc-chatbot",
+      "enabled": true,
+      "serviceAccountClientId": "svc-chatbot",
+      "realmRoles": [
+        "SVC_READ"
+      ]
+    }
+  ]
+}

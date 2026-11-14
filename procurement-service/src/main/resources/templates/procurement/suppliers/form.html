@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Supplier</title></head>
+<body>
+<div layout:fragment="content">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a th:href="@{/suppliers}">Suppliers</a></li>
+            <li class="breadcrumb-item active" th:text="${supplier == null} ? 'New' : ${supplier.supplierCode}">Supplier</li>
+        </ol>
+    </nav>
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-truck"></i> <span th:text="${supplier == null} ? 'New supplier' : ${supplier.party.displayName}">Supplier</span></h1>
+            <div class="tc-subtitle" th:if="${supplier != null}"><span th:text="${supplier.supplierCode}">SUP</span>
+                <span th:replace="~{common/fragments :: status(${supplier.status})}"></span></div>
+        </div>
+        <div class="d-flex gap-2" th:if="${supplier != null and @access.canManage()}">
+            <form method="post" th:action="@{/suppliers/{id}/status(id=${supplier.id})}" th:unless="${supplier.status == 'ACTIVE'}">
+                <input type="hidden" name="versionNo" th:value="${supplier.versionNo}">
+                <button class="btn btn-success" name="action" value="ACTIVATE" type="submit"><i class="bi bi-check2-circle me-1"></i>Activate</button>
+            </form>
+            <form method="post" th:action="@{/suppliers/{id}/status(id=${supplier.id})}" th:unless="${supplier.status == 'BLOCKED'}">
+                <input type="hidden" name="versionNo" th:value="${supplier.versionNo}">
+                <button class="btn btn-outline-danger" name="action" value="BLOCK" type="submit"><i class="bi bi-slash-circle me-1"></i>Block</button>
+            </form>
+            <a class="btn btn-primary" th:if="${supplier.status == 'ACTIVE'}" th:href="@{/orders/new(supplierId=${supplier.id})}"><i class="bi bi-cart-plus me-1"></i>New order</a>
+        </div>
+    </div>
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-body">
+                    <form class="tc-form" method="post" th:action="@{/suppliers}" th:object="${form}">
+                        <div th:replace="~{common/fragments :: globalErrors}"></div>
+                        <input type="hidden" th:field="*{id}">
+                        <input type="hidden" th:field="*{versionNo}">
+                        <fieldset th:disabled="${!@access.canManage()}">
+                        <div class="row g-3">
+                            <div class="col-12" th:if="${form.id == null}">
+                                <label class="form-label" for="partyLookup">Organisation (party)<span class="tc-req">*</span></label>
+                                <div class="tc-lookup">
+                                    <input type="text" class="form-control" id="partyLookup" autocomplete="off" th:classappend="${#fields.hasErrors('partyId')} ? 'is-invalid'"
+                                           data-lookup="/lookup/parties?type=ORGANIZATION" data-target="partyId" placeholder="Search organisations"
+                                           th:value="${form.partyId == null ? '' : @lookups.partyLabel(form.partyId)}">
+                                    <input type="hidden" th:field="*{partyId}">
+                                </div>
+                                <div class="invalid-feedback d-block" th:errors="*{partyId}"></div>
+                                <div class="form-text">Create the organisation in Enterprise Core first if it is new.</div>
+                            </div>
+                            <div class="col-12" th:if="${form.id != null}">
+                                <label class="form-label">Organisation (party)</label>
+                                <input type="text" class="form-control" th:value="${@lookups.partyLabel(form.partyId)}" readonly>
+                                <input type="hidden" th:field="*{partyId}">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label" for="supplierCode">Code<span class="tc-req">*</span></label>
+                                <input type="text" class="form-control" th:field="*{supplierCode}" maxlength="50" th:errorclass="is-invalid">
+                                <div class="invalid-feedback" th:errors="*{supplierCode}"></div>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label" for="paymentTermsDays">Terms (days)<span class="tc-req">*</span></label>
+                                <input type="number" min="0" max="365" class="form-control text-end" th:field="*{paymentTermsDays}" th:errorclass="is-invalid">
+                                <div class="invalid-feedback" th:errors="*{paymentTermsDays}"></div>
+                            </div>
+                            <div class="col-md-5">
+                                <label class="form-label" for="taxIdentifier">Tax id</label>
+                                <input type="text" class="form-control" th:field="*{taxIdentifier}" maxlength="80">
+                            </div>
+                        </div>
+                        <div class="tc-form-actions">
+                            <button class="btn btn-primary" type="submit" th:if="${@access.canManage()}"><i class="bi bi-check2 me-1"></i>Save</button>
+                            <a class="btn btn-outline-secondary" th:href="@{/suppliers}">Back to list</a>
+                        </div>
+                        </fieldset>
+                    </form>
+                    <div th:replace="~{common/fragments :: recordMeta(${supplier})}"></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6" th:if="${supplier != null}">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-cart3 me-1"></i>Latest orders</span>
+                    <a class="small" th:href="@{/orders(supplierId=${supplier.id})}">All</a>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-tc mb-0">
+                        <thead><tr><th>PO</th><th>Ordered</th><th>Status</th></tr></thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(orders)}"><td colspan="3" class="tc-empty"><i class="bi bi-inbox"></i>No orders yet.</td></tr>
+                        <tr th:each="o : ${orders}">
+                            <td><a class="fw-semibold" th:href="@{/orders/{id}(id=${o.id})}" th:text="${o.poNumber}">PO</a></td>
+                            <td th:text="${#temporals.format(o.orderedOn, 'dd MMM yyyy')}">date</td>
+                            <td><span th:replace="~{common/fragments :: status(${o.status})}"></span></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

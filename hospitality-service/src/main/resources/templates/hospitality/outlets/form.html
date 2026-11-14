@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Outlet</title></head>
+<body>
+<div layout:fragment="content">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a th:href="@{/outlets}">Outlets</a></li>
+            <li class="breadcrumb-item active" th:text="${form.id == null} ? 'New' : ${form.code}">Outlet</li>
+        </ol>
+    </nav>
+    <div class="tc-page-header">
+        <h1><i class="bi bi-shop"></i> <span th:text="${form.id == null} ? 'New outlet' : 'Edit outlet'">Outlet</span></h1>
+    </div>
+    <div class="card" style="max-width: 820px;">
+        <div class="card-body">
+            <form class="tc-form" method="post" th:action="@{/outlets}" th:object="${form}">
+                <div th:replace="~{common/fragments :: globalErrors}"></div>
+                <input type="hidden" th:field="*{id}">
+                <input type="hidden" th:field="*{versionNo}">
+                <fieldset th:disabled="${!@access.canManage()}">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label" for="venueId">Venue<span class="tc-req">*</span></label>
+                        <select class="form-select" th:field="*{venueId}" th:disabled="${form.id != null}">
+                            <option th:each="v : ${venues}" th:value="${v.id}" th:text="${v.label}">MAIN</option>
+                        </select>
+                        <input type="hidden" th:if="${form.id != null}" name="venueId" th:value="${form.venueId}">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label" for="code">Code<span class="tc-req">*</span></label>
+                        <input type="text" class="form-control" th:field="*{code}" maxlength="30" th:readonly="${form.id != null}" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{code}"></div>
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label" for="name">Name<span class="tc-req">*</span></label>
+                        <input type="text" class="form-control" th:field="*{name}" maxlength="160" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{name}"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="outletType">Type<span class="tc-req">*</span></label>
+                        <select class="form-select" th:field="*{outletType}">
+                            <option th:each="t : ${types}" th:value="${t.name()}" th:text="${t.name()}">RESTAURANT</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="capacity">Capacity (seats)<span class="tc-req">*</span></label>
+                        <input type="number" min="1" class="form-control text-end" th:field="*{capacity}" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{capacity}"></div>
+                    </div>
+                </div>
+                <div class="tc-form-actions">
+                    <button class="btn btn-primary" type="submit" th:if="${@access.canManage()}"><i class="bi bi-check2 me-1"></i>Save</button>
+                    <a class="btn btn-outline-secondary" th:href="@{/outlets}">Back to list</a>
+                </div>
+                </fieldset>
+            </form>
+            <div th:replace="~{common/fragments :: recordMeta(${outlet})}"></div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

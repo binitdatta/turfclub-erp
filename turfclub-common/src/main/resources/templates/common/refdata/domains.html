@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Reference Data</title></head>
+<body>
+<div layout:fragment="content">
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-sliders"></i> Reference Data</h1>
+            <div class="tc-subtitle" th:if="${central}">Key/value lookup domains for every Turf Club module</div>
+            <div class="tc-subtitle" th:unless="${central}">Key/value lookup domains owned by <b th:text="${tc.module.name}">module</b></div>
+        </div>
+        <div class="d-flex gap-2">
+            <a class="btn btn-excel btn-outline-success" th:href="${@urls.export('/admin/reference-data/export')}">
+                <i class="bi bi-file-earmark-excel me-1"></i>Export all values
+            </a>
+            <a class="btn btn-primary" th:if="${@access.canManage()}" th:href="@{/admin/reference-data/new}">
+                <i class="bi bi-plus-lg me-1"></i>New domain
+            </a>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-body border-bottom" th:if="${central}">
+            <form class="tc-toolbar" method="get" th:action="@{/admin/reference-data}">
+                <div>
+                    <label class="form-label small mb-1" for="module">Module</label>
+                    <select class="form-select form-select-sm" id="module" name="module" data-autosubmit>
+                        <option value="">All modules</option>
+                        <option th:each="m : ${modules}" th:value="${m.code}" th:text="${m.name}"
+                                th:selected="${m.code == module}">Module</option>
+                    </select>
+                </div>
+            </form>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover table-tc">
+                <thead>
+                <tr>
+                    <th>Module</th>
+                    <th>Domain code</th>
+                    <th>Name</th>
+                    <th>Description</th>
+                    <th>Managed</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(domains)}">
+                    <td colspan="6" class="tc-empty"><i class="bi bi-inbox"></i>No reference domains yet.</td>
+                </tr>
+                <tr th:each="d : ${domains}">
+                    <td><span class="badge text-bg-light border" th:text="${d.moduleCode}">CORE</span></td>
+                    <td><a class="fw-semibold" th:href="@{/admin/reference-data/{id}(id=${d.id})}" th:text="${d.domainCode}">CODE</a></td>
+                    <td th:text="${d.name}">Name</td>
+                    <td class="text-muted small" th:text="${d.description}">Description</td>
+                    <td><span th:replace="~{common/fragments :: yesNo(${d.systemManaged})}"></span></td>
+                    <td class="tc-actions">
+                        <a class="btn btn-sm btn-outline-primary" th:href="@{/admin/reference-data/{id}(id=${d.id})}">
+                            <i class="bi bi-list-ul"></i> Values
+                        </a>
+                        <a class="btn btn-sm btn-outline-secondary" th:if="${@access.canManage()}"
+                           th:href="@{/admin/reference-data/{id}/edit(id=${d.id})}"><i class="bi bi-pencil"></i></a>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+</body>
+</html>

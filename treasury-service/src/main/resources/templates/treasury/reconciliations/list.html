@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Bank Reconciliations</title></head>
+<body>
+<div layout:fragment="content">
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-check2-all"></i> Bank Reconciliations</h1>
+            <div class="tc-subtitle">One per statement: every line matched to the GL, opening + matched = closing; statement dates only move forward</div>
+        </div>
+    </div>
+    <div class="card mb-4" th:if="${@access.canManage()}">
+        <div class="card-header"><i class="bi bi-plus-lg me-1"></i>Reconcile a statement</div>
+        <div class="card-body">
+            <form class="row g-2 align-items-end" method="post" th:action="@{/reconciliations}" th:object="${form}">
+                <div class="col-md-4">
+                    <label class="form-label small" for="bankAccountId">Bank account</label>
+                    <select class="form-select form-select-sm" th:field="*{bankAccountId}">
+                        <option th:each="b : ${accounts}" th:value="${b.id}" th:text="${b.label}">bank</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small" for="statementDate">Statement date</label>
+                    <input type="date" class="form-control form-control-sm" th:field="*{statementDate}">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small" for="openingBalance">Opening balance</label>
+                    <input type="number" step="0.01" class="form-control form-control-sm text-end" th:field="*{openingBalance}" placeholder="last closing">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small" for="closingBalance">Closing balance</label>
+                    <input type="number" step="0.01" class="form-control form-control-sm text-end" th:field="*{closingBalance}">
+                </div>
+                <div class="col-md-2 d-grid"><button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-play"></i> Start</button></div>
+            </form>
+        </div>
+    </div>
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table table-sm table-hover table-tc mb-0">
+                <thead><tr><th>Bank account</th><th>Statement date</th><th class="text-end">Opening</th><th class="text-end">Closing</th><th>Status</th><th>By</th><th></th></tr></thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(reconciliations)}"><td colspan="7" class="tc-empty"><i class="bi bi-inbox"></i>No reconciliations yet.</td></tr>
+                <tr th:each="r : ${reconciliations}">
+                    <td th:text="${r.bankAccount.label}">bank</td>
+                    <td><a class="fw-semibold" th:href="@{/reconciliations/{id}(id=${r.id})}" th:text="${#temporals.format(r.statementDate, 'dd MMM yyyy')}">date</a></td>
+                    <td class="text-end" th:text="${#numbers.formatDecimal(r.openingBalance, 1, 'COMMA', 2, 'POINT')}">0</td>
+                    <td class="text-end" th:text="${#numbers.formatDecimal(r.closingBalance, 1, 'COMMA', 2, 'POINT')}">0</td>
+                    <td><span th:replace="~{common/fragments :: status(${r.status})}"></span></td>
+                    <td class="small" th:text="${r.updatedBy}">user</td>
+                    <td class="tc-actions"><a class="btn btn-sm btn-outline-secondary" th:href="@{/reconciliations/{id}(id=${r.id})}" title="Open"><i class="bi bi-eye"></i></a></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+</body>
+</html>

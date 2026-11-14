@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Treasury</title></head>
+<body>
+<div layout:fragment="content">
+    <div class="tc-hero mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <div class="text-white-50 small text-uppercase fw-semibold">Finance</div>
+                <h1 class="mb-1">Treasury</h1>
+                <div class="text-white-50">Bank accounts, statement import, matching to the general ledger and bank reconciliation.</div>
+            </div>
+            <div class="d-flex gap-2" th:if="${@access.canManage()}">
+                <a class="btn btn-light fw-semibold" th:href="@{/reconciliations}"><i class="bi bi-check2-all me-1"></i>Reconcile a statement</a>
+                <a class="btn btn-outline-light" th:href="@{/accounts}"><i class="bi bi-upload me-1"></i>Upload a statement</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="alert alert-warning" th:if="${positions == null}">
+        <i class="bi bi-info-circle me-1"></i>You can sign in, but you have no Treasury role (TREASURY_VIEW / TREASURY_MANAGE).
+    </div>
+
+    <th:block th:if="${positions != null}">
+        <div class="row g-3 mb-4">
+            <div class="col-6 col-md-4">
+                <div class="tc-stat"><div class="tc-stat-label">Cash at bank (book)</div>
+                    <div class="tc-stat-value" th:text="${#numbers.formatDecimal(totalBook, 1, 'COMMA', 2, 'POINT')}">0.00</div></div>
+            </div>
+            <div class="col-6 col-md-4">
+                <a class="tc-stat d-block text-decoration-none" th:href="@{/transactions(status='IMPORTED')}"><div class="tc-stat-label">Unmatched statement lines</div>
+                    <div class="tc-stat-value" th:text="${unmatched}">0</div></a>
+            </div>
+            <div class="col-6 col-md-4">
+                <a class="tc-stat d-block text-decoration-none" th:href="@{/reconciliations}"><div class="tc-stat-label">Open reconciliations</div>
+                    <div class="tc-stat-value" th:text="${openRecs}">0</div></a>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-header"><i class="bi bi-bank me-1"></i>Bank accounts</div>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover table-tc mb-0">
+                    <thead><tr><th>Bank account</th><th>GL</th><th>Status</th><th class="text-end">Book balance</th><th>Last reconciled</th>
+                        <th class="text-end">Statement closing</th><th class="text-end">Unmatched</th></tr></thead>
+                    <tbody>
+                    <tr th:if="${#lists.isEmpty(positions)}"><td colspan="7" class="tc-empty"><i class="bi bi-inbox"></i>No bank accounts yet.</td></tr>
+                    <tr th:each="p : ${positions}">
+                        <td><a class="fw-semibold" th:href="@{/accounts/{id}(id=${p.account().id})}" th:text="${p.account().label}">bank</a></td>
+                        <td th:text="${p.account().glAccount.accountCode}">1100</td>
+                        <td><span th:replace="~{common/fragments :: status(${p.account().status})}"></span></td>
+                        <td class="text-end" th:text="${p.account().currency + ' ' + #numbers.formatDecimal(p.bookBalance(), 1, 'COMMA', 2, 'POINT')}">0</td>
+                        <td th:text="${p.lastStatement() == null ? 'never' : #temporals.format(p.lastStatement(), 'dd MMM yyyy')}">date</td>
+                        <td class="text-end" th:text="${#numbers.formatDecimal(p.lastClosing(), 1, 'COMMA', 2, 'POINT')}">0</td>
+                        <td class="text-end" th:text="${p.unmatched()}">0</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </th:block>
+</div>
+</body>
+</html>

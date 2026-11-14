@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Medical Record</title></head>
+<body>
+<div layout:fragment="content">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a th:href="@{/horses}">Horses</a></li>
+            <li class="breadcrumb-item"><a th:href="@{/horses/{id}(id=${horse.id}, tab='medical')}" th:text="${horse.registeredName}">Horse</a></li>
+            <li class="breadcrumb-item active" th:text="${form.id == null} ? 'New medical record' : 'Medical record'">Medical</li>
+        </ol>
+    </nav>
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-heart-pulse"></i> <span th:text="${form.id == null} ? 'New medical record' : 'Medical record'">Medical</span></h1>
+            <div class="tc-subtitle"><span th:text="${horse.label}">Horse</span> - a withdrawal stops race entry until the date and time given (UTC)</div>
+        </div>
+    </div>
+    <div class="card" style="max-width: 900px;">
+        <div class="card-body">
+            <form class="tc-form" method="post" th:action="@{/horses/{id}/medical/save(id=${horse.id})}" th:object="${form}">
+                <div th:replace="~{common/fragments :: globalErrors}"></div>
+                <input type="hidden" th:field="*{id}">
+                <input type="hidden" th:field="*{versionNo}">
+                <fieldset th:disabled="${!@access.canManage()}">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label" for="recordedOn">Recorded on<span class="tc-req">*</span></label>
+                        <input type="date" class="form-control" th:field="*{recordedOn}" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{recordedOn}"></div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="recordType">Record type<span class="tc-req">*</span></label>
+                        <select class="form-select" th:field="*{recordType}" th:errorclass="is-invalid">
+                            <option value="">-- select --</option>
+                            <option th:each="o : ${@ref.options('MEDICAL_RECORD_TYPE')}" th:value="${o.valueKey}" th:text="${o.valueLabel}">Vaccination</option>
+                        </select>
+                        <div class="invalid-feedback" th:errors="*{recordType}"></div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="withdrawalUntil">Withdrawn until (UTC)</label>
+                        <input type="datetime-local" class="form-control" th:field="*{withdrawalUntil}"
+                               th:classappend="${#fields.hasErrors('withdrawalUntil') or #fields.hasErrors('withdrawalAfterRecord')} ? 'is-invalid'">
+                        <div class="invalid-feedback" th:errors="*{withdrawalUntil}"></div>
+                        <div class="invalid-feedback" th:errors="*{withdrawalAfterRecord}"></div>
+                    </div>
+                    <div class="col-md-8">
+                        <label class="form-label" for="vetLookup">Veterinarian</label>
+                        <div class="tc-lookup">
+                            <input type="text" class="form-control" id="vetLookup" autocomplete="off"
+                                   th:classappend="${#fields.hasErrors('veterinarianPartyId')} ? 'is-invalid'"
+                                   th:value="${@lookups.partyLabel(form.veterinarianPartyId)}"
+                                   data-lookup="/lookup/parties?type=PERSON" data-target="veterinarianPartyId"
+                                   placeholder="Type 2+ letters, e.g. Okafor">
+                            <input type="hidden" th:field="*{veterinarianPartyId}">
+                            <div class="invalid-feedback" th:errors="*{veterinarianPartyId}"></div>
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="notes">Notes</label>
+                        <textarea class="form-control" th:field="*{notes}" rows="6" th:errorclass="is-invalid"
+                                  placeholder="Diagnosis, treatment, substances administered, test results ..."></textarea>
+                        <div class="invalid-feedback" th:errors="*{notes}"></div>
+                    </div>
+                </div>
+                <div class="tc-form-actions">
+                    <button class="btn btn-primary" type="submit" th:if="${@access.canManage()}"><i class="bi bi-check2 me-1"></i>Save</button>
+                    <a class="btn btn-outline-secondary" th:href="@{/horses/{id}(id=${horse.id}, tab='medical')}">Back to horse</a>
+                </div>
+                </fieldset>
+            </form>
+            <div th:replace="~{common/fragments :: recordMeta(${record})}"></div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

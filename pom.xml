@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>3.5.9</version>
+        <relativePath/>
+    </parent>
+
+    <groupId>com.rollingstone.turfclub</groupId>
+    <artifactId>turfclub-erp</artifactId>
+    <version>1.0.0-SNAPSHOT</version>
+    <packaging>pom</packaging>
+    <name>Turf Club ERP</name>
+    <description>Rollingstone Turf Club ERP - Spring Boot 3.5.9 microservices</description>
+
+    <properties>
+        <java.version>21</java.version>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <poi.version>5.4.1</poi.version>
+    </properties>
+
+    <!-- Each stage appends its services here. -->
+    <modules>
+        <module>turfclub-common</module>
+        <module>core-service</module>
+        <module>finance-gl-service</module>
+        <module>horse-registry-service</module>
+        <module>racing-participants-service</module>
+        <module>racing-operations-service</module>
+        <module>wagering-service</module>
+        <module>prizes-settlement-service</module>
+        <module>membership-service</module>
+        <module>hospitality-service</module>
+        <module>inventory-service</module>
+        <module>procurement-service</module>
+        <module>finance-ap-service</module>
+        <module>finance-ar-service</module>
+        <module>treasury-service</module>
+    </modules>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>com.rollingstone.turfclub</groupId>
+                <artifactId>turfclub-common</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.poi</groupId>
+                <artifactId>poi-ooxml</artifactId>
+                <version>${poi.version}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+</project>

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Reservations</title></head>
+<body>
+<div layout:fragment="content">
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-calendar-check"></i> Reservations</h1>
+            <div class="tc-subtitle">Table bookings in venue local time; a table holds one live booking at a time</div>
+        </div>
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-success btn-excel" th:href="${@urls.export('/reservations/export')}"><i class="bi bi-file-earmark-excel me-1"></i>Export</a>
+            <a class="btn btn-primary" th:if="${@access.canManage()}" th:href="@{/reservations/new}"><i class="bi bi-calendar-plus me-1"></i>New reservation</a>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-body border-bottom">
+            <form class="tc-toolbar" method="get" th:action="@{/reservations}">
+                <div class="flex-grow-1" style="max-width: 220px;">
+                    <label class="form-label small mb-1" for="q">Search</label>
+                    <input type="search" class="form-control form-control-sm" id="q" name="q" th:value="${filter.q()}" placeholder="Member or guest">
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="outletId">Outlet</label>
+                    <select class="form-select form-select-sm" id="outletId" name="outletId" data-autosubmit>
+                        <option value="">All</option>
+                        <option th:each="o : ${outlets}" th:value="${o.id}" th:text="${o.code}" th:selected="${o.id == filter.outletId()}">GRILL</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="status">Status</label>
+                    <select class="form-select form-select-sm" id="status" name="status" data-autosubmit>
+                        <option value="">All</option>
+                        <option th:each="st : ${statuses}" th:value="${st.name()}" th:text="${st.name()}" th:selected="${st.name() == filter.status()}">HELD</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="from">From</label>
+                    <input type="date" class="form-control form-control-sm" id="from" name="from" th:value="${filter.from()}">
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="to">To</label>
+                    <input type="date" class="form-control form-control-sm" id="to" name="to" th:value="${filter.to()}">
+                </div>
+                <div class="d-flex gap-1">
+                    <button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-search"></i> Search</button>
+                    <a class="btn btn-sm btn-outline-secondary" th:href="@{/reservations}">Reset</a>
+                </div>
+            </form>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover table-tc">
+                <thead>
+                <tr>
+                    <th th:replace="~{common/fragments :: sortHeader('reservationStart', 'When')}"></th>
+                    <th>Outlet</th><th>Table</th><th class="text-end">Party</th><th>For</th>
+                    <th th:replace="~{common/fragments :: sortHeader('status', 'Status')}"></th>
+                    <th></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${page.totalElements == 0}"><td colspan="7" class="tc-empty"><i class="bi bi-inbox"></i>No reservations match the filter.</td></tr>
+                <tr th:each="r : ${page.content}">
+                    <td><a class="fw-semibold" th:href="@{/reservations/{id}(id=${r.id})}" th:text="${#temporals.format(r.reservationStart, 'EEE dd MMM HH:mm')}">when</a></td>
+                    <td th:text="${r.outlet.code}">GRILL</td>
+                    <td th:text="${r.table == null ? '-' : r.table.tableCode}">T1</td>
+                    <td class="text-end" th:text="${r.partySize}">2</td>
+                    <td th:text="${r.bookedFor}">name</td>
+                    <td><span th:replace="~{common/fragments :: status(${r.status})}"></span></td>
+                    <td class="tc-actions text-nowrap">
+                        <th:block th:if="${@access.canManage()}">
+                            <form class="d-inline" method="post" th:action="@{/reservations/{id}/status(id=${r.id})}" th:if="${r.status == 'HELD'}">
+                                <input type="hidden" name="versionNo" th:value="${r.versionNo}"><input type="hidden" name="back" value="list">
+                                <button class="btn btn-sm btn-outline-success" name="action" value="CONFIRM" type="submit" title="Confirm"><i class="bi bi-check2"></i></button>
+                            </form>
+                            <form class="d-inline" method="post" th:action="@{/reservations/{id}/status(id=${r.id})}" th:if="${r.status == 'HELD' or r.status == 'CONFIRMED'}">
+                                <input type="hidden" name="versionNo" th:value="${r.versionNo}"><input type="hidden" name="back" value="list">
+                                <button class="btn btn-sm btn-outline-primary" name="action" value="SEAT" type="submit" title="Seat"><i class="bi bi-person-check"></i></button>
+                            </form>
+                        </th:block>
+                        <a class="btn btn-sm btn-outline-secondary" th:href="@{/reservations/{id}(id=${r.id})}" title="Open"><i class="bi bi-eye"></i></a>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div th:replace="~{common/fragments :: pagination(${page})}"></div>
+    </div>
+</div>
+</body>
+</html>

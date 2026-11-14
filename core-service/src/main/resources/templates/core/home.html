@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Portal</title></head>
+<body>
+<div layout:fragment="content">
+    <div class="tc-hero mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <div class="text-white-50 small text-uppercase fw-semibold">Turf Club ERP</div>
+                <h1 class="mb-1">Welcome, <span th:text="${@access.displayName()}">User</span></h1>
+                <div class="text-white-50">Racing, wagering, membership, hospitality, supply chain and finance on one platform.</div>
+            </div>
+            <div class="text-end">
+                <div class="small text-white-50">Delivered</div>
+                <div class="fs-3 fw-bold">Stage <span th:text="${tc.deployedStage}">1</span> / 9</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4" th:if="${stats != null}">
+        <div class="col-6 col-md-4 col-xl-3" th:each="s : ${stats}">
+            <div class="tc-stat d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="tc-stat-label" th:text="${s.label()}">Label</div>
+                    <div class="tc-stat-value" th:text="${#numbers.formatInteger(s.value(), 1, 'COMMA')}">0</div>
+                </div>
+                <i th:class="'bi ' + ${s.icon()}"></i>
+            </div>
+        </div>
+    </div>
+
+    <div class="alert alert-warning" th:if="${stats == null}">
+        <i class="bi bi-info-circle me-1"></i>You can sign in, but you have no Enterprise Core role. Use the
+        <b>Modules</b> menu to open the modules you have access to.
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <h2 class="h5 fw-bold mb-0" style="color: var(--tc-navy);"><i class="bi bi-grid-3x3-gap text-primary me-1"></i>Modules</h2>
+        <span class="small text-muted">Each module is its own Spring Boot service sharing one Keycloak realm</span>
+    </div>
+    <div class="row g-3">
+        <div class="col-sm-6 col-lg-4 col-xxl-3" th:each="m : ${tc.modules}">
+            <a th:if="${tc.isAvailable(m)}" class="card tc-tile p-3" th:href="${m.url}">
+                <div class="d-flex gap-3 align-items-start">
+                    <span class="tc-tile-icon"><i th:class="'bi ' + ${m.icon}"></i></span>
+                    <div>
+                        <div class="fw-bold" th:text="${m.name}">Module</div>
+                        <div class="small text-muted" th:text="${m.description}">Description</div>
+                        <span class="badge rounded-pill badge-ACTIVE mt-2">Live</span>
+                        <span class="badge rounded-pill text-bg-light border mt-2"
+                              th:if="${!@access.canViewModule(m.code)}">No access</span>
+                    </div>
+                </div>
+            </a>
+            <div th:unless="${tc.isAvailable(m)}" class="card tc-tile tc-tile-pending p-3">
+                <div class="d-flex gap-3 align-items-start">
+                    <span class="tc-tile-icon"><i th:class="'bi ' + ${m.icon}"></i></span>
+                    <div>
+                        <div class="fw-bold" th:text="${m.name}">Module</div>
+                        <div class="small text-muted" th:text="${m.description}">Description</div>
+                        <span class="badge rounded-pill text-bg-light border mt-2" th:text="|Coming in stage ${m.stage}|">Stage</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

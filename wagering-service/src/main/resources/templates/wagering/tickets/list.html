@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Tickets</title></head>
+<body>
+<div layout:fragment="content">
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-ticket-perforated"></i> Tickets</h1>
+            <div class="tc-subtitle">Every ticket sold, with its selection and settlement status. Sell from the race board.</div>
+        </div>
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-success btn-excel" th:href="${@urls.export('/tickets/export')}"><i class="bi bi-file-earmark-excel me-1"></i>Export</a>
+            <a class="btn btn-primary" th:if="${@access.canManage()}" th:href="@{/races}"><i class="bi bi-flag me-1"></i>Race board</a>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-body border-bottom">
+            <form class="tc-toolbar" method="get" th:action="@{/tickets}">
+                <div class="flex-grow-1" style="max-width: 220px;">
+                    <label class="form-label small mb-1" for="q">Search</label>
+                    <input type="search" class="form-control form-control-sm" id="q" name="q" th:value="${filter.q()}" placeholder="Ticket, race or meeting">
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="betType">Bet type</label>
+                    <select class="form-select form-select-sm" id="betType" name="betType" data-autosubmit>
+                        <option value="">All</option>
+                        <option th:each="b : ${betTypes}" th:value="${b.name()}" th:text="${b.name()}" th:selected="${b.name() == filter.betType()}">WIN</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="status">Status</label>
+                    <select class="form-select form-select-sm" id="status" name="status" data-autosubmit>
+                        <option value="">All</option>
+                        <option th:each="st : ${statuses}" th:value="${st.name()}" th:text="${st.name()}" th:selected="${st.name() == filter.status()}">ISSUED</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="channel">Channel</label>
+                    <select class="form-select form-select-sm" id="channel" name="channel" data-autosubmit>
+                        <option value="">All</option>
+                        <option th:each="c : ${channels}" th:value="${c.valueKey}" th:text="${c.valueLabel}" th:selected="${c.valueKey == filter.channel()}">KIOSK</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="from">Race day from</label>
+                    <input type="date" class="form-control form-control-sm" id="from" name="from" th:value="${filter.from()}">
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="to">To</label>
+                    <input type="date" class="form-control form-control-sm" id="to" name="to" th:value="${filter.to()}">
+                </div>
+                <div class="d-flex gap-1">
+                    <button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-search"></i> Search</button>
+                    <a class="btn btn-sm btn-outline-secondary" th:href="@{/tickets}">Reset</a>
+                </div>
+            </form>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover table-tc">
+                <thead>
+                <tr>
+                    <th th:replace="~{common/fragments :: sortHeader('ticketNumber', 'Ticket')}"></th>
+                    <th th:replace="~{common/fragments :: sortHeader('soldAt', 'Sold (UTC)')}"></th>
+                    <th>Race</th>
+                    <th>Bet</th>
+                    <th>Selection</th>
+                    <th class="text-end">Stake</th>
+                    <th th:replace="~{common/fragments :: sortHeader('channel', 'Channel')}"></th>
+                    <th th:replace="~{common/fragments :: sortHeader('status', 'Status')}"></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${page.totalElements == 0}"><td colspan="8" class="tc-empty"><i class="bi bi-inbox"></i>No tickets match the filter.</td></tr>
+                <tr th:each="t : ${page.content}">
+                    <td><a class="fw-semibold" th:href="@{/tickets/{id}(id=${t.id})}" th:text="${t.ticketNumber}">TKT</a></td>
+                    <td class="small" th:text="${#temporals.format(t.soldAt, 'yyyy-MM-dd HH:mm')}">time</td>
+                    <td><a th:href="@{/races/{id}(id=${t.pool.race.id})}" th:text="${t.pool.race.fullLabel}">race</a></td>
+                    <td th:text="${t.pool.betType}">WIN</td>
+                    <td th:text="${labels.get(t.id)}">1</td>
+                    <td class="text-end tc-num" th:text="|${#numbers.formatDecimal(t.stakeAmount, 1, 'COMMA', 2, 'POINT')} ${t.currency}|">2.00</td>
+                    <td th:text="${t.channel}">KIOSK</td>
+                    <td><span th:replace="~{common/fragments :: status(${t.status})}"></span></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div th:replace="~{common/fragments :: pagination(${page})}"></div>
+    </div>
+</div>
+</body>
+</html>

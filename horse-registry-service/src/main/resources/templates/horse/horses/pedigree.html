@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Pedigree</title></head>
+<body>
+<div layout:fragment="content">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a th:href="@{/horses}">Horses</a></li>
+            <li class="breadcrumb-item"><a th:href="@{/horses/{id}(id=${horse.id})}" th:text="${horse.registeredName}">Horse</a></li>
+            <li class="breadcrumb-item active">Pedigree</li>
+        </ol>
+    </nav>
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-diagram-3"></i> Pedigree of <span th:text="${horse.registeredName}">Horse</span></h1>
+            <div class="tc-subtitle">Three generations of ancestors - sire line on top of each pair, dam line below. Click a name to open that horse.</div>
+        </div>
+        <a class="btn btn-outline-secondary" th:href="@{/horses/{id}(id=${horse.id})}"><i class="bi bi-arrow-left me-1"></i>Back to horse</a>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="d-flex align-items-center gap-3 mb-3">
+                <div class="tc-ped-node fw-semibold" th:classappend="${tree[0].male()} ? 'male' : 'female'" style="min-width: 16rem;">
+                    <div th:text="${tree[0].name()}">Horse</div>
+                    <div class="small text-muted"><span th:text="${tree[0].registrationNo()}">REG</span> &middot; <span th:text="${tree[0].sex()}">COLT</span>
+                        <span th:if="${tree[0].birthDate() != null}" th:text="|· ${tree[0].birthDate().year}|"></span></div>
+                </div>
+            </div>
+            <div class="tc-pedigree">
+                <div class="tc-ped-col" style="align-content: space-around;">
+                    <div class="small text-muted text-uppercase fw-semibold">Parents</div>
+                    <div th:each="i : ${#numbers.sequence(1, 2)}" th:with="n=${tree[i]}">
+                        <div th:if="${n != null}" class="tc-ped-node" th:classappend="${n.male()} ? 'male' : 'female'">
+                            <a class="fw-semibold" th:href="@{/horses/{id}(id=${n.id()})}" th:text="${n.name()}">name</a>
+                            <div class="small text-muted"><span th:text="${n.registrationNo()}">REG</span><span th:if="${n.birthDate() != null}" th:text="| · ${n.birthDate().year}|"></span><span th:if="${n.color() != null}" th:text="| · ${@ref.label('HORSE_COLOR', n.color())}|"></span></div>
+                        </div>
+                        <div th:if="${n == null}" class="tc-ped-node unknown" th:text="${i % 2 == 1} ? 'Sire unknown' : 'Dam unknown'">unknown</div>
+                    </div>
+                </div>
+                <div class="tc-ped-col" style="align-content: space-around;">
+                    <div class="small text-muted text-uppercase fw-semibold">Grandparents</div>
+                    <div th:each="i : ${#numbers.sequence(3, 6)}" th:with="n=${tree[i]}">
+                        <div th:if="${n != null}" class="tc-ped-node" th:classappend="${n.male()} ? 'male' : 'female'">
+                            <a class="fw-semibold" th:href="@{/horses/{id}(id=${n.id()})}" th:text="${n.name()}">name</a>
+                            <div class="small text-muted"><span th:text="${n.registrationNo()}">REG</span><span th:if="${n.birthDate() != null}" th:text="| · ${n.birthDate().year}|"></span></div>
+                        </div>
+                        <div th:if="${n == null}" class="tc-ped-node unknown" th:text="${i % 2 == 1} ? 'Sire unknown' : 'Dam unknown'">unknown</div>
+                    </div>
+                </div>
+                <div class="tc-ped-col" style="align-content: space-around;">
+                    <div class="small text-muted text-uppercase fw-semibold">Great-grandparents</div>
+                    <div th:each="i : ${#numbers.sequence(7, 14)}" th:with="n=${tree[i]}">
+                        <div th:if="${n != null}" class="tc-ped-node" th:classappend="${n.male()} ? 'male' : 'female'">
+                            <a th:href="@{/horses/{id}(id=${n.id()})}" th:text="${n.name()}">name</a>
+                            <span class="small text-muted" th:if="${n.birthDate() != null}" th:text="|(${n.birthDate().year})|"></span>
+                        </div>
+                        <div th:if="${n == null}" class="tc-ped-node unknown small" th:text="${i % 2 == 1} ? 'Sire unknown' : 'Dam unknown'">unknown</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header"><i class="bi bi-diagram-2 me-1"></i>Offspring</div>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover table-tc mb-0">
+                <thead><tr><th>Horse</th><th>Sex</th><th>Foaled</th><th>Sire</th><th>Dam</th><th>Status</th></tr></thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(offspring)}"><td colspan="6" class="tc-empty small">No offspring recorded.</td></tr>
+                <tr th:each="child : ${offspring}">
+                    <td><a class="fw-semibold" th:href="@{/horses/{id}(id=${child.id})}" th:text="${child.registeredName}">child</a></td>
+                    <td th:text="${child.sex}">FILLY</td>
+                    <td class="small" th:text="${child.birthDate}">date</td>
+                    <td class="small" th:text="${child.sire != null and child.sire.id == horse.id} ? 'this horse' : 'other'">sire</td>
+                    <td class="small" th:text="${child.dam != null and child.dam.id == horse.id} ? 'this horse' : 'other'">dam</td>
+                    <td><span th:replace="~{common/fragments :: status(${child.status})}"></span></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="menu">
+    <div class="tc-sidebar-section">Prizes &amp; Settlement</div>
+    <a th:replace="~{common/fragments :: navItem('/', 'bi-speedometer2', 'Prizes Dashboard')}"></a>
+    <a th:replace="~{common/fragments :: navItem('/races', 'bi-flag', 'Races and Prize Money')}"></a>
+    <a th:replace="~{common/fragments :: navItem('/awards', 'bi-trophy', 'Prize Awards')}"></a>
+    <a th:replace="~{common/fragments :: navItem('/payouts', 'bi-cash-stack', 'Ticket Payouts')}"></a>
+</div>
+</body>
+</html>

@@ -1,0 +1,122 @@
+-- Turf Club ERP / MySQL 8.0.34+ / financial_gl
+SET NAMES utf8mb4;
+CREATE DATABASE IF NOT EXISTS `financial_gl` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS `financial_gl`.`fiscal_period` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `created_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  `created_by` VARCHAR(128) NOT NULL DEFAULT 'system',
+  `updated_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  `updated_by` VARCHAR(128) NOT NULL DEFAULT 'system',
+  `version_no` BIGINT UNSIGNED NOT NULL DEFAULT 1,
+  PRIMARY KEY (`id`),
+  `entity_id` BIGINT UNSIGNED NOT NULL,
+  `period_code` VARCHAR(20) NOT NULL,
+  `start_date` DATE NOT NULL,
+  `end_date` DATE NOT NULL,
+  `status` ENUM('OPEN','SOFT_CLOSED','CLOSED') NOT NULL DEFAULT 'OPEN',
+  KEY `idx_fiscal_period_entity_id` (`entity_id`),
+  CONSTRAINT `fk_fiscal_period_entity_id` FOREIGN KEY (`entity_id`) REFERENCES `enterprise_core`.`legal_entity` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  UNIQUE KEY `uq_fiscal_period_1` (`entity_id`,`period_code`),
+  CONSTRAINT `chk_fiscal_period_1` CHECK (`end_date` >= `start_date`)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS `financial_gl`.`gl_account` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `created_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  `created_by` VARCHAR(128) NOT NULL DEFAULT 'system',
+  `updated_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  `updated_by` VARCHAR(128) NOT NULL DEFAULT 'system',
+  `version_no` BIGINT UNSIGNED NOT NULL DEFAULT 1,
+  PRIMARY KEY (`id`),
+  `entity_id` BIGINT UNSIGNED NOT NULL,
+  `account_code` VARCHAR(40) NOT NULL,
+  `name` VARCHAR(160) NOT NULL,
+  `account_type` ENUM('ASSET','LIABILITY','EQUITY','REVENUE','EXPENSE') NOT NULL,
+  `parent_account_id` BIGINT UNSIGNED,
+  `allow_posting` BOOLEAN NOT NULL DEFAULT TRUE,
+  `active` BOOLEAN NOT NULL DEFAULT TRUE,
+  KEY `idx_gl_account_entity_id` (`entity_id`),
+  CONSTRAINT `fk_gl_account_entity_id` FOREIGN KEY (`entity_id`) REFERENCES `enterprise_core`.`legal_entity` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  KEY `idx_gl_account_parent_account_id` (`parent_account_id`),
+  CONSTRAINT `fk_gl_account_parent_account_id` FOREIGN KEY (`parent_account_id`) REFERENCES `financial_gl`.`gl_account` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  UNIQUE KEY `uq_gl_account_1` (`entity_id`,`account_code`)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS `financial_gl`.`journal` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `created_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  `created_by` VARCHAR(128) NOT NULL DEFAULT 'system',
+  `updated_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  `updated_by` VARCHAR(128) NOT NULL DEFAULT 'system',
+  `version_no` BIGINT UNSIGNED NOT NULL DEFAULT 1,
+  PRIMARY KEY (`id`),
+  `entity_id` BIGINT UNSIGNED NOT NULL,
+  `period_id` BIGINT UNSIGNED NOT NULL,
+  `journal_no` VARCHAR(70) NOT NULL,
+  `journal_date` DATE NOT NULL,
+  `currency` CHAR(3) NOT NULL,
+  `source_module` VARCHAR(50) NOT NULL,
+  `source_reference` VARCHAR(100) NOT NULL,
+  `status` ENUM('DRAFT','POSTED','REVERSED') NOT NULL DEFAULT 'DRAFT',
+  `posted_at` DATETIME(6),
+  `reversal_of_id` BIGINT UNSIGNED,
+  KEY `idx_journal_entity_id` (`entity_id`),
+  CONSTRAINT `fk_journal_entity_id` FOREIGN KEY (`entity_id`) REFERENCES `enterprise_core`.`legal_entity` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  KEY `idx_journal_period_id` (`period_id`),
+  CONSTRAINT `fk_journal_period_id` FOREIGN KEY (`period_id`) REFERENCES `financial_gl`.`fiscal_period` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  KEY `idx_journal_reversal_of_id` (`reversal_of_id`),
+  CONSTRAINT `fk_journal_reversal_of_id` FOREIGN KEY (`reversal_of_id`) REFERENCES `financial_gl`.`journal` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  UNIQUE KEY `uq_journal_1` (`entity_id`,`journal_no`),
+  UNIQUE KEY `uq_journal_2` (`entity_id`,`source_module`,`source_reference`)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS `financial_gl`.`journal_line` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `created_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  `created_by` VARCHAR(128) NOT NULL DEFAULT 'system',
+  `updated_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  `updated_by` VARCHAR(128) NOT NULL DEFAULT 'system',
+  `version_no` BIGINT UNSIGNED NOT NULL DEFAULT 1,
+  PRIMARY KEY (`id`),
+  `journal_id` BIGINT UNSIGNED NOT NULL,
+  `line_no` SMALLINT UNSIGNED NOT NULL,
+  `account_id` BIGINT UNSIGNED NOT NULL,
+  `description` VARCHAR(255),
+  `debit` DECIMAL(19,4) NOT NULL DEFAULT 0,
+  `credit` DECIMAL(19,4) NOT NULL DEFAULT 0,
+  `party_id` BIGINT UNSIGNED,
+  KEY `idx_journal_line_journal_id` (`journal_id`),
+  CONSTRAINT `fk_journal_line_journal_id` FOREIGN KEY (`journal_id`) REFERENCES `financial_gl`.`journal` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  KEY `idx_journal_line_account_id` (`account_id`),
+  CONSTRAINT `fk_journal_line_account_id` FOREIGN KEY (`account_id`) REFERENCES `financial_gl`.`gl_account` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  KEY `idx_journal_line_party_id` (`party_id`),
+  CONSTRAINT `fk_journal_line_party_id` FOREIGN KEY (`party_id`) REFERENCES `enterprise_core`.`party` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  UNIQUE KEY `uq_journal_line_1` (`journal_id`,`line_no`),
+  CONSTRAINT `chk_journal_line_1` CHECK (`debit` >= 0 AND `credit` >= 0),
+  CONSTRAINT `chk_journal_line_2` CHECK ((`debit` > 0 AND `credit` = 0) OR (`credit` > 0 AND `debit` = 0))
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS `financial_gl`.`posting_rule` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `created_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  `created_by` VARCHAR(128) NOT NULL DEFAULT 'system',
+  `updated_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  `updated_by` VARCHAR(128) NOT NULL DEFAULT 'system',
+  `version_no` BIGINT UNSIGNED NOT NULL DEFAULT 1,
+  PRIMARY KEY (`id`),
+  `entity_id` BIGINT UNSIGNED NOT NULL,
+  `source_module` VARCHAR(50) NOT NULL,
+  `event_code` VARCHAR(80) NOT NULL,
+  `debit_account_id` BIGINT UNSIGNED NOT NULL,
+  `credit_account_id` BIGINT UNSIGNED NOT NULL,
+  `active` BOOLEAN NOT NULL DEFAULT TRUE,
+  KEY `idx_posting_rule_entity_id` (`entity_id`),
+  CONSTRAINT `fk_posting_rule_entity_id` FOREIGN KEY (`entity_id`) REFERENCES `enterprise_core`.`legal_entity` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  KEY `idx_posting_rule_debit_account_id` (`debit_account_id`),
+  CONSTRAINT `fk_posting_rule_debit_account_id` FOREIGN KEY (`debit_account_id`) REFERENCES `financial_gl`.`gl_account` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  KEY `idx_posting_rule_credit_account_id` (`credit_account_id`),
+  CONSTRAINT `fk_posting_rule_credit_account_id` FOREIGN KEY (`credit_account_id`) REFERENCES `financial_gl`.`gl_account` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  UNIQUE KEY `uq_posting_rule_1` (`entity_id`,`source_module`,`event_code`),
+  CONSTRAINT `chk_posting_rule_1` CHECK (`debit_account_id` <> `credit_account_id`)
+) ENGINE=InnoDB;

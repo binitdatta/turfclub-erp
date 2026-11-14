@@ -1,0 +1,38 @@
+# Optional local lab: MySQL 8 + Keycloak 26 with the turfclub realm imported.
+# If you already run MySQL / Keycloak natively, skip this and use database/install-db.sh
+# and the Keycloak admin console import instead.
+#
+#   docker compose up -d
+#   (first start runs database/sql/01..22 automatically - takes ~1 minute)
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: turfclub-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: localroot
+      TZ: UTC
+    command: ["--default-time-zone=+00:00", "--log-bin-trust-function-creators=1"]
+    ports:
+      - "3306:3306"
+    volumes:
+      - turfclub-mysql:/var/lib/mysql
+      - ./database/sql:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-plocalroot"]
+      interval: 10s
+      retries: 12
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.1
+    container_name: turfclub-keycloak
+    command: ["start-dev", "--import-realm", "--http-port=8080"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: binitadmin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: password
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./keycloak/turfclub-realm.json:/opt/keycloak/data/import/turfclub-realm.json:ro
+
+volumes:
+  turfclub-mysql:

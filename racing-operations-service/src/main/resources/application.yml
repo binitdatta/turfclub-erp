@@ -1,0 +1,90 @@
+server:
+  port: ${RACING_PORT:8105}
+  servlet:
+    session:
+      # every service runs on localhost - give each its own cookie or they overwrite each other
+      cookie:
+        name: TC_RACING_SID
+      timeout: 30m
+  error:
+    include-message: never
+
+spring:
+  application:
+    name: racing-operations-service
+  datasource:
+    url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/racing_operations?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&preserveInstants=false&useUnicode=true&characterEncoding=utf8
+    username: ${MYSQL_USER:root}
+    password: ${MYSQL_PASSWORD:localroot}
+    hikari:
+      pool-name: racing-pool
+      maximum-pool-size: 10
+  jpa:
+    open-in-view: false
+    hibernate:
+      # DDL is owned by /database scripts. Set JPA_DDL_AUTO=none to bypass validation while diagnosing.
+      ddl-auto: ${JPA_DDL_AUTO:validate}
+    properties:
+      hibernate:
+        # no hibernate.jdbc.time_zone: LocalDateTime values are stored exactly as entered (race times are venue
+        # wall-clock time); MySQL-generated timestamps (created_at ...) are UTC because the session runs in UTC
+        format_sql: false
+  thymeleaf:
+    cache: ${THYMELEAF_CACHE:false}
+  security:
+    oauth2:
+      client:
+        registration:
+          keycloak:
+            client-id: turfclub-web
+            client-authentication-method: none          # public client -> Spring applies PKCE (S256)
+            authorization-grant-type: authorization_code
+            redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
+            scope: openid,profile,email
+          # service account for the accounting-event outbox relay (client credentials)
+          svc:
+            provider: keycloak
+            client-id: svc-racing
+            client-secret: ${SVC_CLIENT_SECRET:svc-racing-secret}
+            authorization-grant-type: client_credentials
+        provider:
+          keycloak:
+            issuer-uri: ${KEYCLOAK_ISSUER:http://localhost:8080/realms/turfclub}
+            user-name-attribute: preferred_username
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER:http://localhost:8080/realms/turfclub}
+          audiences: turfclub-api
+
+turfclub:
+  module:
+    code: RACING
+    name: Race Operations
+    icon: bi-flag
+    stage: 4
+  racing:
+    # scratchings are refused this many minutes before the scheduled start (venue local time)
+    scratch-cutoff-minutes: ${SCRATCH_CUTOFF_MINUTES:60}
+    # a jockey cannot ride in two races starting less than this many minutes apart
+    jockey-gap-minutes: ${JOCKEY_GAP_MINUTES:20}
+    max-runners: ${MAX_RUNNERS:14}
+    min-runners: ${MIN_RUNNERS:2}
+  outbox:
+    # delivers RACE_ENTRY_FEE, PURSE_COMMITMENT and PURSE_RELEASE events to finance-gl-service
+    relay-enabled: true
+    gl-url: ${GL_URL:http://localhost:8102}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+
+logging:
+  pattern:
+    level: "%5p [%X{requestId:-}]"
+  level:
+    com.rollingstone.turfclub: INFO

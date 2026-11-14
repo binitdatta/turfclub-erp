@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Bank Account</title></head>
+<body>
+<div layout:fragment="content">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a th:href="@{/accounts}">Bank Accounts</a></li>
+            <li class="breadcrumb-item active" th:text="${account.label}">bank</li>
+        </ol>
+    </nav>
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-bank"></i> <span th:text="${account.label}">bank</span>
+                <span th:replace="~{common/fragments :: status(${account.status})}"></span></h1>
+            <div class="tc-subtitle">GL <b th:text="${account.glAccount.label}">1100</b> · book balance
+                <b th:text="${account.currency + ' ' + #numbers.formatDecimal(book, 1, 'COMMA', 2, 'POINT')}">0</b> · last reconciled
+                <span th:text="${lastStatement == null ? 'never' : #temporals.format(lastStatement, 'dd MMM yyyy')}">date</span>
+                (closing <span th:text="${#numbers.formatDecimal(lastClosing, 1, 'COMMA', 2, 'POINT')}">0</span>) ·
+                <span th:text="${unmatched}">0</span> unmatched line(s)</div>
+        </div>
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-secondary" th:if="${@access.canManage()}" th:href="@{/accounts/{id}/edit(id=${account.id})}"><i class="bi bi-pencil me-1"></i>Edit</a>
+            <a class="btn btn-outline-primary" th:href="@{/transactions(bankAccountId=${account.id})}"><i class="bi bi-list-columns-reverse me-1"></i>All lines</a>
+        </div>
+    </div>
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header"><i class="bi bi-list-columns-reverse me-1"></i>Latest statement lines</div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-tc mb-0">
+                        <thead><tr><th>Date</th><th>Reference</th><th>Description</th><th class="text-end">Amount</th><th>Status</th><th></th></tr></thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(transactions)}"><td colspan="6" class="tc-empty"><i class="bi bi-inbox"></i>No statement lines yet.</td></tr>
+                        <tr th:each="t : ${transactions}">
+                            <td th:text="${#temporals.format(t.valueDate, 'dd MMM yyyy')}">date</td>
+                            <td class="fw-semibold" th:text="${t.bankReference}">ref</td>
+                            <td class="small" th:text="${t.description}">desc</td>
+                            <td class="text-end" th:classappend="${t.amount.signum() < 0} ? 'text-danger'" th:text="${#numbers.formatDecimal(t.amount, 1, 'COMMA', 2, 'POINT')}">0</td>
+                            <td><span th:replace="~{common/fragments :: status(${t.status})}"></span></td>
+                            <td class="tc-actions text-nowrap">
+                                <th:block th:if="${@access.canManage() and t.status == 'IMPORTED'}">
+                                    <form class="d-inline" method="post" th:action="@{/transactions/{id}/post-gl(id=${t.id})}">
+                                        <input type="hidden" name="back" th:value="${'/accounts/' + account.id}">
+                                        <button class="btn btn-sm btn-outline-primary" type="submit" th:title="${t.amount.signum() < 0} ? 'Post as bank charge' : 'Post as interest'"><i class="bi bi-journal-plus"></i></button>
+                                    </form>
+                                    <form class="d-inline" method="post" th:action="@{/transactions/{id}/delete(id=${t.id})}">
+                                        <input type="hidden" name="back" th:value="${account.id}">
+                                        <button class="btn btn-sm btn-outline-danger" type="submit" title="Delete"><i class="bi bi-trash"></i></button>
+                                    </form>
+                                </th:block>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4" th:if="${@access.canManage() and account.active}">
+            <div class="card mb-4">
+                <div class="card-header"><i class="bi bi-upload me-1"></i>Upload a statement</div>
+                <div class="card-body">
+                    <form method="post" enctype="multipart/form-data" th:action="@{/accounts/{id}/import(id=${account.id})}">
+                        <input type="file" class="form-control form-control-sm mb-2" name="file" accept=".csv,.xlsx">
+                        <button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-upload me-1"></i>Import</button>
+                    </form>
+                    <div class="small text-muted mt-2">CSV or XLSX: date (yyyy-mm-dd or mm/dd/yyyy), bank reference, amount (negative = out),
+                        description. A header row is skipped; lines already imported are skipped.</div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-header"><i class="bi bi-plus-lg me-1"></i>Add a line by hand</div>
+                <div class="card-body">
+                    <form class="row g-2" method="post" th:action="@{/accounts/{id}/transactions(id=${account.id})}" th:object="${transactionForm}">
+                        <div class="col-6"><label class="form-label small" for="valueDate">Date</label>
+                            <input type="date" class="form-control form-control-sm" th:field="*{valueDate}"></div>
+                        <div class="col-6"><label class="form-label small" for="amount">Amount</label>
+                            <input type="number" step="0.01" class="form-control form-control-sm text-end" th:field="*{amount}"></div>
+                        <div class="col-12"><label class="form-label small" for="bankReference">Bank reference</label>
+                            <input type="text" class="form-control form-control-sm" th:field="*{bankReference}" maxlength="120"></div>
+                        <div class="col-12"><label class="form-label small" for="description">Description</label>
+                            <input type="text" class="form-control form-control-sm" th:field="*{description}" maxlength="250"></div>
+                        <div class="col-12 d-grid"><button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-plus-lg"></i> Add</button></div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

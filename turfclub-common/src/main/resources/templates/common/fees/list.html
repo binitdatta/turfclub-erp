@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Fee Schedule</title></head>
+<body>
+<div layout:fragment="content">
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-cash-stack"></i> Fee Schedule</h1>
+            <div class="tc-subtitle" th:if="${central}">Fees charged by every Turf Club module; each charge is sent to the GL as an accounting event</div>
+            <div class="tc-subtitle" th:unless="${central}">Fees charged by <b th:text="${tc.module.name}">module</b>; each charge is sent to the GL as an accounting event</div>
+        </div>
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-success btn-excel" th:href="${@urls.export('/admin/fees/export')}"><i class="bi bi-file-earmark-excel me-1"></i>Export</a>
+            <a class="btn btn-primary" th:if="${@access.canManage()}" th:href="@{/admin/fees/new}"><i class="bi bi-plus-lg me-1"></i>New fee</a>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-body border-bottom" th:if="${central}">
+            <form class="tc-toolbar" method="get" th:action="@{/admin/fees}">
+                <div>
+                    <label class="form-label small mb-1" for="module">Module</label>
+                    <select class="form-select form-select-sm" id="module" name="module" data-autosubmit>
+                        <option value="">All modules</option>
+                        <option th:each="m : ${modules}" th:value="${m.code}" th:text="${m.name}" th:selected="${m.code == module}">Module</option>
+                    </select>
+                </div>
+            </form>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover table-tc">
+                <thead>
+                <tr><th>Module</th><th>Fee code</th><th>Description</th><th>Entity</th><th class="text-end">Amount</th><th>Active</th><th>Updated</th><th class="text-end"></th></tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(fees)}"><td colspan="8" class="tc-empty"><i class="bi bi-inbox"></i>No fees defined for this module.</td></tr>
+                <tr th:each="f : ${fees}" th:classappend="${!f.active} ? 'text-muted'">
+                    <td><span class="badge text-bg-light border" th:text="${f.moduleCode}">HORSE</span></td>
+                    <td><a class="fw-semibold" th:href="@{/admin/fees/{id}(id=${f.id})}" th:text="${f.feeCode}">FEE</a></td>
+                    <td class="small" th:text="${f.description}">desc</td>
+                    <td><span class="badge text-bg-light border" th:text="${f.entity.code}">RSTC</span></td>
+                    <td class="text-end tc-num"><span th:text="${#numbers.formatDecimal(f.amount, 1, 'COMMA', 2, 'POINT')}">0.00</span> <span class="text-muted small" th:text="${f.currency}">USD</span></td>
+                    <td><span th:replace="~{common/fragments :: yesNo(${f.active})}"></span></td>
+                    <td class="small text-muted"><span th:text="${#temporals.format(f.updatedAt, 'yyyy-MM-dd HH:mm')}"></span> &middot; <span th:text="${f.updatedBy}"></span></td>
+                    <td class="tc-actions"><a class="btn btn-sm btn-outline-primary" th:href="@{/admin/fees/{id}(id=${f.id})}">
+                        <i class="bi" th:classappend="${@access.canManage()} ? 'bi-pencil' : 'bi-eye'"></i></a></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+</body>
+</html>

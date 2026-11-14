@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Participants</title></head>
+<body>
+<div layout:fragment="content">
+    <div class="tc-hero mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <div class="text-white-50 small text-uppercase fw-semibold">Racing</div>
+                <h1 class="mb-1">Jockeys, Owners &amp; Trainers</h1>
+                <div class="text-white-50">Licences, trainer assignments and jockey contracts. Licence and contract fees go to the GL automatically.</div>
+            </div>
+            <div class="d-flex flex-wrap gap-2" th:if="${@access.canManage()}">
+                <a class="btn btn-light fw-semibold" th:href="@{/licences/new}"><i class="bi bi-plus-lg me-1"></i>New licence</a>
+                <a class="btn btn-outline-light" th:href="@{/trainer-assignments/new}"><i class="bi bi-diagram-2 me-1"></i>Assign trainer</a>
+                <a class="btn btn-outline-light" th:href="@{/jockey-contracts/new}"><i class="bi bi-file-earmark-plus me-1"></i>New contract</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="alert alert-warning" th:if="${stats == null}">
+        <i class="bi bi-info-circle me-1"></i>You can sign in, but you have no Participants role (PARTICIPANT_VIEW / PARTICIPANT_MANAGE).
+    </div>
+
+    <div class="row g-3 mb-4" th:if="${stats != null}">
+        <div class="col-6 col-md-4 col-xl-3" th:each="s : ${stats}">
+            <a class="tc-stat d-flex justify-content-between align-items-start text-decoration-none" th:href="@{${s.link()}}">
+                <div>
+                    <div class="tc-stat-label" th:text="${s.label()}">Label</div>
+                    <div class="tc-stat-value" th:text="${#numbers.formatInteger(s.value(), 1, 'COMMA')}">0</div>
+                </div>
+                <i th:class="'bi ' + ${s.icon()}"></i>
+            </a>
+        </div>
+    </div>
+
+    <div class="card" th:if="${expiring != null}">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span><i class="bi bi-calendar-x me-1"></i>Licences expiring soon</span>
+            <a class="small" th:href="@{/expiring-licences}">All expiring</a>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover table-tc">
+                <thead><tr><th>Holder</th><th>Type</th><th>Licence</th><th>Valid to</th><th class="text-end">Days left</th><th></th></tr></thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(expiring)}"><td colspan="6" class="tc-empty"><i class="bi bi-check2-circle"></i>No licences expire in the next window.</td></tr>
+                <tr th:each="l : ${expiring}">
+                    <td><a class="fw-semibold" th:href="@{/participants/{id}(id=${l.party.id})}" th:text="${l.party.label}">holder</a></td>
+                    <td th:text="${l.licenseType}">JOCKEY</td>
+                    <td><a th:href="@{/licences/{id}(id=${l.id})}" th:text="${l.licenseNo}">no</a></td>
+                    <td class="small" th:text="${l.validTo}">date</td>
+                    <td class="text-end tc-num" th:text="${l.daysLeft(today)}">5</td>
+                    <td class="tc-actions"><a class="btn btn-sm btn-outline-primary" th:if="${@access.canManage()}" th:href="@{/licences/new(renewOf=${l.id})}"><i class="bi bi-arrow-repeat me-1"></i>Renew</a></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+</body>
+</html>

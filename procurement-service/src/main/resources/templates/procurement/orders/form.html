@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>New Purchase Order</title></head>
+<body>
+<div layout:fragment="content">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a th:href="@{/orders}">Purchase Orders</a></li>
+            <li class="breadcrumb-item active">New</li>
+        </ol>
+    </nav>
+    <div class="tc-page-header">
+        <h1><i class="bi bi-cart-plus"></i> New purchase order</h1>
+    </div>
+    <div class="card" style="max-width: 760px;">
+        <div class="card-body">
+            <form class="tc-form" method="post" th:action="@{/orders}" th:object="${form}">
+                <div th:replace="~{common/fragments :: globalErrors}"></div>
+                <fieldset th:disabled="${!@access.canManage()}">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label" for="supplierId">Supplier (ACTIVE)<span class="tc-req">*</span></label>
+                        <select class="form-select" th:field="*{supplierId}" th:errorclass="is-invalid">
+                            <option value="">Select...</option>
+                            <option th:each="s : ${suppliers}" th:value="${s.id}" th:text="${s.label}">supplier</option>
+                        </select>
+                        <div class="invalid-feedback" th:errors="*{supplierId}"></div>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label" for="orderedOn">Order date</label>
+                        <input type="date" class="form-control" th:field="*{orderedOn}">
+                        <div class="form-text">Empty: today</div>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label" for="currency">Currency<span class="tc-req">*</span></label>
+                        <input type="text" class="form-control" th:field="*{currency}" maxlength="3" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{currency}"></div>
+                    </div>
+                </div>
+                <div class="tc-form-actions">
+                    <button class="btn btn-primary" type="submit" th:if="${@access.canManage()}"><i class="bi bi-check2 me-1"></i>Create</button>
+                    <a class="btn btn-outline-secondary" th:href="@{/orders}">Cancel</a>
+                </div>
+                </fieldset>
+            </form>
+        </div>
+    </div>
+</div>
+</body>
+</html>

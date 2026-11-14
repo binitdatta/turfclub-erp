@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Race</title></head>
+<body>
+<div layout:fragment="content">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a th:href="@{/meetings}">Race Meetings</a></li>
+            <li class="breadcrumb-item"><a th:href="@{/meetings/{id}(id=${meeting.id})}" th:text="${meeting.meetingCode}">code</a></li>
+            <li class="breadcrumb-item active" th:text="${race == null} ? 'New race' : ${race.label}">Race</li>
+        </ol>
+    </nav>
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-flag"></i> <span th:text="${race == null} ? 'New race' : |Edit ${race.label}|">Race</span></h1>
+            <div class="tc-subtitle" th:text="|${meeting.meetingCode} · ${#temporals.format(meeting.meetingDate, 'EEE dd MMM yyyy')} · start time is venue local time|">info</div>
+        </div>
+    </div>
+    <div class="card" style="max-width: 900px;">
+        <div class="card-body">
+            <form class="tc-form" method="post" th:action="@{/meetings/{id}/races(id=${meeting.id})}" th:object="${form}">
+                <div th:replace="~{common/fragments :: globalErrors}"></div>
+                <input type="hidden" th:field="*{id}">
+                <input type="hidden" th:field="*{versionNo}">
+                <div class="row g-3">
+                    <div class="col-md-8">
+                        <label class="form-label" for="raceName">Race name<span class="tc-req">*</span></label>
+                        <input type="text" class="form-control" th:field="*{raceName}" maxlength="200" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{raceName}"></div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="startTime">Start time<span class="tc-req">*</span></label>
+                        <input type="time" class="form-control" th:field="*{startTime}" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{startTime}"></div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="distanceM">Distance (m)<span class="tc-req">*</span></label>
+                        <input type="number" min="800" max="5000" step="100" class="form-control text-end" th:field="*{distanceM}" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{distanceM}"></div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="surface">Surface<span class="tc-req">*</span></label>
+                        <select class="form-select" th:field="*{surface}" th:errorclass="is-invalid">
+                            <option th:each="sf : ${surfaces}" th:value="${sf.name()}" th:text="${sf.name()}">TURF</option>
+                        </select>
+                        <div class="invalid-feedback" th:errors="*{surface}"></div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="purseAmount">Purse<span class="tc-req">*</span></label>
+                        <input type="number" min="0" step="0.01" class="form-control text-end" th:field="*{purseAmount}" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{purseAmount}"></div>
+                        <div class="form-text">Committed to the GL when the race is declared.</div>
+                    </div>
+                </div>
+                <div class="tc-form-actions">
+                    <button class="btn btn-primary" type="submit"><i class="bi bi-check2 me-1"></i>Save race</button>
+                    <a class="btn btn-outline-secondary" th:href="@{/meetings/{id}(id=${meeting.id})}">Cancel</a>
+                </div>
+            </form>
+            <div th:replace="~{common/fragments :: recordMeta(${race})}"></div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

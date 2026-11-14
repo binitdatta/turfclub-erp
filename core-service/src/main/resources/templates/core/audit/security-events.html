@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Security Events</title></head>
+<body>
+<div layout:fragment="content">
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-fingerprint"></i> Security Events</h1>
+            <div class="tc-subtitle">Sign-ins and sign-in failures recorded by every module</div>
+        </div>
+        <a class="btn btn-outline-success btn-excel" th:href="${@urls.export('/audit/security-events/export')}">
+            <i class="bi bi-file-earmark-excel me-1"></i>Export</a>
+    </div>
+    <div class="card">
+        <div class="card-body border-bottom">
+            <form class="tc-toolbar" method="get" th:action="@{/audit/security-events}">
+                <div class="flex-grow-1" style="max-width: 300px;">
+                    <label class="form-label small mb-1" for="q">Search</label>
+                    <input type="search" class="form-control form-control-sm" id="q" name="q" th:value="${q}" placeholder="Actor, IP, resource, request">
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="eventType">Event type</label>
+                    <select class="form-select form-select-sm" id="eventType" name="eventType" data-autosubmit>
+                        <option value="">All</option>
+                        <option value="LOGIN_SUCCESS" th:selected="${eventType == 'LOGIN_SUCCESS'}">LOGIN_SUCCESS</option>
+                        <option value="LOGIN_FAILURE" th:selected="${eventType == 'LOGIN_FAILURE'}">LOGIN_FAILURE</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="from">From</label>
+                    <input type="date" class="form-control form-control-sm" id="from" name="from" th:value="${from}">
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="to">To</label>
+                    <input type="date" class="form-control form-control-sm" id="to" name="to" th:value="${to}">
+                </div>
+                <div class="d-flex gap-1">
+                    <button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-search"></i> Search</button>
+                    <a class="btn btn-sm btn-outline-secondary" th:href="@{/audit/security-events}">Reset</a>
+                </div>
+            </form>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover table-tc">
+                <thead>
+                <tr>
+                    <th th:replace="~{common/fragments :: sortHeader('eventTime', 'Time (UTC)')}"></th>
+                    <th th:replace="~{common/fragments :: sortHeader('eventType', 'Event')}"></th>
+                    <th th:replace="~{common/fragments :: sortHeader('actor', 'Actor')}"></th>
+                    <th>Outcome</th><th>Client IP</th><th>Details</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${page.totalElements == 0}">
+                    <td colspan="6" class="tc-empty"><i class="bi bi-inbox"></i>No security events match the filter.</td>
+                </tr>
+                <tr th:each="e : ${page.content}">
+                    <td class="small text-nowrap" th:text="${#temporals.format(e.eventTime, 'yyyy-MM-dd HH:mm:ss')}">time</td>
+                    <td class="small fw-semibold" th:text="${e.eventType}">LOGIN</td>
+                    <td class="small" th:text="${e.actor}">actor</td>
+                    <td><span th:replace="~{common/fragments :: status(${e.outcome})}"></span></td>
+                    <td class="small" th:text="${e.clientIp}">ip</td>
+                    <td><code class="small text-break" th:text="${e.details}">{}</code></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div th:replace="~{common/fragments :: pagination(${page})}"></div>
+    </div>
+</div>
+</body>
+</html>

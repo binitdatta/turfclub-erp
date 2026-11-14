@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>POS Orders</title></head>
+<body>
+<div layout:fragment="content">
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-receipt"></i> POS Orders</h1>
+            <div class="tc-subtitle">Bills per outlet; totals include sales tax</div>
+        </div>
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-success btn-excel" th:href="${@urls.export('/orders/export')}"><i class="bi bi-file-earmark-excel me-1"></i>Export</a>
+            <a class="btn btn-primary" th:if="${@access.canManage()}" th:href="@{/orders/new}"><i class="bi bi-plus-lg me-1"></i>Open a bill</a>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-body border-bottom">
+            <form class="tc-toolbar" method="get" th:action="@{/orders}">
+                <div class="flex-grow-1" style="max-width: 200px;">
+                    <label class="form-label small mb-1" for="q">Order no</label>
+                    <input type="search" class="form-control form-control-sm" id="q" name="q" th:value="${filter.q()}" placeholder="POS-2026-...">
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="outletId">Outlet</label>
+                    <select class="form-select form-select-sm" id="outletId" name="outletId" data-autosubmit>
+                        <option value="">All</option>
+                        <option th:each="o : ${outlets}" th:value="${o.id}" th:text="${o.code}" th:selected="${o.id == filter.outletId()}">GRILL</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="status">Status</label>
+                    <select class="form-select form-select-sm" id="status" name="status" data-autosubmit>
+                        <option value="">All</option>
+                        <option th:each="st : ${statuses}" th:value="${st.name()}" th:text="${st.name()}" th:selected="${st.name() == filter.status()}">OPEN</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="from">From</label>
+                    <input type="date" class="form-control form-control-sm" id="from" name="from" th:value="${filter.from()}">
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="to">To</label>
+                    <input type="date" class="form-control form-control-sm" id="to" name="to" th:value="${filter.to()}">
+                </div>
+                <div class="d-flex gap-1">
+                    <button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-search"></i> Search</button>
+                    <a class="btn btn-sm btn-outline-secondary" th:href="@{/orders}">Reset</a>
+                </div>
+            </form>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover table-tc">
+                <thead>
+                <tr>
+                    <th th:replace="~{common/fragments :: sortHeader('orderNumber', 'Order')}"></th>
+                    <th th:replace="~{common/fragments :: sortHeader('orderedAt', 'Opened')}"></th>
+                    <th>Outlet</th><th>Member</th><th class="text-end">Total</th>
+                    <th th:replace="~{common/fragments :: sortHeader('status', 'Status')}"></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${page.totalElements == 0}"><td colspan="6" class="tc-empty"><i class="bi bi-inbox"></i>No orders match the filter.</td></tr>
+                <tr th:each="o : ${page.content}">
+                    <td><a class="fw-semibold" th:href="@{/orders/{id}(id=${o.id})}" th:text="${o.orderNumber}">POS</a></td>
+                    <td class="small" th:text="${#temporals.format(o.orderedAt, 'yyyy-MM-dd HH:mm')}">time</td>
+                    <td th:text="${o.outlet.code}">GRILL</td>
+                    <td th:text="${o.member == null ? '' : o.member.label}"></td>
+                    <td class="text-end tc-num" th:text="${#numbers.formatDecimal(totals.getOrDefault(o.id, 0), 1, 'COMMA', 2, 'POINT')}">0</td>
+                    <td><span th:replace="~{common/fragments :: status(${o.status})}"></span></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div th:replace="~{common/fragments :: pagination(${page})}"></div>
+    </div>
+</div>
+</body>
+</html>

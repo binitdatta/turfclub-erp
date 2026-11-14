@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Jockey Contracts</title></head>
+<body>
+<div layout:fragment="content">
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-file-earmark-text"></i> Jockey Contracts</h1>
+            <div class="tc-subtitle">Retainers between jockeys and legal entities - one per jockey and entity at a time; the base fee is accrued to the GL</div>
+        </div>
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-success btn-excel" th:href="${@urls.export('/jockey-contracts/export')}"><i class="bi bi-file-earmark-excel me-1"></i>Export</a>
+            <a class="btn btn-primary" th:if="${@access.canManage()}" th:href="@{/jockey-contracts/new}"><i class="bi bi-plus-lg me-1"></i>New contract</a>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-body border-bottom">
+            <form class="tc-toolbar" method="get" th:action="@{/jockey-contracts}">
+                <div class="flex-grow-1" style="max-width: 280px;">
+                    <label class="form-label small mb-1" for="q">Search</label>
+                    <input type="search" class="form-control form-control-sm" id="q" name="q" th:value="${filter.q()}" placeholder="Jockey name or reference">
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="entityId">Entity</label>
+                    <select class="form-select form-select-sm" id="entityId" name="entityId" data-autosubmit>
+                        <option value="">All</option>
+                        <option th:each="ent : ${entities}" th:value="${ent.id}" th:text="${ent.code}" th:selected="${ent.id == filter.entityId()}">RSTC</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="current">Period</label>
+                    <select class="form-select form-select-sm" id="current" name="current" data-autosubmit>
+                        <option value="">All</option>
+                        <option value="true" th:selected="${filter.current() == true}">Current</option>
+                    </select>
+                </div>
+                <div class="d-flex gap-1">
+                    <button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-search"></i> Search</button>
+                    <a class="btn btn-sm btn-outline-secondary" th:href="@{/jockey-contracts}">Reset</a>
+                </div>
+            </form>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover table-tc">
+                <thead>
+                <tr>
+                    <th>Reference</th>
+                    <th th:replace="~{common/fragments :: sortHeader('jockey.displayName', 'Jockey')}"></th>
+                    <th>Entity</th>
+                    <th th:replace="~{common/fragments :: sortHeader('startDate', 'Start')}"></th>
+                    <th th:replace="~{common/fragments :: sortHeader('endDate', 'End')}"></th>
+                    <th th:replace="~{common/fragments :: sortHeader('baseFee', 'Base fee')}"></th>
+                    <th>Current</th>
+                    <th class="text-end"></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${page.totalElements == 0}"><td colspan="8" class="tc-empty"><i class="bi bi-inbox"></i>No jockey contracts match the filter.</td></tr>
+                <tr th:each="c : ${page.content}" th:classappend="${c.isCurrentOn(today)} ? '' : 'text-muted'">
+                    <td><a class="fw-semibold" th:href="@{/jockey-contracts/{id}(id=${c.id})}" th:text="${c.reference}">JCT-1</a></td>
+                    <td><a th:href="@{/participants/{id}(id=${c.jockey.id})}" th:text="${c.jockey.label}">jockey</a></td>
+                    <td><span class="badge text-bg-light border" th:text="${c.entity.code}">RSTC</span></td>
+                    <td class="small" th:text="${c.startDate}">start</td>
+                    <td class="small" th:text="${c.endDate != null} ? ${c.endDate} : 'open'">end</td>
+                    <td class="tc-num"><span th:text="${#numbers.formatDecimal(c.baseFee, 1, 'COMMA', 2, 'POINT')}">0.00</span> <span class="small text-muted" th:text="${c.currency}">USD</span></td>
+                    <td><span th:replace="~{common/fragments :: yesNo(${c.isCurrentOn(today)})}"></span></td>
+                    <td class="tc-actions"><a class="btn btn-sm btn-outline-primary" th:href="@{/jockey-contracts/{id}(id=${c.id})}"><i class="bi bi-eye"></i></a></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div th:replace="~{common/fragments :: pagination(${page})}"></div>
+    </div>
+</div>
+</body>
+</html>

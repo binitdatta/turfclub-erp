@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Reorder Report</title></head>
+<body>
+<div layout:fragment="content">
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-exclamation-triangle"></i> Reorder Report</h1>
+            <div class="tc-subtitle">Active items at or below their reorder point (all locations); suggested order brings stock back to twice the reorder point.
+                Purchasing turns this list into a requisition.</div>
+        </div>
+        <a class="btn btn-outline-success btn-excel" th:href="${@urls.export('/stock/reorder/export')}"><i class="bi bi-file-earmark-excel me-1"></i>Export</a>
+    </div>
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table table-sm table-hover table-tc mb-0">
+                <thead><tr><th>SKU</th><th>Description</th><th>Category</th><th class="text-end">On hand</th><th class="text-end">Reorder point</th>
+                    <th class="text-end">Suggested order</th><th>Unit</th><th class="text-end">Standard cost</th></tr></thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(rows)}"><td colspan="8" class="tc-empty"><i class="bi bi-check2-circle"></i>Every item is above its reorder point.</td></tr>
+                <tr th:each="r : ${rows}">
+                    <td><a class="fw-semibold" th:href="@{/items/{id}(id=${r.itemId()})}" th:text="${r.sku()}">SKU</a></td>
+                    <td th:text="${r.description()}">description</td>
+                    <td th:text="${r.category()}">FEED</td>
+                    <td class="text-end" th:text="${#numbers.formatDecimal(r.onHand(), 1, 'COMMA', 3, 'POINT')}">0</td>
+                    <td class="text-end" th:text="${#numbers.formatDecimal(r.reorderPoint(), 1, 'COMMA', 3, 'POINT')}">0</td>
+                    <td class="text-end fw-semibold" th:text="${#numbers.formatDecimal(r.suggested(), 1, 'COMMA', 3, 'POINT')}">0</td>
+                    <td th:text="${r.uom()}">EA</td>
+                    <td class="text-end" th:text="${#numbers.formatDecimal(r.standardCost(), 1, 'COMMA', 4, 'POINT')}">0</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+</body>
+</html>

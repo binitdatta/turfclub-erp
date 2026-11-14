@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="menu">
+    <div class="tc-sidebar-section">Race Operations</div>
+    <a th:replace="~{common/fragments :: navItem('/', 'bi-speedometer2', 'Racing Dashboard')}"></a>
+    <a th:replace="~{common/fragments :: navItem('/meetings', 'bi-calendar-event', 'Race Meetings')}"></a>
+
+    <div class="tc-sidebar-section">Reports</div>
+    <a th:replace="~{common/fragments :: navItem('/race-card', 'bi-card-list', 'Race Card')}"></a>
+    <a th:replace="~{common/fragments :: navItem('/results', 'bi-trophy', 'Results')}"></a>
+</div>
+</body>
+</html>

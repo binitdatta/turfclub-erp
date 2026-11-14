@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>My profile</title></head>
+<body>
+<div layout:fragment="content">
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-person-vcard"></i> My profile</h1>
+            <div class="tc-subtitle">Identity and realm roles from Our Keycloak token</div>
+        </div>
+    </div>
+    <div class="row g-3">
+        <div class="col-lg-5">
+            <div class="card h-100">
+                <div class="card-header"><i class="bi bi-person me-1"></i>Token claims</div>
+                <div class="card-body">
+                    <dl class="row mb-0 small">
+                        <th:block th:each="c : ${claims}">
+                            <dt class="col-sm-4 text-muted" th:text="${c.key}">key</dt>
+                            <dd class="col-sm-8 text-break" th:text="${c.value}">value</dd>
+                        </th:block>
+                    </dl>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-7">
+            <div class="card h-100">
+                <div class="card-header"><i class="bi bi-shield-check me-1"></i>Realm roles (<span th:text="${#lists.size(roles)}">0</span>)</div>
+                <div class="card-body">
+                    <p class="small text-muted">
+                        In <b th:text="${tc.module.name}">this module</b> you can
+                        <b th:text="${@access.canManage()} ? 'view and change data' : (${@access.canView()} ? 'view data only' : 'not open any screens')">...</b>.
+                    </p>
+                    <span th:each="r : ${roles}" class="badge rounded-pill text-bg-light border me-1 mb-1 px-2 py-1"
+                          th:classappend="${r == tc.manageRole() or r == tc.viewRole()} ? 'border-primary text-primary'"
+                          th:text="${r}">ROLE</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

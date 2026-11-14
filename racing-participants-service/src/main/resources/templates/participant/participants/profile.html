@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title th:text="${party.displayName}">Participant</title></head>
+<body>
+<div layout:fragment="content">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a th:href="@{/licences}">Licences</a></li>
+            <li class="breadcrumb-item active" th:text="${party.displayName}">Participant</li>
+        </ol>
+    </nav>
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi" th:classappend="${party.partyType == 'PERSON'} ? 'bi-person' : 'bi-building'"></i> <span th:text="${party.displayName}">Name</span>
+                <span th:replace="~{common/fragments :: status(${party.status})}"></span></h1>
+            <div class="tc-subtitle">
+                <span th:text="${party.partyType}">PERSON</span>
+                <span th:if="${party.externalRef != null}"> · <code th:text="${party.externalRef}">REF</code></span>
+                <span th:if="${party.email != null}"> · <span th:text="${party.email}">email</span></span>
+            </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2" th:if="${@access.canManage()}">
+            <a class="btn btn-primary" th:href="@{/licences/new(partyId=${party.id})}"><i class="bi bi-plus-lg me-1"></i>New licence</a>
+            <a class="btn btn-outline-primary" th:href="@{/jockey-contracts/new(jockeyId=${party.id})}"><i class="bi bi-file-earmark-plus me-1"></i>New contract</a>
+            <a class="btn btn-outline-primary" th:href="@{/trainer-assignments/new(trainerId=${party.id})}"><i class="bi bi-diagram-2 me-1"></i>Assign horse</a>
+        </div>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-header"><i class="bi bi-person-vcard me-1"></i>Licences</div>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover table-tc mb-0">
+                <thead><tr><th>Type</th><th>Licence no</th><th>Issuing authority</th><th>Valid from</th><th>Valid to</th><th>Valid today</th><th>Status</th></tr></thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(licences)}"><td colspan="7" class="tc-empty small">No licences recorded.</td></tr>
+                <tr th:each="l : ${licences}">
+                    <td th:text="${l.typeEnum().label}">Jockey</td>
+                    <td><a class="fw-semibold" th:href="@{/licences/{id}(id=${l.id})}" th:text="${l.licenseNo}">no</a></td>
+                    <td class="small" th:text="${@ref.label('ISSUING_AUTHORITY', l.issuingAuthority)}">authority</td>
+                    <td class="small" th:text="${l.validFrom}">from</td>
+                    <td class="small" th:text="${l.validTo}">to</td>
+                    <td><span th:replace="~{common/fragments :: yesNo(${l.isValidOn(today)})}"></span></td>
+                    <td><span th:replace="~{common/fragments :: status(${l.status})}"></span></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-header"><i class="bi bi-award me-1"></i>Horses in training (current)</div>
+                <ul class="list-group list-group-flush small">
+                    <li class="list-group-item text-muted" th:if="${#lists.isEmpty(horses)}">No horses currently assigned.</li>
+                    <li class="list-group-item d-flex justify-content-between" th:each="a : ${horses}">
+                        <span th:text="${a.horse.label}">horse</span>
+                        <span class="text-muted" th:text="|since ${a.startDate}|">since</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-header"><i class="bi bi-file-earmark-text me-1"></i>Jockey contracts</div>
+                <ul class="list-group list-group-flush small">
+                    <li class="list-group-item text-muted" th:if="${#lists.isEmpty(contracts)}">No contracts.</li>
+                    <li class="list-group-item d-flex justify-content-between" th:each="c : ${contracts}">
+                        <span><a th:href="@{/jockey-contracts/{id}(id=${c.id})}" th:text="${c.reference}">JCT</a> · <span th:text="${c.entity.code}">RSTC</span></span>
+                        <span class="text-muted" th:text="|${c.startDate} - ${c.endDate != null ? c.endDate : 'open'} · ${#numbers.formatDecimal(c.baseFee, 1, 'COMMA', 2, 'POINT')} ${c.currency}|">dates</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

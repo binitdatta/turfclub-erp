@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="menu">
+    <div class="tc-sidebar-section">Treasury</div>
+    <a th:replace="~{common/fragments :: navItem('/', 'bi-speedometer2', 'Cash Position')}"></a>
+    <a th:replace="~{common/fragments :: navItem('/accounts', 'bi-bank', 'Bank Accounts')}"></a>
+    <a th:replace="~{common/fragments :: navItem('/transactions', 'bi-list-columns-reverse', 'Statement Lines')}"></a>
+    <a th:replace="~{common/fragments :: navItem('/reconciliations', 'bi-check2-all', 'Reconciliations')}"></a>
+</div>
+</body>
+</html>

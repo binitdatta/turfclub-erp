@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Users</title></head>
+<body>
+<div layout:fragment="content">
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-person-lock"></i> Application Users</h1>
+            <div class="tc-subtitle">Provisioned automatically on first Keycloak sign-in to any module</div>
+        </div>
+        <a class="btn btn-outline-success btn-excel" th:href="${@urls.export('/security/users/export')}">
+            <i class="bi bi-file-earmark-excel me-1"></i>Export</a>
+    </div>
+
+    <div class="card">
+        <div class="card-body border-bottom">
+            <form class="tc-toolbar" method="get" th:action="@{/security/users}">
+                <div class="flex-grow-1" style="max-width: 360px;">
+                    <label class="form-label small mb-1" for="q">Search</label>
+                    <input type="search" class="form-control form-control-sm" id="q" name="q" th:value="${q}" placeholder="Username or subject">
+                </div>
+                <button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-search"></i> Search</button>
+            </form>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover table-tc">
+                <thead>
+                <tr>
+                    <th th:replace="~{common/fragments :: sortHeader('username', 'Username')}"></th>
+                    <th>Keycloak subject</th>
+                    <th>Party</th>
+                    <th>Enabled</th>
+                    <th th:replace="~{common/fragments :: sortHeader('lastLoginAt', 'Last login (UTC)')}"></th>
+                    <th class="text-end"></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${page.totalElements == 0}">
+                    <td colspan="6" class="tc-empty"><i class="bi bi-inbox"></i>No users yet - they appear after their first sign-in.</td>
+                </tr>
+                <tr th:each="u : ${page.content}">
+                    <td><a class="fw-semibold" th:href="@{/security/users/{id}(id=${u.id})}" th:text="${u.username}">user</a></td>
+                    <td><code class="small" th:text="${u.externalSubject}">sub</code></td>
+                    <td class="small" th:text="${@lookups.partyLabel(u.partyId)}">party</td>
+                    <td><span th:replace="~{common/fragments :: yesNo(${u.enabled})}"></span></td>
+                    <td class="small" th:text="${#temporals.format(u.lastLoginAt, 'yyyy-MM-dd HH:mm')}">date</td>
+                    <td class="tc-actions"><a class="btn btn-sm btn-outline-primary" th:href="@{/security/users/{id}(id=${u.id})}"><i class="bi bi-eye"></i></a></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div th:replace="~{common/fragments :: pagination(${page})}"></div>
+    </div>
+</div>
+</body>
+</html>

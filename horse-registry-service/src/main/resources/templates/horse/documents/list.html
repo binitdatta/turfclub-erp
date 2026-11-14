@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Horse Documents</title></head>
+<body>
+<div layout:fragment="content">
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-file-earmark-text"></i> Horse Documents</h1>
+            <div class="tc-subtitle">Passports, certificates and permits for every horse - with expiry alerts and checksum verification</div>
+        </div>
+        <a class="btn btn-outline-success btn-excel" th:href="${@urls.export('/documents/export')}"><i class="bi bi-file-earmark-excel me-1"></i>Export</a>
+    </div>
+    <div class="card">
+        <div class="card-body border-bottom">
+            <form class="tc-toolbar" method="get" th:action="@{/documents}">
+                <div class="flex-grow-1" style="max-width: 280px;">
+                    <label class="form-label small mb-1" for="q">Search</label>
+                    <input type="search" class="form-control form-control-sm" id="q" name="q" th:value="${filter.q()}" placeholder="Horse or file name">
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="documentType">Type</label>
+                    <select class="form-select form-select-sm" id="documentType" name="documentType" data-autosubmit>
+                        <option value="">All</option>
+                        <option th:each="o : ${@ref.options('HORSE_DOCUMENT_TYPE')}" th:value="${o.valueKey}" th:text="${o.valueLabel}" th:selected="${o.valueKey == filter.documentType()}">Passport</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="expiry">Expiry</label>
+                    <select class="form-select form-select-sm" id="expiry" name="expiry" data-autosubmit>
+                        <option value="">All</option>
+                        <option value="EXPIRED" th:selected="${filter.expiry() == 'EXPIRED'}">Expired</option>
+                        <option value="30" th:selected="${filter.expiry() == '30'}">Expiring in 30 days</option>
+                        <option value="90" th:selected="${filter.expiry() == '90'}">Expiring in 90 days</option>
+                        <option value="NONE" th:selected="${filter.expiry() == 'NONE'}">No expiry date</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="verified">Checksum</label>
+                    <select class="form-select form-select-sm" id="verified" name="verified" data-autosubmit>
+                        <option value="">All</option>
+                        <option value="true" th:selected="${filter.verified() == true}">Verified</option>
+                        <option value="false" th:selected="${filter.verified() == false}">Not verified</option>
+                    </select>
+                </div>
+                <div class="d-flex gap-1">
+                    <button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-search"></i> Search</button>
+                    <a class="btn btn-sm btn-outline-secondary" th:href="@{/documents}">Reset</a>
+                </div>
+            </form>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover table-tc">
+                <thead>
+                <tr>
+                    <th th:replace="~{common/fragments :: sortHeader('horse.registeredName', 'Horse')}"></th>
+                    <th th:replace="~{common/fragments :: sortHeader('documentType', 'Type')}"></th>
+                    <th>File</th>
+                    <th th:replace="~{common/fragments :: sortHeader('createdAt', 'Uploaded')}"></th>
+                    <th th:replace="~{common/fragments :: sortHeader('verifiedAt', 'Verified')}"></th>
+                    <th th:replace="~{common/fragments :: sortHeader('expiresOn', 'Expires')}"></th>
+                    <th class="text-end"></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${page.totalElements == 0}"><td colspan="7" class="tc-empty"><i class="bi bi-inbox"></i>No documents match the filter.</td></tr>
+                <tr th:each="d : ${page.content}">
+                    <td><a class="fw-semibold" th:href="@{/horses/{id}(id=${d.horse.id}, tab='documents')}" th:text="${d.horse.label}">Horse</a></td>
+                    <td th:text="${@ref.label('HORSE_DOCUMENT_TYPE', d.documentType)}">Passport</td>
+                    <td class="small" th:text="${d.fileName}">file.pdf</td>
+                    <td class="small"><span th:text="${#temporals.format(d.createdAt, 'yyyy-MM-dd')}"></span> · <span th:text="${d.createdBy}"></span></td>
+                    <td class="small">
+                        <span th:if="${d.verifiedAt != null}" class="text-success" th:text="${#temporals.format(d.verifiedAt, 'yyyy-MM-dd')}">date</span>
+                        <span th:if="${d.verifiedAt == null}" class="text-muted">no</span>
+                    </td>
+                    <td class="small">
+                        <span th:text="${d.expiresOn != null} ? ${d.expiresOn} : '-'">date</span>
+                        <span class="badge badge-status rounded-pill badge-EXPIRED" th:if="${d.isExpired(today)}">EXPIRED</span>
+                        <span class="badge badge-status rounded-pill badge-EXPIRING" th:if="${d.isExpiringWithin(today, 30)}">EXPIRING</span>
+                    </td>
+                    <td class="tc-actions"><a class="btn btn-sm btn-outline-primary" th:href="@{/horses/{id}/documents/{did}/download(id=${d.horse.id}, did=${d.id})}" title="Download"><i class="bi bi-download"></i></a></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div th:replace="~{common/fragments :: pagination(${page})}"></div>
+    </div>
+</div>
+</body>
+</html>

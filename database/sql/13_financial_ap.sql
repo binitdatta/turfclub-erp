@@ -1,0 +1,82 @@
+-- Turf Club ERP / MySQL 8.0.34+ / financial_ap
+SET NAMES utf8mb4;
+CREATE DATABASE IF NOT EXISTS `financial_ap` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS `financial_ap`.`ap_invoice` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `created_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  `created_by` VARCHAR(128) NOT NULL DEFAULT 'system',
+  `updated_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  `updated_by` VARCHAR(128) NOT NULL DEFAULT 'system',
+  `version_no` BIGINT UNSIGNED NOT NULL DEFAULT 1,
+  PRIMARY KEY (`id`),
+  `entity_id` BIGINT UNSIGNED NOT NULL,
+  `supplier_id` BIGINT UNSIGNED NOT NULL,
+  `po_id` BIGINT UNSIGNED,
+  `invoice_number` VARCHAR(80) NOT NULL,
+  `invoice_date` DATE NOT NULL,
+  `due_date` DATE NOT NULL,
+  `currency` CHAR(3) NOT NULL,
+  `gross_amount` DECIMAL(18,2) NOT NULL,
+  `status` ENUM('DRAFT','APPROVED','POSTED','PART_PAID','PAID','VOID') NOT NULL DEFAULT 'DRAFT',
+  `journal_id` BIGINT UNSIGNED,
+  KEY `idx_ap_invoice_entity_id` (`entity_id`),
+  CONSTRAINT `fk_ap_invoice_entity_id` FOREIGN KEY (`entity_id`) REFERENCES `enterprise_core`.`legal_entity` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  KEY `idx_ap_invoice_supplier_id` (`supplier_id`),
+  CONSTRAINT `fk_ap_invoice_supplier_id` FOREIGN KEY (`supplier_id`) REFERENCES `procurement`.`supplier` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  KEY `idx_ap_invoice_po_id` (`po_id`),
+  CONSTRAINT `fk_ap_invoice_po_id` FOREIGN KEY (`po_id`) REFERENCES `procurement`.`purchase_order` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  KEY `idx_ap_invoice_journal_id` (`journal_id`),
+  CONSTRAINT `fk_ap_invoice_journal_id` FOREIGN KEY (`journal_id`) REFERENCES `financial_gl`.`journal` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  UNIQUE KEY `uq_ap_invoice_1` (`entity_id`,`supplier_id`,`invoice_number`),
+  CONSTRAINT `chk_ap_invoice_1` CHECK (`gross_amount` >= 0),
+  CONSTRAINT `chk_ap_invoice_2` CHECK (`due_date` >= `invoice_date`)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS `financial_ap`.`ap_invoice_line` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `created_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  `created_by` VARCHAR(128) NOT NULL DEFAULT 'system',
+  `updated_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  `updated_by` VARCHAR(128) NOT NULL DEFAULT 'system',
+  `version_no` BIGINT UNSIGNED NOT NULL DEFAULT 1,
+  PRIMARY KEY (`id`),
+  `invoice_id` BIGINT UNSIGNED NOT NULL,
+  `line_no` SMALLINT UNSIGNED NOT NULL,
+  `po_line_id` BIGINT UNSIGNED,
+  `expense_account_id` BIGINT UNSIGNED NOT NULL,
+  `description` VARCHAR(255) NOT NULL,
+  `amount` DECIMAL(18,2) NOT NULL,
+  `tax_amount` DECIMAL(18,2) NOT NULL DEFAULT 0,
+  KEY `idx_ap_invoice_line_invoice_id` (`invoice_id`),
+  CONSTRAINT `fk_ap_invoice_line_invoice_id` FOREIGN KEY (`invoice_id`) REFERENCES `financial_ap`.`ap_invoice` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  KEY `idx_ap_invoice_line_po_line_id` (`po_line_id`),
+  CONSTRAINT `fk_ap_invoice_line_po_line_id` FOREIGN KEY (`po_line_id`) REFERENCES `procurement`.`purchase_order_line` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  KEY `idx_ap_invoice_line_expense_account_id` (`expense_account_id`),
+  CONSTRAINT `fk_ap_invoice_line_expense_account_id` FOREIGN KEY (`expense_account_id`) REFERENCES `financial_gl`.`gl_account` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  UNIQUE KEY `uq_ap_invoice_line_1` (`invoice_id`,`line_no`),
+  CONSTRAINT `chk_ap_invoice_line_1` CHECK (`amount` >= 0),
+  CONSTRAINT `chk_ap_invoice_line_2` CHECK (`tax_amount` >= 0)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS `financial_ap`.`ap_payment` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `created_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  `created_by` VARCHAR(128) NOT NULL DEFAULT 'system',
+  `updated_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  `updated_by` VARCHAR(128) NOT NULL DEFAULT 'system',
+  `version_no` BIGINT UNSIGNED NOT NULL DEFAULT 1,
+  PRIMARY KEY (`id`),
+  `invoice_id` BIGINT UNSIGNED NOT NULL,
+  `payment_reference` VARCHAR(100) NOT NULL,
+  `paid_on` DATE NOT NULL,
+  `amount` DECIMAL(18,2) NOT NULL,
+  `status` ENUM('PENDING','EXECUTED','REVERSED') NOT NULL DEFAULT 'PENDING',
+  `journal_id` BIGINT UNSIGNED,
+  KEY `idx_ap_payment_invoice_id` (`invoice_id`),
+  CONSTRAINT `fk_ap_payment_invoice_id` FOREIGN KEY (`invoice_id`) REFERENCES `financial_ap`.`ap_invoice` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  KEY `idx_ap_payment_journal_id` (`journal_id`),
+  CONSTRAINT `fk_ap_payment_journal_id` FOREIGN KEY (`journal_id`) REFERENCES `financial_gl`.`journal` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  UNIQUE KEY `uq_ap_payment_1` (`payment_reference`),
+  CONSTRAINT `chk_ap_payment_1` CHECK (`amount` > 0)
+) ENGINE=InnoDB;

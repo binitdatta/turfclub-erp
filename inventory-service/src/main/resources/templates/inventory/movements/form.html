@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Post a Movement</title></head>
+<body>
+<div layout:fragment="content">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a th:href="@{/movements}">Stock Movements</a></li>
+            <li class="breadcrumb-item active">New</li>
+        </ol>
+    </nav>
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-arrow-left-right"></i> Post a movement</h1>
+            <div class="tc-subtitle">ISSUE: out of "From" to consumption (GL STOCK_ISSUE) · TRANSFER: "From" to "To" (no GL) ·
+                ADJUSTMENT: count gain into "To" / loss out of "From" · RETURN: back to the supplier out of "From"</div>
+        </div>
+    </div>
+    <div class="card" style="max-width: 900px;">
+        <div class="card-body">
+            <form class="tc-form" method="post" th:action="@{/movements}" th:object="${form}" id="movementForm">
+                <div th:replace="~{common/fragments :: globalErrors}"></div>
+                <fieldset th:disabled="${!@access.canManage()}">
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <label class="form-label" for="movementType">Type<span class="tc-req">*</span></label>
+                        <select class="form-select" th:field="*{movementType}">
+                            <option value="ISSUE">ISSUE</option>
+                            <option value="TRANSFER">TRANSFER</option>
+                            <option value="ADJUSTMENT">ADJUSTMENT</option>
+                            <option value="RETURN">RETURN</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label" for="direction">Adjustment</label>
+                        <select class="form-select" th:field="*{direction}">
+                            <option value="LOSS">LOSS (out of From)</option>
+                            <option value="GAIN">GAIN (into To)</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="itemId">Item<span class="tc-req">*</span></label>
+                        <select class="form-select" th:field="*{itemId}" th:errorclass="is-invalid" id="itemId">
+                            <option value="">Select...</option>
+                            <option th:each="i : ${items}" th:value="${i.id}" th:text="${i.sku + ' - ' + i.description + ' (' + i.uom + ')'}">item</option>
+                        </select>
+                        <div class="invalid-feedback" th:errors="*{itemId}"></div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="fromLocationId">From</label>
+                        <select class="form-select" th:field="*{fromLocationId}">
+                            <option value="">-</option>
+                            <option th:each="l : ${locations}" th:value="${l.id}" th:text="${l.code + ' - ' + l.name}">LOC</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="toLocationId">To</label>
+                        <select class="form-select" th:field="*{toLocationId}">
+                            <option value="">-</option>
+                            <option th:each="l : ${locations}" th:value="${l.id}" th:text="${l.code + ' - ' + l.name}">LOC</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="lotId">Lot</label>
+                        <select class="form-select" th:field="*{lotId}">
+                            <option value="">Not lot-tracked</option>
+                            <option th:each="l : ${lots}" th:value="${l.id}" th:text="${l.lotNumber}">LOT</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="quantity">Quantity<span class="tc-req">*</span></label>
+                        <input type="number" step="0.001" min="0.001" class="form-control text-end" th:field="*{quantity}" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{quantity}"></div>
+                    </div>
+                </div>
+                <div class="tc-form-actions">
+                    <button class="btn btn-primary" type="submit" th:if="${@access.canManage()}"><i class="bi bi-check2 me-1"></i>Post</button>
+                    <a class="btn btn-outline-secondary" th:href="@{/movements}">Cancel</a>
+                </div>
+                </fieldset>
+            </form>
+        </div>
+    </div>
+    <script>
+        // reload with the item's lots when the item changes
+        document.getElementById('itemId').addEventListener('change', function () {
+            var type = document.getElementById('movementType').value;
+            window.location.search = '?itemId=' + encodeURIComponent(this.value) + '&type=' + encodeURIComponent(type);
+        });
+    </script>
+</div>
+</body>
+</html>

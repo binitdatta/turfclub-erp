@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Reservation</title></head>
+<body>
+<div layout:fragment="content">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a th:href="@{/reservations}">Reservations</a></li>
+            <li class="breadcrumb-item active" th:text="${'#' + reservation.id}">#1</li>
+        </ol>
+    </nav>
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-calendar-check"></i> <span th:text="${reservation.bookedFor}">name</span>
+                <span th:replace="~{common/fragments :: status(${reservation.status})}"></span></h1>
+            <div class="tc-subtitle">
+                <span th:text="${reservation.outlet.name}">outlet</span> ·
+                <span th:text="${#temporals.format(reservation.reservationStart, 'EEE dd MMM yyyy HH:mm')}">start</span> -
+                <span th:text="${#temporals.format(reservation.reservationEnd, 'HH:mm')}">end</span> ·
+                <span th:text="${reservation.partySize}">2</span> guests ·
+                table <span th:text="${reservation.table == null ? '-' : reservation.table.label}">T1</span>
+            </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2" th:if="${@access.canManage()}">
+            <form method="post" th:action="@{/reservations/{id}/status(id=${reservation.id})}" th:if="${reservation.status == 'HELD'}">
+                <input type="hidden" name="versionNo" th:value="${reservation.versionNo}">
+                <button class="btn btn-outline-success" name="action" value="CONFIRM" type="submit"><i class="bi bi-check2 me-1"></i>Confirm</button>
+            </form>
+            <form method="post" th:action="@{/reservations/{id}/status(id=${reservation.id})}" th:if="${reservation.status == 'HELD' or reservation.status == 'CONFIRMED'}">
+                <input type="hidden" name="versionNo" th:value="${reservation.versionNo}">
+                <button class="btn btn-primary" name="action" value="SEAT" type="submit"><i class="bi bi-person-check me-1"></i>Seat</button>
+                <button class="btn btn-outline-secondary" name="action" value="NO_SHOW" type="submit">No show</button>
+                <button class="btn btn-outline-danger" name="action" value="CANCEL" type="submit">Cancel</button>
+            </form>
+            <a class="btn btn-primary" th:if="${reservation.status == 'SEATED'}"
+               th:href="@{/orders/new(outletId=${reservation.outlet.id},reservationId=${reservation.id})}"><i class="bi bi-receipt me-1"></i>Open bill</a>
+            <form method="post" th:action="@{/reservations/{id}/status(id=${reservation.id})}" th:if="${reservation.status == 'SEATED'}">
+                <input type="hidden" name="versionNo" th:value="${reservation.versionNo}">
+                <button class="btn btn-outline-success" name="action" value="COMPLETE" type="submit"><i class="bi bi-door-open me-1"></i>Complete</button>
+            </form>
+        </div>
+    </div>
+    <div class="card" style="max-width: 900px;">
+        <div class="card-header"><i class="bi bi-receipt me-1"></i>Bills</div>
+        <ul class="list-group list-group-flush small">
+            <li class="list-group-item text-muted" th:if="${#lists.isEmpty(orders)}">No bill yet - seat the party, then open a bill.</li>
+            <li class="list-group-item d-flex justify-content-between" th:each="o : ${orders}">
+                <a class="fw-semibold" th:href="@{/orders/{id}(id=${o.id})}" th:text="${o.orderNumber}">POS</a>
+                <span th:replace="~{common/fragments :: status(${o.status})}"></span>
+            </li>
+        </ul>
+    </div>
+    <div th:replace="~{common/fragments :: recordMeta(${reservation})}"></div>
+</div>
+</body>
+</html>

@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Race Prize Money</title></head>
+<body>
+<div layout:fragment="content">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a th:href="@{/races}">Races</a></li>
+            <li class="breadcrumb-item active" th:text="${race.fullLabel}">race</li>
+        </ol>
+    </nav>
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-trophy"></i> <span th:text="${race.label}">R1</span> <span th:replace="~{common/fragments :: status(${race.status})}"></span></h1>
+            <div class="tc-subtitle">
+                <span th:text="${race.meeting.meetingCode}">MAIN</span> ·
+                <span th:text="${#temporals.format(race.meeting.meetingDate, 'EEE dd MMM yyyy')}">date</span> ·
+                off <span th:text="${#temporals.format(race.scheduledStart, 'HH:mm')}">13:00</span> venue time ·
+                purse <b th:text="${#numbers.formatDecimal(race.purseAmount, 1, 'COMMA', 2, 'POINT')}">0</b>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-xl-4">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-list-ol me-1"></i>Prize schedule</span>
+                    <span class="small" th:classappend="${scheduleTotal.compareTo(race.purseAmount) != 0} ? 'text-warning fw-semibold' : 'text-muted'"
+                          th:text="|total ${#numbers.formatDecimal(scheduleTotal, 1, 'COMMA', 2, 'POINT')}|">total</span>
+                </div>
+                <th:block th:if="${@access.canManage() and !fixed and !race.cancelled}">
+                    <div class="card-body">
+                        <form class="tc-form" method="post" th:action="@{/races/{id}/schedule(id=${race.id})}" th:object="${form}">
+                            <table class="table table-sm mb-2">
+                                <thead><tr><th>Position</th><th class="text-end">Prize money</th></tr></thead>
+                                <tbody>
+                                <tr th:each="line, st : *{lines}">
+                                    <td class="align-middle">
+                                        <input type="hidden" th:field="*{lines[__${st.index}__].position}">
+                                        <span class="fw-semibold" th:text="${line.position}">1</span>
+                                    </td>
+                                    <td><input type="number" step="0.01" min="0" class="form-control form-control-sm text-end"
+                                               th:field="*{lines[__${st.index}__].amount}" placeholder="-"></td>
+                                </tr>
+                                </tbody>
+                            </table>
+                            <div class="d-flex gap-2 align-items-center">
+                                <input type="text" class="form-control form-control-sm" style="max-width: 80px;" th:field="*{currency}" maxlength="3">
+                                <button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-check2 me-1"></i>Save</button>
+                            </div>
+                        </form>
+                        <form class="mt-2" method="post" th:action="@{/races/{id}/schedule/generate(id=${race.id})}"
+                              data-confirm="Replace the schedule with the standard split of the purse?">
+                            <button class="btn btn-sm btn-outline-secondary" type="submit"><i class="bi bi-magic me-1"></i>Generate from purse (Admin &gt; Fees PRIZE_SPLIT_n)</button>
+                        </form>
+                    </div>
+                </th:block>
+                <th:block th:unless="${@access.canManage() and !fixed and !race.cancelled}">
+                    <ul class="list-group list-group-flush small">
+                        <li class="list-group-item text-muted" th:if="${#lists.isEmpty(schedule)}">No prize schedule.</li>
+                        <li class="list-group-item d-flex justify-content-between" th:each="s : ${schedule}">
+                            <span th:text="|Position ${s.finishPosition}|">1</span>
+                            <span class="tc-num" th:text="|${#numbers.formatDecimal(s.prizeAmount, 1, 'COMMA', 2, 'POINT')} ${s.currency}|">0</span>
+                        </li>
+                    </ul>
+                    <div class="card-footer small text-muted" th:if="${fixed}"><i class="bi bi-lock me-1"></i>Fixed - prize money has been awarded.</div>
+                </th:block>
+            </div>
+        </div>
+
+        <div class="col-xl-8">
+            <div class="card">
+                <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <span><i class="bi bi-trophy me-1"></i>Prize money
+                        <span class="text-muted small" th:text="|gross ${#numbers.formatDecimal(totals.gross(), 1, 'COMMA', 2, 'POINT')} · withheld ${#numbers.formatDecimal(totals.withholding(), 1, 'COMMA', 2, 'POINT')} · net ${#numbers.formatDecimal(totals.net(), 1, 'COMMA', 2, 'POINT')}|"></span></span>
+                    <div class="d-flex gap-2" th:if="${@access.canManage() and race.official}">
+                        <form method="post" th:action="@{/races/{id}/awards(id=${race.id})}" th:if="${totals.approved() == 0 and totals.paid() == 0}">
+                            <button class="btn btn-sm btn-outline-primary" name="action" value="CALCULATE" type="submit"><i class="bi bi-calculator me-1"></i>Calculate</button>
+                        </form>
+                        <form method="post" th:action="@{/races/{id}/awards(id=${race.id})}" th:if="${totals.calculated() > 0}"
+                              data-confirm="Approve the prize money of this race? Amounts are then fixed and posted.">
+                            <button class="btn btn-sm btn-success" name="action" value="APPROVE" type="submit"><i class="bi bi-check2-all me-1"></i>Approve</button>
+                        </form>
+                        <form method="post" th:action="@{/races/{id}/awards(id=${race.id})}" th:if="${totals.approved() > 0}">
+                            <button class="btn btn-sm btn-primary" name="action" value="PAY" type="submit"><i class="bi bi-cash-coin me-1"></i>Pay all approved</button>
+                        </form>
+                    </div>
+                </div>
+                <div class="card-body small text-muted" th:unless="${race.official}">
+                    Prize money is calculated once the stewards certify the result (race OFFICIAL in Race Operations).
+                </div>
+                <div class="table-responsive" th:unless="${#lists.isEmpty(awards)}">
+                    <table class="table table-sm table-hover table-tc mb-0">
+                        <thead><tr><th>Pos</th><th>Horse</th><th>Type</th><th>Beneficiary</th><th class="text-end">Gross</th><th class="text-end">Withheld</th><th class="text-end">Net</th><th>Status</th><th></th></tr></thead>
+                        <tbody>
+                        <tr th:each="a : ${awards}">
+                            <td th:text="${a.result.finishPosition}">1</td>
+                            <td th:text="${a.result.entry.horse.registeredName}">horse</td>
+                            <td th:text="${a.awardType}">OWNER</td>
+                            <td th:text="${a.beneficiary.label}">party</td>
+                            <td class="text-end tc-num" th:text="${#numbers.formatDecimal(a.grossAmount, 1, 'COMMA', 2, 'POINT')}">0</td>
+                            <td class="text-end tc-num" th:text="${#numbers.formatDecimal(a.withholdingAmount, 1, 'COMMA', 2, 'POINT')}">0</td>
+                            <td class="text-end tc-num fw-semibold" th:text="${#numbers.formatDecimal(a.netAmount, 1, 'COMMA', 2, 'POINT')}">0</td>
+                            <td><span th:replace="~{common/fragments :: status(${a.status})}"></span></td>
+                            <td class="tc-actions">
+                                <form method="post" th:action="@{/awards/{id}/pay(id=${a.id})}" th:if="${@access.canManage() and a.status == 'APPROVED'}">
+                                    <input type="hidden" name="versionNo" th:value="${a.versionNo}">
+                                    <input type="hidden" name="raceId" th:value="${race.id}">
+                                    <button class="btn btn-sm btn-outline-primary" type="submit" title="Pay"><i class="bi bi-cash-coin"></i></button>
+                                </form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card mt-4">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-ticket-perforated me-1"></i>Ticket payouts</span>
+                    <form method="post" th:action="@{/races/{id}/payouts(id=${race.id})}" th:if="${@access.canManage() and race.official}">
+                        <button class="btn btn-sm btn-outline-primary" type="submit"><i class="bi bi-download me-1"></i>Load winning tickets</button>
+                    </form>
+                </div>
+                <div class="card-body small text-muted" th:if="${#lists.isEmpty(payouts)}">
+                    No payouts yet. Settle the race's pools in Wagering, then load the winning tickets here.
+                </div>
+                <div class="table-responsive" th:unless="${#lists.isEmpty(payouts)}">
+                    <table class="table table-sm table-hover table-tc mb-0">
+                        <thead><tr><th>Ticket</th><th>Bet</th><th class="text-end">Gross</th><th class="text-end">Tax</th><th class="text-end">Paid</th><th>Winner</th><th>Status</th><th></th></tr></thead>
+                        <tbody>
+                        <tr th:each="p : ${payouts}">
+                            <td><a class="fw-semibold" th:href="@{/payouts/{id}(id=${p.id})}" th:text="${p.ticket.ticketNumber}">TKT</a></td>
+                            <td th:text="${p.ticket.pool.betType}">WIN</td>
+                            <td class="text-end tc-num" th:text="${#numbers.formatDecimal(p.grossAmount, 1, 'COMMA', 2, 'POINT')}">0</td>
+                            <td class="text-end tc-num" th:text="${#numbers.formatDecimal(p.taxWithheld, 1, 'COMMA', 2, 'POINT')}">0</td>
+                            <td class="text-end tc-num fw-semibold" th:text="${#numbers.formatDecimal(p.paidAmount, 1, 'COMMA', 2, 'POINT')}">0</td>
+                            <td th:text="${p.beneficiary == null ? '' : p.beneficiary.label}"></td>
+                            <td><span th:replace="~{common/fragments :: status(${p.status})}"></span></td>
+                            <td class="tc-actions text-nowrap">
+                                <th:block th:if="${@access.canManage()}">
+                                    <form class="d-inline" method="post" th:action="@{/payouts/{id}/status(id=${p.id})}" th:if="${p.status == 'PENDING'}">
+                                        <input type="hidden" name="versionNo" th:value="${p.versionNo}"><input type="hidden" name="raceId" th:value="${race.id}">
+                                        <button class="btn btn-sm btn-outline-success" name="action" value="APPROVE" type="submit" title="Approve"><i class="bi bi-check2"></i></button>
+                                    </form>
+                                    <form class="d-inline" method="post" th:action="@{/payouts/{id}/status(id=${p.id})}" th:if="${p.status == 'APPROVED'}">
+                                        <input type="hidden" name="versionNo" th:value="${p.versionNo}"><input type="hidden" name="raceId" th:value="${race.id}">
+                                        <button class="btn btn-sm btn-outline-primary" name="action" value="PAY" type="submit" title="Pay"><i class="bi bi-cash-coin"></i></button>
+                                    </form>
+                                </th:block>
+                                <a class="btn btn-sm btn-outline-secondary" th:href="@{/payouts/{id}(id=${p.id})}" title="Open"><i class="bi bi-eye"></i></a>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

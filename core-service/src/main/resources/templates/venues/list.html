@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Venues</title></head>
+<body>
+<div layout:fragment="content">
+    <div class="tc-page-header">
+        <div>
+            <h1><i class="bi bi-geo-alt"></i> Venues</h1>
+            <div class="tc-subtitle">Racecourses, training centres and club sites - each with its own time zone</div>
+        </div>
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-success btn-excel" th:href="${@urls.export('/venues/export')}">
+                <i class="bi bi-file-earmark-excel me-1"></i>Export</a>
+            <a class="btn btn-primary" th:if="${@access.canManage()}" th:href="@{/venues/new}">
+                <i class="bi bi-plus-lg me-1"></i>New venue</a>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-body border-bottom">
+            <form class="tc-toolbar" method="get" th:action="@{/venues}">
+                <input type="hidden" name="sort" th:value="${param.sort}" th:if="${param.sort}">
+                <div class="flex-grow-1" style="max-width: 360px;">
+                    <label class="form-label small mb-1" for="q">Search</label>
+                    <input type="search" class="form-control form-control-sm" id="q" name="q" th:value="${q}" placeholder="Code, name or address">
+                </div>
+                <div>
+                    <label class="form-label small mb-1" for="entityId">Legal entity</label>
+                    <select class="form-select form-select-sm" id="entityId" name="entityId" data-autosubmit>
+                        <option value="">All</option>
+                        <option th:each="ent : ${entities}" th:value="${ent.id}" th:text="${ent.code}"
+                                th:selected="${ent.id == entityId}">RSTC</option>
+                    </select>
+                </div>
+                <div class="d-flex gap-1">
+                    <button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-search"></i> Search</button>
+                    <a class="btn btn-sm btn-outline-secondary" th:href="@{/venues}">Reset</a>
+                </div>
+            </form>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover table-tc">
+                <thead>
+                <tr>
+                    <th th:replace="~{common/fragments :: sortHeader('code', 'Code')}"></th>
+                    <th th:replace="~{common/fragments :: sortHeader('name', 'Name')}"></th>
+                    <th th:replace="~{common/fragments :: sortHeader('entity.code', 'Legal entity')}"></th>
+                    <th th:replace="~{common/fragments :: sortHeader('timezoneName', 'Time zone')}"></th>
+                    <th>Address</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${page.totalElements == 0}">
+                    <td colspan="6" class="tc-empty"><i class="bi bi-inbox"></i>No venues match the filter.</td>
+                </tr>
+                <tr th:each="v : ${page.content}">
+                    <td><a class="fw-semibold" th:href="@{/venues/{id}(id=${v.id})}" th:text="${v.code}">MAIN</a></td>
+                    <td th:text="${v.name}">Name</td>
+                    <td><span class="badge text-bg-light border" th:text="${v.entity.code}">RSTC</span></td>
+                    <td><i class="bi bi-clock me-1 text-primary"></i><span th:text="${v.timezoneName}">tz</span></td>
+                    <td class="small text-muted" th:text="${v.address}">address</td>
+                    <td class="tc-actions">
+                        <a class="btn btn-sm btn-outline-primary" th:href="@{/venues/{id}(id=${v.id})}">
+                            <i class="bi" th:classappend="${@access.canManage()} ? 'bi-pencil' : 'bi-eye'"></i></a>
+                        <a class="btn btn-sm btn-outline-secondary" th:href="@{/calendar(venueId=${v.id})}" title="Business calendar">
+                            <i class="bi bi-calendar3"></i></a>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div th:replace="~{common/fragments :: pagination(${page})}"></div>
+    </div>
+
+    <!-- Educational architecture image: deliberately placed below the existing search/grid/pagination card. -->
+    <section class="card mt-4 mb-4 border-0 shadow-sm" aria-labelledby="org-structure-heading">
+        <div class="card-body p-3 p-lg-4">
+            <div class="d-flex align-items-center gap-2 mb-2">
+                <i class="bi bi-diagram-3 text-primary fs-4" aria-hidden="true"></i>
+                <h2 id="org-structure-heading" class="h5 fw-bold mb-0">From club venues to legal entities and financial statements</h2>
+            </div>
+            <p class="text-secondary mb-3">A racecourse, training centre or clubhouse is an operating venue—not necessarily a separate legal entity. Follow how venue activity is recorded under its owning entity, then reported through finance.</p>
+            <a th:href="@{/img/org_structure.png}" href="/img/org_structure.png"
+               target="_blank" rel="noopener noreferrer" class="d-block"
+               aria-label="Open full-size legal entity and financial reporting diagram">
+                <img th:src="@{/img/org_structure.png}" src="/img/org_structure.png"
+                     class="img-fluid w-100 rounded-3 border"
+                     style="display:block;max-width:100%;height:auto;object-fit:contain;"
+                     alt="Illustration of Rollingstone Turf Club parent and child legal entities, operating venues, group consolidation, financial statements and possible federal tax filing structures"
+                     loading="lazy" />
+            </a>
+            <p class="small text-muted mt-3 mb-0">
+                <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
+                Illustrative architecture, not the current legal structure or tax filing status of the club.
+                Financial consolidation and consolidated federal income tax returns are different concepts;
+                each depends on its own eligibility rules. Select the diagram to view it at full resolution.
+            </p>
+        </div>
+    </section>
+</div>
+</body>
+</html>
