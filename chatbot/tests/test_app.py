@@ -53,7 +53,7 @@ def test_landing_page_is_public_and_describes_the_system(app):
     assert r.status_code == 200
     html = r.get_data(as_text=True)
     for text in ("Architecture", "Python dependencies", "langgraph", "wagering-service", "Accounts Receivable",
-                 "Sign in to chat", 'href="/login?next=/chat"', "<svg"):
+                 "Sign in to chat", 'href="/login?next=/chat"', 'id="architecture"'):
         assert text in html, text
     assert f">{len(REGISTRY)}<" in html                     # tool count from the registry
     assert html.count('class="tc-module h-100"') == 14       # one card per ERP module
