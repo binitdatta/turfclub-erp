@@ -18,7 +18,10 @@ spring:
     password: ${MYSQL_PASSWORD:localroot}
     hikari:
       pool-name: gl-pool
-      maximum-pool-size: 10
+      # every accounting event holds one connection and takes a second for its journal number (DocumentNumberService,
+      # REQUIRES_NEW); 14 relays post at once, so the pool must exceed 2 x 14 or the requests starve each other
+      maximum-pool-size: ${GL_POOL_SIZE:40}
+      minimum-idle: 5
   jpa:
     open-in-view: false
     hibernate:

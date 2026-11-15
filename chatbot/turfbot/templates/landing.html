@@ -1,0 +1,234 @@
+{% extends "base.html" %}
+{% block title %}Welcome{% endblock %}
+{% block head %}<link href="{{ url_for('static', filename='landing.css') }}?v={{ app_version }}" rel="stylesheet">{% endblock %}
+{% block body_class %}tc-landing{% endblock %}
+{% block content %}
+
+<header class="tc-hero">
+    <div class="container">
+        <div class="row align-items-center g-4">
+            <div class="col-lg-7">
+                <span class="tc-eyebrow"><i class="bi bi-stars me-1"></i>Agentic AI · Rollingstone Turf Club ERP</span>
+                <h1 class="tc-hero-title">TurfBot</h1>
+                <p class="tc-hero-lead">An agentic assistant for the whole club. Ask a question in plain English &mdash;
+                    <em>&ldquo;What does Blue Ridge Bloodstock owe us, and how old is it?&rdquo;</em> &mdash; and TurfBot
+                    plans the lookups, calls the ERP's fourteen services through read-only tools, and answers from live data,
+                    within exactly the access your Keycloak roles give you.</p>
+                <div class="d-flex flex-wrap gap-2 mt-4">
+                    {% if signed_in %}
+                    <a class="btn btn-light btn-lg tc-cta" href="{{ url_for('chat.index') }}"><i class="bi bi-chat-dots me-2"></i>Open the chat</a>
+                    {% else %}
+                    <a class="btn btn-light btn-lg tc-cta" href="{{ url_for('auth.login', next='/chat') }}"><i class="bi bi-box-arrow-in-right me-2"></i>Sign in to chat</a>
+                    {% endif %}
+                    <a class="btn btn-outline-light btn-lg" href="#architecture"><i class="bi bi-diagram-3 me-2"></i>Architecture</a>
+                </div>
+            </div>
+            <div class="col-lg-5">
+                <div class="row g-3">
+                    <div class="col-6"><div class="tc-hero-stat"><div class="v">{{ modules|length }}</div><div class="l">ERP modules</div></div></div>
+                    <div class="col-6"><div class="tc-hero-stat"><div class="v">{{ tool_count }}</div><div class="l">read-only tools</div></div></div>
+                    <div class="col-6"><div class="tc-hero-stat"><div class="v small-v">{{ cfg.ANTHROPIC_MODEL }}</div><div class="l">Claude model</div></div></div>
+                    <div class="col-6"><div class="tc-hero-stat"><div class="v">0</div><div class="l">writes to the ERP</div></div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</header>
+
+<nav class="tc-subnav">
+    <div class="container d-flex flex-wrap gap-1">
+        <a href="#about">Overview</a><a href="#flow">How it answers</a><a href="#architecture">Architecture</a>
+        <a href="#modules">Modules</a><a href="#security">Security</a><a href="#technology">Technology</a><a href="#dependencies">Python dependencies</a>
+    </div>
+</nav>
+
+<main class="container py-5">
+
+    <!-- ===================================================== overview -->
+    <section id="about" class="tc-section">
+        <h2 class="tc-h2">The project</h2>
+        <div class="row g-4">
+            <div class="col-lg-7">
+                <p>The <strong>Rollingstone Turf Club ERP</strong> runs a racing club end to end: horses and their owners,
+                    licences, race meetings and results, the tote, prize money, members, restaurants and events, stores and
+                    purchasing, and the books &mdash; General Ledger, payables, receivables and treasury. It is built as
+                    <strong>fourteen Spring Boot microservices</strong>, each owning one MySQL schema, all signed in through one
+                    <strong>Keycloak</strong> realm, all posting their money movements to the General Ledger through an
+                    accounting-event outbox.</p>
+                <p><strong>TurfBot</strong> is the club's conversational front door to all of it. It is a <em>LangGraph</em>
+                    agent on <em>Claude</em> (Anthropic Messages API): Claude decides which lookups a question needs, TurfBot
+                    runs them against the services' <code>/api/v1</code> endpoints, hands the results back, and Claude keeps
+                    going &mdash; several rounds if it must &mdash; until it can answer. A question like <em>&ldquo;Who owns
+                    the winner of race 1 on Saturday, and what did each of them earn?&rdquo;</em> becomes a race-card lookup, a
+                    results lookup, an ownership lookup and a prize-award lookup, joined into one answer.</p>
+                <p class="mb-0">TurfBot can only <strong>read</strong>. Every tool is a GET, every question, answer, lookup and
+                    Messages API call is kept in an append-only audit trail, and the cost of every conversation is on the
+                    <em>Usage &amp; audit</em> dashboard.</p>
+            </div>
+            <div class="col-lg-5">
+                <div class="tc-feature-list">
+                    <div><i class="bi bi-chat-square-text"></i><span><b>Plain-English questions</b> across racing, wagering, finance, members, hospitality and stores.</span></div>
+                    <div><i class="bi bi-diagram-2"></i><span><b>Multi-step reasoning</b> &mdash; chained tool calls, up to {{ cfg.MAX_TOOL_ROUNDS }} rounds per question.</span></div>
+                    <div><i class="bi bi-shield-lock"></i><span><b>Role-aware</b> &mdash; you get only the tools of the modules your roles open.</span></div>
+                    <div><i class="bi bi-lightning-charge"></i><span><b>Streaming answers</b> with a chip per lookup: rows, time, Excel download.</span></div>
+                    <div><i class="bi bi-journal-check"></i><span><b>Audited</b> &mdash; questions, answers, tool calls and token usage, append-only.</span></div>
+                    <div><i class="bi bi-cash-stack"></i><span><b>Cost-aware</b> &mdash; prompt caching, token and dollar reporting per day, user and model.</span></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===================================================== flow -->
+    <section id="flow" class="tc-section">
+        <h2 class="tc-h2">How a question is answered</h2>
+        <ol class="tc-steps">
+            <li><b>Sign in.</b> The browser is sent to Keycloak with an authorization-code + PKCE (S256) request on the shared
+                <code>turfclub-web</code> client. TurfBot exchanges the code, verifies the ID token against the realm's JWKS
+                (issuer, audience, nonce) and keeps the user's roles in a server-side session cookie.</li>
+            <li><b>Ask.</b> The chat page posts the question to <code>POST /api/chat</code> and reads the answer back as a
+                Server-Sent Events stream.</li>
+            <li><b>Plan.</b> The LangGraph <em>agent</em> node calls Claude with the conversation, a two-block system prompt
+                (stable instructions with a prompt-cache breakpoint, then today's date, the user and their modules) and
+                <em>only</em> the tools the user's roles allow.</li>
+            <li><b>Look up.</b> When Claude asks for tools, the <em>tools</em> node checks the role again, then calls the right
+                service's <code>/api/v1</code> endpoint as the <code>svc-chatbot</code> service account (client-credentials
+                token from Keycloak, cached), and trims the result to {{ cfg.TOOL_RESULT_MAX_ROWS }} rows /
+                {{ "{:,}".format(cfg.TOOL_RESULT_MAX_CHARS) }} characters for the model.</li>
+            <li><b>Loop.</b> The tool results go back to Claude, which asks for more lookups or writes the answer.</li>
+            <li><b>Stream &amp; record.</b> Text streams to the browser token by token; every lookup appears as a chip with an
+                Excel download of its full result. The question, answer, each tool call (arguments, status, rows, result) and
+                each Messages API call (input, output, cache-write and cache-read tokens, cost) are written to the
+                <code>chatbot</code> schema, which triggers keep append-only.</li>
+        </ol>
+    </section>
+
+    <!-- ===================================================== architecture -->
+    <section id="architecture" class="tc-section">
+        <h2 class="tc-h2">Architecture</h2>
+        <p class="text-muted">Numbers follow a question from sign-in to answer.</p>
+        <div class="tc-diagram text-center">
+            <a href="{{ url_for('static', filename='architecture.png') }}"
+               target="_blank"
+               rel="noopener noreferrer"
+               title="Open full-resolution TurfBot architecture diagram">
+                <img src="{{ url_for('static', filename='architecture.png') }}"
+                     alt="TurfBot architecture showing Flask, LangGraph, Claude, Keycloak 26, 14 Spring Boot ERP services, and MySQL 8"
+                     class="img-fluid rounded-3 shadow-sm"
+                     style="display:block;width:100%;max-width:100%;height:auto;object-fit:contain;"
+                     loading="eager">
+            </a>
+        </div>
+        <div class="row g-3 mt-2 tc-legend">
+            <div class="col-md-6 col-xl-3"><span class="tc-num" style="background:#0f8a74">1</span> Browser is redirected to Keycloak (authorization code + PKCE S256).</div>
+            <div class="col-md-6 col-xl-3"><span class="tc-num" style="background:#0f8a74">2</span> TurfBot exchanges the code with the verifier and verifies the ID token (JWKS).</div>
+            <div class="col-md-6 col-xl-3"><span class="tc-num" style="background:#3b5bfd">3</span> The question goes to <code>/api/chat</code>; the answer streams back as Server-Sent Events.</div>
+            <div class="col-md-6 col-xl-3"><span class="tc-num" style="background:#c2603e">4</span> The agent node calls Claude with the allowed tools and the cached prompt prefix.</div>
+            <div class="col-md-6 col-xl-3"><span class="tc-num" style="background:#3b5bfd">5</span> The tools node calls the service's <code>/api/v1</code> endpoint with a Bearer token.</div>
+            <div class="col-md-6 col-xl-3"><span class="tc-num" style="background:#0f8a74">6</span> That token is <code>svc-chatbot</code>'s client-credentials token from Keycloak.</div>
+            <div class="col-md-6 col-xl-3"><span class="tc-num" style="background:#1d6fa5">7</span> Questions, answers, tool calls and token usage go to the <code>chatbot</code> schema.</div>
+            <div class="col-md-6 col-xl-3"><span class="tc-num" style="background:#1d6fa5">8</span> Each service reads its own MySQL schema (JPA); TurfBot never touches them directly.</div>
+        </div>
+    </section>
+
+    <!-- ===================================================== modules -->
+    <section id="modules" class="tc-section">
+        <h2 class="tc-h2">The ERP modules TurfBot reads</h2>
+        <p class="text-muted">Each module is its own Spring Boot service and MySQL schema. TurfBot's tools for a module are offered
+            to a user only when their roles open that module in the ERP.</p>
+        <div class="row g-3">
+            {% for m in modules %}
+            <div class="col-md-6 col-xl-4">
+                <div class="tc-module h-100">
+                    <div class="d-flex align-items-start gap-3">
+                        <div class="tc-module-icon"><i class="bi {{ m.icon }}"></i></div>
+                        <div class="flex-grow-1">
+                            <div class="d-flex justify-content-between align-items-baseline">
+                                <h3 class="h6 mb-0">{{ m.name }}</h3>
+                                <span class="badge tc-module-badge">{{ m.code }}</span>
+                            </div>
+                            <div class="tc-service"><code>{{ m.service }}</code> · port {{ m.port }}</div>
+                        </div>
+                    </div>
+                    <p class="small mt-2 mb-2">{{ m.text }}</p>
+                    <details>
+                        <summary>{{ m.tools|length }} tool{{ '' if m.tools|length == 1 else 's' }}</summary>
+                        <ul class="tc-tools">
+                            {% for t in m.tools %}
+                            <li><code>{{ t.name }}</code>{% if t.audit %} <span class="badge tc-audit-badge">audit</span>{% endif %}<br><span>{{ t.description }}</span></li>
+                            {% endfor %}
+                        </ul>
+                    </details>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <!-- ===================================================== security -->
+    <section id="security" class="tc-section">
+        <h2 class="tc-h2">Security and governance</h2>
+        <div class="row g-3">
+            <div class="col-md-6 col-xl-3"><div class="tc-card p-3 h-100"><h3 class="h6"><i class="bi bi-key me-2 text-primary"></i>Sign-in</h3>
+                <p class="small mb-0">OpenID Connect authorization code + PKCE (S256) on Keycloak's public <code>turfclub-web</code>
+                    client. Verifier and nonce travel in a signed, ten-minute <code>state</code>; the ID token is verified
+                    (signature, issuer, audience, nonce). Sign-out ends the Keycloak session too.</p></div></div>
+            <div class="col-md-6 col-xl-3"><div class="tc-card p-3 h-100"><h3 class="h6"><i class="bi bi-person-lock me-2 text-primary"></i>Least privilege</h3>
+                <p class="small mb-0">Claude is given only the tools of the modules the user's roles open
+                    (<code>&lt;MODULE&gt;_VIEW</code> / <code>_MANAGE</code>); the tools node re-checks before running and logs a
+                    refused call as <code>DENIED</code>. Audit tools need <code>TC_AUDITOR</code> or <code>TC_ADMIN</code>.</p></div></div>
+            <div class="col-md-6 col-xl-3"><div class="tc-card p-3 h-100"><h3 class="h6"><i class="bi bi-eye me-2 text-primary"></i>Read-only</h3>
+                <p class="small mb-0">Every tool is an HTTP GET as <code>svc-chatbot</code>, whose only role is <code>SVC_READ</code>.
+                    TurfBot cannot post, approve, pay or change anything in the ERP.</p></div></div>
+            <div class="col-md-6 col-xl-3"><div class="tc-card p-3 h-100"><h3 class="h6"><i class="bi bi-journal-lock me-2 text-primary"></i>Audit &amp; cost</h3>
+                <p class="small mb-0">Questions, answers, tool calls and Messages API usage are stored append-only. The
+                    <em>Usage &amp; audit</em> dashboard shows cost by day, user and model, the cache hit rate, and every
+                    transcript.</p></div></div>
+        </div>
+    </section>
+
+    <!-- ===================================================== technology -->
+    <section id="technology" class="tc-section">
+        <h2 class="tc-h2">Technology</h2>
+        <div class="table-responsive tc-card">
+            <table class="table tc-table mb-0">
+                <thead><tr><th>Layer</th><th>Technology</th><th>Role in TurfBot</th></tr></thead>
+                <tbody>
+                <tr><td>AI model</td><td>Claude via the Anthropic Messages API</td><td>Reasoning, tool selection and the written answer; streaming; prompt caching. Model set by <code>ANTHROPIC_MODEL</code> (now <code>{{ cfg.ANTHROPIC_MODEL }}</code>).</td></tr>
+                <tr><td>Agent framework</td><td>LangGraph · LangChain Core · langchain-anthropic</td><td>The agent / tools state graph, message types, tool binding, token usage.</td></tr>
+                <tr><td>Web application</td><td>Python 3.12 · Flask 3 (app factory, blueprints, Jinja2)</td><td>Pages, the SSE chat endpoint, conversations, Excel exports, the usage dashboard.</td></tr>
+                <tr><td>Identity</td><td>Keycloak 26 · OpenID Connect · OAuth 2.0</td><td>PKCE sign-in for users; client credentials for the <code>svc-chatbot</code> service account; realm roles.</td></tr>
+                <tr><td>ERP back end</td><td>Java 21 · Spring Boot 3.5 · Spring Security resource servers · JPA / Hibernate</td><td>Fourteen services whose <code>/api/v1</code> endpoints the tools read.</td></tr>
+                <tr><td>Database</td><td>MySQL 8</td><td><code>chatbot</code> schema (append-only via triggers) beside the fourteen module schemas.</td></tr>
+                <tr><td>Front end</td><td>Bootstrap 5.3 · Bootstrap Icons · vanilla JavaScript</td><td>Chat UI; streamed answers read with <code>fetch()</code> + <code>ReadableStream</code>; a small built-in Markdown renderer.</td></tr>
+                <tr><td>Files</td><td>openpyxl</td><td>Excel download of each lookup's full result and of usage reports.</td></tr>
+                <tr><td>Serving</td><td>Flask development server · gunicorn (gthread)</td><td><code>python run.py</code> in the lab; threaded gunicorn workers in production.</td></tr>
+                <tr><td>Testing</td><td>pytest · a fake Messages API · a fake ERP API</td><td>PKCE, tools, the graph loop, usage accounting and the Flask app against a throw-away MySQL schema.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- ===================================================== dependencies -->
+    <section id="dependencies" class="tc-section mb-0">
+        <h2 class="tc-h2">Python dependencies</h2>
+        <p class="text-muted">From <code>chatbot/requirements.txt</code> (pinned).</p>
+        <div class="table-responsive tc-card">
+            <table class="table tc-table mb-0">
+                <thead><tr><th>Package</th><th>Version</th><th>Used for</th></tr></thead>
+                <tbody>
+                {% for d in deps %}
+                <tr><td><code>{{ d.name }}</code></td><td>{{ d.version }}</td><td>{{ d.purpose }}</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+
+<footer class="tc-footer">
+    <div class="container d-flex flex-wrap justify-content-between gap-2">
+        <span><i class="bi bi-robot me-1"></i>TurfBot {{ app_version }} · Rollingstone Turf Club ERP</span>
+        <span>{% if signed_in %}<a href="{{ url_for('chat.index') }}">Open the chat</a>{% else %}<a href="{{ url_for('auth.login', next='/chat') }}">Sign in</a>{% endif %}</span>
+    </div>
+</footer>
+{% endblock %}

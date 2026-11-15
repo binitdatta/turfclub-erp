@@ -60,6 +60,19 @@
 >   AR_RECEIPT_REVERSAL, BANK_CHARGE, BANK_INTEREST); settings AP MATCH_TOLERANCE_PCT, AR TERMS_DAYS, TREASURY
 >   MATCH_WINDOW_DAYS; guard triggers on invoices, lines, payments, receipts, bank accounts, statement lines and
 >   reconciliations; demo bank account, two statement lines, a draft supplier invoice and a draft customer invoice. Re-runnable.
+>
+> **Stage 9 additions**
+> * `sql/31_stage9.sql`: new schema `chatbot` owned by TurfBot (Python, not audited by the ERP triggers - it *is* the AI
+>   audit trail): `conversation`, `message`, `tool_call`, `llm_usage` - **83 tables**; guard triggers keep it
+>   append-only (no deletes, messages / tool results / token counts never change; only the answer id is filled in
+>   later). `install-db.sh --reset` drops `chatbot` too. Re-runnable.
+>
+> **Seed history (optional)**
+> * `seed-history/`: a deterministic generator (`seed-history.sh`, Python + PyMySQL) that turns a fresh install into twelve
+>   months of trading - meetings, races, tote pools and settlements, prize money, members, bills, events, stock, purchasing,
+>   supplier and customer invoices, receipts, bank statements and reconciliations - written as the services write it, with
+>   every guard trigger on, historic timestamps and realistic users in the audit trail. Money moves only through PENDING
+>   outbox events that the services' relays post to the GL. No schema change. See `seed-history/README.md`.
 
 ---
 

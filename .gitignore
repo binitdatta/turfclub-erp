@@ -8,3 +8,13 @@ target/
 .env
 __pycache__/
 logs/
+
+# Python Flask / TurfBot
+.venv/
+venv/
+.env.*
+!.env.example
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/

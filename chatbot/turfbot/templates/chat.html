@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Chat{% endblock %}
+{% block body_class %}tc-chat-page{% endblock %}
+{% block content %}
+<div class="tc-chat-shell">
+    <aside class="tc-sidebar">
+        <button id="newChat" class="btn btn-primary w-100 mb-3"><i class="bi bi-plus-lg me-1"></i>New chat</button>
+        <div class="tc-side-label">Recent conversations</div>
+        <ul id="conversationList" class="list-unstyled tc-conv-list">
+            {% for c in conversations %}
+            <li data-id="{{ c.id }}"><a href="#" class="tc-conv" data-id="{{ c.id }}" title="{{ c.title }}">{{ c.title }}</a>
+                <button class="btn btn-link btn-sm tc-archive" data-id="{{ c.id }}" title="Archive"><i class="bi bi-archive"></i></button></li>
+            {% else %}
+            <li class="text-muted small px-2" id="noConversations">No conversations yet.</li>
+            {% endfor %}
+        </ul>
+        <div class="tc-side-label mt-4">Your modules</div>
+        <div class="d-flex flex-wrap gap-1 px-1">
+            {% for m in modules %}<span class="badge tc-module-badge">{{ m }}</span>{% else %}
+            <span class="text-muted small">Your roles include no ERP module.</span>{% endfor %}
+            {% if user.is_auditor_or_admin %}<span class="badge tc-module-badge tc-audit-badge">AUDIT</span>{% endif %}
+        </div>
+        <div class="small text-muted px-1 mt-2">{{ tools|length }} read-only lookups available to you.</div>
+    </aside>
+
+    <main class="tc-chat-main">
+        <div id="messages" class="tc-messages">
+            <div id="welcome" class="tc-welcome">
+                <div class="tc-logo tc-logo-lg mb-3"><i class="bi bi-robot"></i></div>
+                <h1 class="h4">Hello {{ user.name.split(' ')[0] if user.name else user.username }}, what would you like to know?</h1>
+                <p class="text-muted">TurfBot reads the ERP for you — only the modules your roles allow. It cannot change anything.</p>
+                {% if not has_api_key %}
+                <div class="alert alert-warning text-start"><i class="bi bi-exclamation-triangle me-1"></i>
+                    <strong>ANTHROPIC_API_KEY is not set.</strong> Add it to <code>chatbot/.env</code> and restart TurfBot.</div>
+                {% endif %}
+                <div class="d-flex flex-wrap justify-content-center gap-2 mt-3">
+                    {% for s in suggestions %}<button class="btn btn-sm tc-suggestion" type="button">{{ s }}</button>{% endfor %}
+                </div>
+            </div>
+        </div>
+        <form id="chatForm" class="tc-composer" autocomplete="off">
+            <textarea id="question" class="form-control" rows="1" maxlength="4000"
+                      placeholder="Ask about race cards, payables, stock, members, audit history…"></textarea>
+            <button id="sendBtn" class="btn btn-primary" type="submit" title="Send (Enter)"><i class="bi bi-send-fill"></i></button>
+        </form>
+        <div class="tc-composer-hint">Enter to send · Shift+Enter for a new line · Answers come from live ERP data; check figures before acting on them.</div>
+    </main>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='markdown.js') }}?v={{ app_version }}"></script>
+<script src="{{ url_for('static', filename='chat.js') }}?v={{ app_version }}"></script>
+{% endblock %}

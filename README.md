@@ -1,13 +1,14 @@
-# Rollingstone Turf Club ERP
+# Rollingstone Turf Club ERP — Stage 9 (TurfBot: LangGraph assistant on the Anthropic Messages API)
 
 Enterprise system for a year-round turf club: racing, horse registry, jockeys/owners/trainers,
 wagering, prize distribution, club membership, restaurants/reservations/events, inventory,
 purchasing and an integrated finance suite (GL, AP, AR, Treasury).
 
-**Stack:** Spring Boot 3.5.9 · Java 21 · MySQL 8 (Our 16-schema design + 3 extension schemas) ·
+**Stack:** Spring Boot 3.5.9 · Java 21 · MySQL 8 (your 16-schema design + 3 extension schemas) ·
 Keycloak 26 (one shared realm, PKCE for UIs, client credentials between services) ·
 Thymeleaf + Bootstrap 5.3 "Bright Blue" theme · Apache POI Excel export.
-A Python 3.12 LangGraph chatbot comes after all Spring Boot modules (Stage 9).
+**TurfBot** (Stage 9): Python 3.12 · Flask · LangGraph · Claude via the Anthropic Messages API - answers questions
+from live ERP data, limited to the modules the signed-in user's Keycloak roles allow.
 
 See [`docs/ROADMAP.md`](docs/ROADMAP.md) for all stages, [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 for the design and [`docs/SCHEMA-REVIEW.md`](docs/SCHEMA-REVIEW.md) for what was found and fixed in the schema.
@@ -18,10 +19,11 @@ for the design and [`docs/SCHEMA-REVIEW.md`](docs/SCHEMA-REVIEW.md) for what was
 
 | Folder | Contents |
 |---|---|
-| `database/` | Our scripts `sql/01..20` (one fix in `03`), `21` extensions, `22` seed, `23` GL controls, `24` GL seed, `25` Stage 3, `26` Stage 4, `27` Stage 5, `28` Stage 6, `29` Stage 7, **`30_stage8.sql`** (GL account overrides on accounting events, bank account on AP payments / AR receipts, source reference and receivable account on AR invoices, new table `ar_import`; reference domain AR_IMPORT_EVENT; GL accounts 4700 / 4800 / 5610 / 5620 / 5650; 8 AP / AR / treasury posting rules; settings; guard triggers on invoices, lines, payments, receipts, bank accounts, statement lines and reconciliations; demo bank account with two statement lines, a draft supplier invoice and a draft customer invoice). |
-| `keycloak/` | `turfclub-realm.json` - unchanged; already has `AP_*`, `AR_*`, `TREASURY_*`, redirect URIs 8112-8114, user `accountant` and `svc-ap` / `svc-ar` / `svc-treasury`. |
-| `turfclub-common/` | **Stage 8 adds** optional `debitAccountCode` / `creditAccountCode` on accounting events (`AccountingEventPublisher.publish(..., debit, credit)`, relay, contract), read-only `GlAccountRef` / `BankAccountRef`, `GlBalanceReader` (GL balances and a document's events for the sub-ledger checks), the shared `eventsTable` fragment, finance status badges, `deployed-stage=8`. **Stage 7 added** `InventoryGlClasses` (bean `inventoryClasses`: category -> GL class -> event code), purchasing / movement status badges and `deployed-stage=7`. **Stage 6 added** membership / reservation / POS / event status badges and `deployed-stage=6`. **Stage 5 added** read-only `RaceRef` / `RaceMeetingRef` / `RaceEntryRef` / `RaceResultRef`, `VenueRef.localNow()`, `ServiceApiClient.post(...)`, warning flash messages, ticket / settlement badges, `deployed-stage=5`. **Stage 4 added** `ServiceApiClient` (calls another service's API with this service's client-credentials token, URL from the module registry), `deployed-stage=4`, race status badges and print styles. **Stage 3 added** `HorseRef` + `/lookup/horses` picker, `fees/` (fee schedule entity, `FeeService`, `/admin/fees` screens in every service), `LookupService.defaultEntity()`, `turfclub.storage-root`, `deployed-stage=3`, new status badges and pedigree styles. |
-| `core-service/` | **8101.** Unchanged code; rebuild so the portal shows Accounts Payable, Accounts Receivable and Treasury as **Live**. |
+| `chatbot/` | **8120 (new) - TurfBot.** Flask app factory with blueprints `auth` (Keycloak PKCE, stateless signed state, JWKS-verified ID token, single sign-out), `chat` (streaming chat over SSE, conversations, Excel export of any lookup) and `admin` (`/usage`: cost by day / user / model, prompt-cache hit rate, lookups by tool, denied / failed calls, transcripts, Excel). LangGraph agent on Claude (`langchain-anthropic`) with 56 read-only tools over the services' `/api/v1` as `svc-chatbot`, offered only for the modules the user's roles open (audit tools for TC_AUDITOR / TC_ADMIN); prompt caching of tools + system prompt; token and cost accounting per call; tests with a local fake Messages API. See `chatbot/README.md`. |
+| `database/` | Your scripts `sql/01..20` (one fix in `03`), `21` extensions, `22` seed, `23` GL controls, `24` GL seed, `25` Stage 3, `26` Stage 4, `27` Stage 5, `28` Stage 6, `29` Stage 7, **`31_stage9.sql`** (schema `chatbot`: conversations, messages, tool calls, LLM usage, append-only guards), `30_stage8.sql` (GL account overrides on accounting events, bank account on AP payments / AR receipts, source reference and receivable account on AR invoices, new table `ar_import`; reference domain AR_IMPORT_EVENT; GL accounts 4700 / 4800 / 5610 / 5620 / 5650; 8 AP / AR / treasury posting rules; settings; guard triggers on invoices, lines, payments, receipts, bank accounts, statement lines and reconciliations; demo bank account with two statement lines, a draft supplier invoice and a draft customer invoice). |
+| `keycloak/` | `turfclub-realm.json` - unchanged; already has the `svc-chatbot` client (SVC_READ) and redirect URI `http://localhost:8120/*` on `turfclub-web`. |
+| `turfclub-common/` | **Stage 9:** `deployed-stage=9`. **Stage 8 added** optional `debitAccountCode` / `creditAccountCode` on accounting events (`AccountingEventPublisher.publish(..., debit, credit)`, relay, contract), read-only `GlAccountRef` / `BankAccountRef`, `GlBalanceReader` (GL balances and a document's events for the sub-ledger checks), the shared `eventsTable` fragment, finance status badges, `deployed-stage=8`. **Stage 7 added** `InventoryGlClasses` (bean `inventoryClasses`: category -> GL class -> event code), purchasing / movement status badges and `deployed-stage=7`. **Stage 6 added** membership / reservation / POS / event status badges and `deployed-stage=6`. **Stage 5 added** read-only `RaceRef` / `RaceMeetingRef` / `RaceEntryRef` / `RaceResultRef`, `VenueRef.localNow()`, `ServiceApiClient.post(...)`, warning flash messages, ticket / settlement badges, `deployed-stage=5`. **Stage 4 added** `ServiceApiClient` (calls another service's API with this service's client-credentials token, URL from the module registry), `deployed-stage=4`, race status badges and print styles. **Stage 3 added** `HorseRef` + `/lookup/horses` picker, `fees/` (fee schedule entity, `FeeService`, `/admin/fees` screens in every service), `LookupService.defaultEntity()`, `turfclub.storage-root`, `deployed-stage=3`, new status badges and pedigree styles. |
+| `core-service/` | **8101.** **New audit API** for TurfBot: `GET /api/v1/audit-events` (schema / table / record / actor / dates) and `GET /api/v1/parties/{id}/audit` (the party and its addresses), changed fields only - readable by TC_AUDITOR / TC_ADMIN and the clients in `turfclub.core.audit-api-clients` (default `service-account-svc-chatbot`), nobody else. |
 | `finance-gl-service/` | **8102.** **Changed:** an accounting event may name the GL account that replaces its posting rule's debit or credit account (active posting account of the same entity). |
 | `horse-registry-service/` | **8103.** Dashboard, horse register, registration form with sire/dam pickers, horse record (overview, ownership, documents, medical tabs), status lifecycle, pedigree chart, ownership structure entry, ownership register, documents register (upload / download / SHA-256 verify / expiry), medical register with withdrawals, REST API incl. race eligibility. |
 | `racing-participants-service/` | **8104.** Dashboard, Jockeys / Trainers / Owners / Officials, all licences, expiring licences + expiry job, licence entry / suspend / reinstate / revoke / renew, trainer assignments (assign / change / end), jockey contracts, participant profile, REST API incl. licence check. |
@@ -35,21 +37,29 @@ for the design and [`docs/SCHEMA-REVIEW.md`](docs/SCHEMA-REVIEW.md) for what was
 | `finance-ap-service/` | **8112 (new).** Dashboard (to approve, open, overdue, scheduled payments, sub-ledger vs GL 2100), supplier invoices (from a purchase order - lines drafted from what was received and not invoiced - or expense lines to any account), three-way match with tolerance, approve by a second user, post (GRNI / price variance / expense / tax events), payments out of a bank account (execute now or schedule, reverse), payment run, AP ageing, exports, REST API. |
 | `finance-ar-service/` | **8113 (new).** Dashboard (open, overdue, cheques not cleared, import exceptions, sub-ledger vs GL 1200 / 1210), customer invoices with revenue lines and sales tax, post, receipts into a bank account (cleared or pending cheque, reverse), **module receivables**: every minute the posted membership fees, entry / registration / licence fees, member charges and event bookings become AR invoices (payments and cancellations made in the module settle them), AR ageing, exports, REST API. |
 | `treasury-service/` | **8114 (new).** Cash position, bank accounts (one GL cash account each), statement upload (CSV / XLSX) and manual lines, bank charges / interest posted to the GL from the statement, reconciliation per statement (auto-match by amount and date window, manual match, outstanding GL items, complete), exports, REST API. |
-| `scripts/` | `run-all.sh` (start/stop all fourteen jars), `smoke-test.sh`, `-stage2` ... `-stage7`, **`smoke-test-stage8.sh`**. |
+| `scripts/` | `run-all.sh` (start/stop all fourteen jars **and TurfBot** when `chatbot/.venv` exists), `smoke-test.sh`, `-stage2` ... `-stage8`, **`smoke-test-stage9.sh`**. |
 
 ## 1. Database
 
-**Upgrading Our Stage 7 database** (keeps Our data) — apply only the new script (re-runnable):
+**Upgrading your Stage 8 database** (keeps your data) — apply only the new script (re-runnable):
 ```bash
 cd database
-mysql -uroot -plocalroot < sql/30_stage8.sql
+mysql -uroot -plocalroot < sql/31_stage9.sql
 ```
-Expected last line: `Stage 8 applied  1  1  1  12  2` (bank accounts, AP invoices, AR invoices, AP / AR / treasury rules, override columns).
+Expected last line: `Stage 9 applied  4  7` (chatbot tables, append-only guards).
+
+From Stage 7, apply `30_stage8.sql` first - expected `Stage 8 applied  1  1  1  12  2` (bank accounts, AP invoices, AR invoices, AP / AR / treasury rules, override columns).
 Demo: *Lakeside Commercial Bank - operating ****4821* on GL 1100 with two statement lines (a 15.00 fee, 3.42 interest),
 Lakeshore's DRAFT invoice LB-88412 (450.00 linen hire, account 5500), DRAFT customer invoice ARI-yyyy-000001 to
 Blue Ridge Bloodstock (stabling 1,200.00 + farrier 150.00, account 4800).
 
-**Fresh install** (drops and recreates everything): `./install-db.sh --reset` → `Done. Table count: 79`.
+**Fresh install** (drops and recreates everything): `./install-db.sh --reset` → `Done. Table count: 83`.
+
+**Twelve months of history (optional, for TurfBot and the videos)** — on a fresh install, with the services stopped:
+`database/seed-history/seed-history.sh` writes a year of racing, wagering, prizes, membership, hospitality, inventory,
+purchasing, AP, AR and treasury activity, starts the services with a fast outbox relay so *they* post the ~58,000
+accounting events to the GL, then adds receipts, bank statements and monthly reconciliations. `--offline` does the
+posting in-process when the services cannot run. See `database/seed-history/README.md`.
 
 ## 2. Keycloak
 
@@ -76,9 +86,16 @@ books goods receipts into stock through inventory's API (`INVENTORY_RECEIPT_CLIE
 ## 3. Build and run
 
 ```bash
-bash scripts/run-all.sh stop          # stop the Stage 7 jars first (they hold ports 8101-8111)
-mvn clean install                     # turfclub-common + 14 services
-bash scripts/run-all.sh               # starts all fourteen services; logs in logs/*.log
+bash scripts/run-all.sh stop          # stop the Stage 8 jars first (they hold ports 8101-8114)
+mvn clean install                     # turfclub-common + 14 services (core-service has the new audit API)
+
+cd chatbot                            # TurfBot, once
+python3.12 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+cp .env.example .env                  # set ANTHROPIC_API_KEY (and ANTHROPIC_MODEL if you use another model)
+cd ..
+
+bash scripts/run-all.sh               # starts the fourteen services and TurfBot (:8120); logs in logs/*.log
 ```
 Or one terminal per service:
 ```bash
@@ -115,6 +132,8 @@ bash scripts/smoke-test-stage5.sh    # Stage 5 - 19 passed (needs GL, racing, wa
 bash scripts/smoke-test-stage6.sh    # Stage 6 - 17 passed (needs GL, membership and hospitality running)
 bash scripts/smoke-test-stage7.sh    # Stage 7 - 23 passed (needs GL, inventory and procurement running)
 bash scripts/smoke-test-stage8.sh    # Stage 8 - 20 passed, 22 with membership running (needs GL, AP, AR and treasury)
+bash scripts/smoke-test-stage9.sh    # Stage 9 - 13 passed + one per running module (needs core and TurfBot)
+(cd chatbot && .venv/bin/python -m pytest -q)   # TurfBot - 35 passed (MySQL, no API key needed)
 ```
 The Stage 5 smoke test sells one 2.00 WIN ticket (channel TELEPHONE) on the next race taking bets each time it runs.
 Stage 4 smoke test: health · 401 · meetings and race card API · **live entry checks across services** (Midnight Rose +
@@ -125,6 +144,16 @@ Stage 3 smoke test: both health checks · 401 without token · horse list / pedi
 eligibility (Thunder Road yes, a temporary PENDING horse no) · licence check (Sofia yes, Hannah as jockey no) · current
 trainer · participant summary · three database guards refuse bad rows · HORSE and PARTICIPANT outbox events
 relayed by their own services and posted in the GL.
+
+### Stage 9 walk-through - TurfBot http://localhost:8120
+1. Sign in as `steward` → *Race card for Saturday* (no racing that day: TurfBot names the next meeting) → *Race card for 2026-11-07*.
+   The lookups appear as chips (rows, ms, Excel download of the full rows); the answer streams in below.
+2. Sign out, sign in as `accountant` → *Outstanding payables for Prairie Feed*, *What does Blue Ridge Bloodstock owe us?*,
+   *What is our cash position?*. Then *Race card for Saturday* → racing is not in the accountant's roles.
+3. `storekeeper` → *Items below reorder point*. `auditor` → *Who changed Blue Ridge Bloodstock's address last week?*
+   (change an address in the core portal first to have something to find).
+4. As `auditor` or `tcadmin` open **Usage & audit**: cost per day / user, prompt-cache hit rate (the second question
+   in a session reads the tools and instructions from the cache), every lookup with arguments and status, any transcript.
 
 ### Stage 8 walk-through - AP http://localhost:8112, AR http://localhost:8113, treasury http://localhost:8114 (`accountant`, second approver `tcadmin`)
 1. Purchasing first: receive PO-yyyy-000001 (Stage 7 walk-through step 3, e.g. 55 bags of oats accepted) so there is something to invoice.
@@ -277,3 +306,10 @@ with the Keycloak user; scheduled expiry runs as `system:licence-expiry`.
 | Statement upload: *date not understood* | Use yyyy-mm-dd or mm/dd/yyyy in the first column; amounts negative for money out. |
 | Logging into one service logs you out of another | Each service has its own session cookie (`TC_CORE_SID`, `TC_GL_SID`, `TC_HORSE_SID`, `TC_PARTICIPANT_SID`, `TC_RACING_SID`, `TC_WAGERING_SID`, `TC_PRIZE_SID`, `TC_MEMBERSHIP_SID`, `TC_HOSPITALITY_SID`, `TC_INVENTORY_SID`, `TC_PROCUREMENT_SID`, `TC_AP_SID`, `TC_AR_SID`, `TC_TREASURY_SID`). |
 | `Access denied` after a role change | Roles are read from the token — sign out and back in. |
+| TurfBot: *ANTHROPIC_API_KEY is not set* / *The Anthropic API key was rejected* | Put a valid key in `chatbot/.env` and restart TurfBot. |
+| TurfBot: *The model '...' is not available to this API key* | Set `ANTHROPIC_MODEL` in `chatbot/.env` to a model your key can use. |
+| TurfBot: *rate limit* / *overloaded* | Anthropic-side limits; wait and ask again (retries: `ANTHROPIC_MAX_RETRIES`). |
+| TurfBot lookup chip: *The ... service is not running* | Start that service - TurfBot reads live data only. |
+| TurfBot lookup chip: *refused the chatbot's service account (HTTP 403)* on the audit tools | core-service not rebuilt with Stage 9 (audit API), or `turfclub.core.audit-api-clients` does not list `service-account-svc-chatbot`. |
+| TurfBot sign-in: *Invalid parameter: redirect_uri* | `turfclub-web` in Keycloak lacks `http://localhost:8120/*` (re-import the realm) or `CHATBOT_BASE_URL` differs from the browser URL. |
+| TurfBot sign-in: *took longer than 10 minutes* / *not issued by TurfBot* | The signed state expired or `FLASK_SECRET_KEY` changed between /login and /callback - sign in again. |

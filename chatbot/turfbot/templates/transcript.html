@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Conversation #{{ conv.id }}{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width: 1100px">
+    <a href="{{ url_for('admin.dashboard') }}" class="small"><i class="bi bi-arrow-left me-1"></i>Usage &amp; audit</a>
+    <div class="d-flex flex-wrap justify-content-between align-items-end mt-2 mb-3 gap-2">
+        <div>
+            <h1 class="h4 mb-0">Conversation #{{ conv.id }}: {{ conv.title }}</h1>
+            <div class="text-muted small">{{ conv.user_name }}{% if conv.display_name %} ({{ conv.display_name }}){% endif %} ·
+                started {{ conv.created_at.strftime('%Y-%m-%d %H:%M') }} UTC · {{ conv.model }}{% if conv.archived %} · archived{% endif %}</div>
+        </div>
+        <div class="text-end small"><div class="tc-stat-label">Total cost</div><div class="fs-5 fw-semibold">${{ "%.6f"|format(total_cost|float) }}</div></div>
+    </div>
+    {% for m in messages %}
+    <div class="card tc-card mb-3 {% if m.role == 'USER' %}tc-transcript-user{% endif %}">
+        <div class="card-header d-flex justify-content-between small">
+            <span><i class="bi {{ 'bi-person' if m.role == 'USER' else 'bi-robot' }} me-1"></i>{{ 'Question' if m.role == 'USER' else 'Answer' }}</span>
+            <span class="text-muted">{{ m.created_at.strftime('%Y-%m-%d %H:%M:%S') }} UTC{% if m.latency_ms %} · {{ m.latency_ms }} ms{% endif %}{% if m.stop_reason %} · {{ m.stop_reason }}{% endif %}</span>
+        </div>
+        <div class="card-body">
+            {% if m.error %}<div class="alert alert-warning py-1 px-2 small mb-2">{{ m.error }}</div>{% endif %}
+            {% if m.role == 'ASSISTANT' and by_message.get(m.id) %}
+            <table class="table table-sm tc-table small mb-3">
+                <thead><tr><th>Lookup</th><th>Arguments</th><th>Status</th><th class="text-end">Rows</th><th class="text-end">ms</th><th></th></tr></thead>
+                <tbody>{% for c in by_message[m.id] %}
+                <tr><td><code>{{ c.tool_name }}</code> <span class="badge tc-module-badge">{{ c.module_code }}</span></td><td class="tc-args text-muted">{{ c.arguments }}</td>
+                    <td><span class="badge tc-status-{{ c.status|lower }}">{{ c.status }}</span>{% if c.error %} <span class="text-muted">{{ c.error[:160] }}</span>{% endif %}</td>
+                    <td class="text-end">{{ c.result_rows if c.result_rows is not none else '' }}</td><td class="text-end">{{ c.duration_ms }}</td>
+                    <td>{% if c.status == 'OK' %}<a class="btn btn-sm btn-excel py-0" href="{{ url_for('chat.export_tool_call', tool_call_id=c.id) }}"><i class="bi bi-file-earmark-excel"></i></a>{% endif %}</td></tr>
+                {% endfor %}</tbody></table>
+            {% endif %}
+            <div class="tc-md" data-markdown>{{ m.content }}</div>
+        </div>
+    </div>
+    {% endfor %}
+    {% if usage %}
+    <div class="card tc-card"><div class="card-header">Messages API calls</div>
+    <div class="card-body p-0"><table class="table table-sm tc-table mb-0 small">
+        <thead><tr><th>When (UTC)</th><th>Round</th><th class="text-end">Input</th><th class="text-end">Cache write</th><th class="text-end">Cache read</th><th class="text-end">Output</th><th class="text-end">Cost</th><th>Stop</th><th class="text-end">ms</th><th>Message id</th></tr></thead>
+        <tbody>{% for u in usage %}
+        <tr><td>{{ u.created_at.strftime('%H:%M:%S') }}</td><td>{{ u.round_no }}</td><td class="text-end">{{ u.input_tokens }}</td><td class="text-end">{{ u.cache_creation_tokens }}</td>
+            <td class="text-end">{{ u.cache_read_tokens }}</td><td class="text-end">{{ u.output_tokens }}</td><td class="text-end">${{ "%.6f"|format(u.cost_usd|float) }}</td>
+            <td>{{ u.stop_reason or '' }}</td><td class="text-end">{{ u.latency_ms or '' }}</td><td class="text-muted">{{ u.request_id or '' }}</td></tr>
+        {% endfor %}</tbody></table></div></div>
+    {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='markdown.js') }}?v={{ app_version }}"></script>
+<script>document.querySelectorAll('[data-markdown]').forEach(el => { el.innerHTML = TurfMarkdown.render(el.textContent); });</script>
+{% endblock %}

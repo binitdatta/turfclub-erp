@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Usage & audit{% endblock %}
+{% macro n(v) %}{{ "{:,}".format((v or 0)|int) }}{% endmacro %}
+{% macro usd(v, places=2) %}${{ ("{:,.%df}" % places).format((v or 0)|float) }}{% endmacro %}
+{% block content %}
+<div class="container-fluid py-4 px-4">
+    <div class="d-flex flex-wrap align-items-center justify-content-between mb-3 gap-2">
+        <div>
+            <h1 class="h4 mb-0">Usage &amp; AI audit</h1>
+            <div class="text-muted small">Every Messages API call, its tokens and cost, and every ERP lookup TurfBot made.</div>
+        </div>
+        <form class="d-flex gap-2 align-items-center" method="get">
+            <select name="days" class="form-select form-select-sm" onchange="this.form.submit()">
+                {% for d in [1, 7, 30, 90, 365] %}<option value="{{ d }}" {% if d == days %}selected{% endif %}>Last {{ d }} day{{ 's' if d > 1 }}</option>{% endfor %}
+            </select>
+            <a class="btn btn-sm btn-excel" href="{{ url_for('admin.export', days=days) }}"><i class="bi bi-file-earmark-excel me-1"></i>Excel</a>
+        </form>
+    </div>
+
+    <div class="row g-3 mb-4">
+        {% set cards = [
+            ("Cost", usd(summary.cost, 4), "bi-currency-dollar", usd(summary.cost_per_question, 4) ~ " per question"),
+            ("Questions", n(summary.questions), "bi-chat-left-text", n(summary.users) ~ " users · " ~ n(summary.conversations) ~ " conversations"),
+            ("API calls", n(summary.api_calls), "bi-cpu", "avg " ~ n(summary.avg_latency) ~ " ms"),
+            ("Prompt cache hits", summary.cache_hit_pct ~ "%", "bi-lightning-charge", n(summary.cache_read) ~ " tokens read from cache"),
+            ("Tokens in / out", n(summary.input_tokens + summary.cache_write + summary.cache_read) ~ " / " ~ n(summary.output_tokens), "bi-arrow-left-right", n(summary.cache_write) ~ " written to cache"),
+            ("ERP lookups", n(summary.tool_calls), "bi-search", n(summary.denied) ~ " denied · " ~ n(summary.errors) ~ " failed"),
+        ] %}
+        {% for title, value, icon, sub in cards %}
+        <div class="col-6 col-lg-4 col-xxl-2">
+            <div class="card tc-card tc-stat h-100"><div class="card-body">
+                <div class="tc-stat-label"><i class="bi {{ icon }} me-1"></i>{{ title }}</div>
+                <div class="tc-stat-value">{{ value }}</div>
+                <div class="tc-stat-sub">{{ sub }}</div>
+            </div></div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-xl-6">
+            <div class="card tc-card h-100"><div class="card-header">Cost by day</div>
+            <div class="card-body p-0"><table class="table table-sm tc-table mb-0">
+                <thead><tr><th>Day</th><th class="text-end">Calls</th><th class="text-end">Prompt</th><th class="text-end">Cached</th><th class="text-end">Output</th><th class="text-end">Cost</th><th style="width:28%"></th></tr></thead>
+                <tbody>
+                {% set max_cost = (by_day|map(attribute='cost')|map('float')|max) if by_day else 0 %}
+                {% for d in by_day %}
+                <tr><td>{{ d.day }}</td><td class="text-end">{{ n(d.api_calls) }}</td>
+                    <td class="text-end">{{ n(d.input_tokens + d.cache_write + d.cache_read) }}</td><td class="text-end">{{ n(d.cache_read) }}</td>
+                    <td class="text-end">{{ n(d.output_tokens) }}</td><td class="text-end">{{ usd(d.cost, 4) }}</td>
+                    <td><div class="tc-bar" style="width: {{ (100 * (d.cost|float) / max_cost) if max_cost else 0 }}%"></div></td></tr>
+                {% else %}<tr><td colspan="7" class="text-muted text-center py-3">No usage in this period.</td></tr>{% endfor %}
+                </tbody></table></div></div>
+        </div>
+        <div class="col-xl-6">
+            <div class="card tc-card h-100"><div class="card-header">Cost by user</div>
+            <div class="card-body p-0"><table class="table table-sm tc-table mb-0">
+                <thead><tr><th>User</th><th class="text-end">Answers</th><th class="text-end">Conversations</th><th class="text-end">Prompt</th><th class="text-end">Output</th><th class="text-end">Cost</th></tr></thead>
+                <tbody>
+                {% for u in by_user %}
+                <tr><td>{{ u.user_name }}</td><td class="text-end">{{ n(u.answers) }}</td><td class="text-end">{{ n(u.conversations) }}</td>
+                    <td class="text-end">{{ n(u.prompt_tokens) }}</td><td class="text-end">{{ n(u.output_tokens) }}</td><td class="text-end">{{ usd(u.cost, 4) }}</td></tr>
+                {% else %}<tr><td colspan="6" class="text-muted text-center py-3">No usage in this period.</td></tr>{% endfor %}
+                </tbody></table>
+                {% if by_model %}<div class="px-3 py-2 small text-muted border-top">
+                    {% for m in by_model %}<span class="me-3"><i class="bi bi-cpu me-1"></i>{{ m.model }}: {{ n(m.api_calls) }} calls, {{ usd(m.cost, 4) }}</span>{% endfor %}
+                </div>{% endif %}
+            </div></div>
+        </div>
+    </div>
+
+    <div class="card tc-card mb-4"><div class="card-header">ERP lookups by tool</div>
+    <div class="card-body p-0"><table class="table table-sm tc-table mb-0">
+        <thead><tr><th>Tool</th><th>Module</th><th class="text-end">Calls</th><th class="text-end">OK</th><th class="text-end">Denied</th><th class="text-end">Failed</th><th class="text-end">Avg ms</th><th class="text-end">Rows returned</th></tr></thead>
+        <tbody>
+        {% for t in tools %}
+        <tr><td><code>{{ t.tool_name }}</code></td><td><span class="badge tc-module-badge">{{ t.module_code }}</span></td>
+            <td class="text-end">{{ n(t.calls) }}</td><td class="text-end">{{ n(t.ok) }}</td>
+            <td class="text-end {% if t.denied %}text-danger fw-semibold{% endif %}">{{ n(t.denied) }}</td>
+            <td class="text-end {% if t.errors %}text-warning fw-semibold{% endif %}">{{ n(t.errors) }}</td>
+            <td class="text-end">{{ n(t.avg_ms) }}</td><td class="text-end">{{ n(t.rows_returned) }}</td></tr>
+        {% else %}<tr><td colspan="8" class="text-muted text-center py-3">No lookups in this period.</td></tr>{% endfor %}
+        </tbody></table></div></div>
+
+    <div class="card tc-card"><div class="card-header d-flex justify-content-between align-items-center">
+        <span>Latest lookups</span>
+        <div class="btn-group btn-group-sm">
+            {% for s in [None, 'OK', 'DENIED', 'ERROR'] %}
+            <a class="btn {% if status == s %}btn-primary{% else %}btn-outline-primary{% endif %}" href="{{ url_for('admin.dashboard', days=days, status=s) }}">{{ s or 'All' }}</a>
+            {% endfor %}
+        </div></div>
+    <div class="card-body p-0"><table class="table table-sm tc-table mb-0">
+        <thead><tr><th>When (UTC)</th><th>User</th><th>Tool</th><th>Arguments</th><th>Status</th><th class="text-end">Rows</th><th class="text-end">ms</th><th>Conversation</th></tr></thead>
+        <tbody>
+        {% for c in recent %}
+        <tr><td class="text-nowrap">{{ c.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td><td>{{ c.user_name }}</td><td><code>{{ c.tool_name }}</code></td>
+            <td class="small text-muted tc-args">{{ c.arguments }}</td>
+            <td><span class="badge tc-status-{{ c.status|lower }}">{{ c.status }}</span>{% if c.error %}<div class="small text-muted">{{ c.error[:120] }}</div>{% endif %}</td>
+            <td class="text-end">{{ c.result_rows if c.result_rows is not none else '' }}</td><td class="text-end">{{ c.duration_ms }}</td>
+            <td><a href="{{ url_for('admin.conversation', conversation_id=c.conversation_id) }}">#{{ c.conversation_id }}</a></td></tr>
+        {% else %}<tr><td colspan="8" class="text-muted text-center py-3">No lookups in this period.</td></tr>{% endfor %}
+        </tbody></table></div></div>
+</div>
+{% endblock %}
