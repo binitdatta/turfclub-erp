@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "macros.html" import badge, trigger, empty %}
+{% block title %}{{ card.e.name }} · {{ card.e.title }}{% endblock %}
+{% block content %}
+{% set e = card.e %}
+<div class="container-xl">
+    <div class="tc-page-head">
+        <div class="small tc-muted"><a href="{{ url_for('employees.index') }}">AI employees</a></div>
+        <h1>{{ e.name }} · {{ e.title }}</h1>
+    </div>
+    <div class="row g-4">
+        <div class="col-lg-5">
+            {% set c = card %}{% include "_employee_card.html" %}
+        </div>
+        <div class="col-lg-7">
+            <div class="card tc-card mb-4">
+                <div class="card-header"><i class="bi bi-clock-history me-1"></i>Recent runs</div>
+                {% if runs %}
+                <div class="table-responsive"><table class="table tc-table small">
+                    <thead><tr><th>Run</th><th>Started</th><th>Trigger</th><th>Status</th><th>Summary</th><th class="text-end">Cost</th></tr></thead>
+                    <tbody>{% for r in runs %}<tr>
+                        <td><a href="{{ url_for('activity.run', run_id=r.id) }}">#{{ r.id }}</a></td><td>{{ r.created_at|dt }}</td><td>{{ trigger(r) }}</td>
+                        <td>{{ badge(r.status) }}</td><td class="tc-args" title="{{ r.summary or '' }}">{{ (r.summary or r.error or '')|truncate(90) }}</td>
+                        <td class="text-end">{{ r.cost|money(4) }}</td></tr>{% endfor %}</tbody>
+                </table></div>
+                {% else %}{{ empty("No runs yet.", "bi-hourglass") }}{% endif %}
+            </div>
+            <div class="card tc-card mb-4">
+                <div class="card-header"><i class="bi bi-tools me-1"></i>Read tools ({{ tools|length }}) - every call goes out as <code>service-account-{{ e.client_id }}</code></div>
+                <table class="table tc-table small">
+                    <thead><tr><th>Tool</th><th>Module</th><th>What it does</th></tr></thead>
+                    <tbody>{% for t in tools %}<tr><td><code>{{ t.name }}</code></td><td><span class="tc-module-badge badge">{{ t.module }}</span></td><td>{{ t.description }}</td></tr>{% endfor %}
+                    <tr><td><code>submit_proposal</code></td><td><span class="tc-module-badge badge">ENGINE</span></td><td>The only way the model's work leaves the graph: structured output checked by the policy.</td></tr></tbody>
+                </table>
+            </div>
+            <div class="card tc-card">
+                <div class="card-header"><i class="bi bi-file-text me-1"></i>Job description (system prompt)</div>
+                <div class="card-body"><pre class="tc-pre">{{ e.prompt }}</pre></div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

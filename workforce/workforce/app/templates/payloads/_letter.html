@@ -1,0 +1,7 @@
+{# payload of a letter action (REMINDER / SECOND_NOTICE / FINAL_NOTICE) #}
+<dl class="tc-kv mb-3">
+    <dt>To</dt><dd>{{ p.customer }} · {{ p.recipient or 'no e-mail address on file' }}</dd>
+    <dt>Stage</dt><dd>{{ p.stage|label }} (fixed by policy: {{ p.maxDaysOverdue }} days overdue)</dd>
+    <dt>Overdue</dt><dd>{{ p.totalOverdue|money }} on {{ p.invoices|join(', ') }}</dd>
+    {% if p.subject and not can_decide %}<dt>Subject</dt><dd>{{ p.subject }}</dd>{% endif %}
+</dl>

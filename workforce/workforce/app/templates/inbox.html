@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% from "macros.html" import badge, empty %}
+{% block title %}Inbox{% endblock %}
+{% block content %}
+<div class="container-xl">
+    <div class="tc-page-head">
+        <h1>Inbox</h1>
+        <p class="lead">What the AI employees are waiting for you to decide.
+            {% if roles %}You decide as {% for r in roles %}<span class="tc-chip">{{ r }}</span>{% endfor %}{% else %}Your roles let you see approvals, not decide them.{% endif %}</p>
+    </div>
+
+    <div class="card tc-card mb-4">
+        <div class="card-header d-flex justify-content-between"><span><i class="bi bi-person-check me-1"></i>Waiting for you</span>
+            <span class="badge text-bg-warning">{{ mine|length }}</span></div>
+        {% for a in mine %}{% set e = roster[a.employee_code] %}
+        <a class="tc-task" href="{{ url_for('inbox.task', approval_id=a.id) }}">
+            <div class="d-flex justify-content-between flex-wrap gap-2">
+                <div>
+                    <div class="fw-semibold"><i class="bi {{ e.icon }} me-1 text-primary"></i>{{ a.title }}</div>
+                    <div class="small tc-muted">{{ e.name }} · {{ e.title }} · run #{{ a.run_id }} · asked {{ a.created_at|ago }}</div>
+                    {% if a.reasons %}<div class="small mt-1">{{ a.reasons.split('\n')[0] }}</div>{% endif %}
+                </div>
+                <div class="text-end">
+                    {% if a.amount is not none %}<div class="fw-bold">{{ a.amount|money }}</div>{% endif %}
+                    {% if a.escalated_at %}<span class="badge text-bg-danger"><i class="bi bi-arrow-up-right-circle me-1"></i>Escalated</span>{% endif %}
+                    <div class="small tc-muted">expires {{ a.expires_at|ago }}</div>
+                </div>
+            </div>
+        </a>
+        {% else %}
+        {{ empty("Nothing is waiting for you. The AI employees are getting on with their work.") }}
+        {% endfor %}
+    </div>
+
+    {% if others %}
+    <div class="card tc-card mb-4">
+        <div class="card-header"><i class="bi bi-eye me-1"></i>Waiting for someone else</div>
+        <div class="table-responsive"><table class="table tc-table">
+            <thead><tr><th>Asked</th><th>AI employee</th><th>Approval</th><th>Decided by</th><th class="text-end">Amount</th></tr></thead>
+            <tbody>{% for a in others %}<tr>
+                <td>{{ a.created_at|dt }}</td><td>{{ roster[a.employee_code].name }}</td>
+                <td><a href="{{ url_for('inbox.task', approval_id=a.id) }}">{{ a.title }}</a>{% if a.escalated_at %} <span class="badge text-bg-danger">Escalated</span>{% endif %}</td>
+                <td><span class="tc-chip">{{ a.required_role }}</span></td><td class="text-end">{{ a.amount|money }}</td></tr>{% endfor %}</tbody>
+        </table></div>
+    </div>
+    {% endif %}
+
+    <div class="card tc-card">
+        <div class="card-header"><i class="bi bi-check2-all me-1"></i>Recently decided</div>
+        {% if decided %}
+        <div class="table-responsive"><table class="table tc-table">
+            <thead><tr><th>Decided</th><th>AI employee</th><th>Approval</th><th>Decision</th><th>By</th><th>Waited</th></tr></thead>
+            <tbody>{% for a in decided %}<tr>
+                <td>{{ a.decided_at|dt }}</td><td>{{ roster[a.employee_code].name }}</td>
+                <td><a href="{{ url_for('inbox.task', approval_id=a.id) }}">{{ a.title }}</a>{% if a.edited_payload %} <span class="tc-chip tc-chip-amber">edited</span>{% endif %}</td>
+                <td>{{ badge(a.status) }}</td><td>{{ a.decided_name or a.decided_by }}</td>
+                <td class="small tc-muted">{% if a.decided_at %}{{ ((a.decided_at - a.created_at).total_seconds() / 60)|round|int }} min{% endif %}</td></tr>{% endfor %}</tbody>
+        </table></div>
+        {% else %}{{ empty("No decisions yet.", "bi-hourglass") }}{% endif %}
+    </div>
+</div>
+{% endblock %}

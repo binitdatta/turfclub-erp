@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}{{ d.subject }}{% endblock %}
+{% block content %}
+<div class="container-xl" style="max-width: 900px">
+    <div class="tc-page-head">
+        <div class="small tc-muted"><a href="{{ url_for('activity.index') }}">Activity</a> · <a href="{{ url_for('activity.run', run_id=d.run_id) }}">run #{{ d.run_id }}</a></div>
+        <h1>{{ d.subject }}</h1>
+        <p class="lead">{{ d.kind|label }} from {{ e.name }}, {{ e.title }} · to {{ d.party_name }} &lt;{{ d.recipient or 'no e-mail' }}&gt; · {{ d.channel }} · {{ d.created_at|dt }}</p>
+    </div>
+    <div class="tc-letter">{{ d.body }}</div>
+</div>
+{% endblock %}

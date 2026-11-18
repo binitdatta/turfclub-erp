@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% from "macros.html" import badge, avatar, trigger %}
+{% block title %}{{ ap.title }}{% endblock %}
+{% block head %}{% if ap.status != 'PENDING' and run and run.status == 'RUNNING' %}<meta http-equiv="refresh" content="4">{% endif %}{% endblock %}
+{% block content %}
+{% set p = edited or payload %}<div class="container-xl">
+    <div class="tc-page-head d-flex gap-3 align-items-start">
+        {{ avatar(e) }}
+        <div class="flex-grow-1">
+            <div class="small tc-muted"><a href="{{ url_for('inbox.inbox') }}">Inbox</a> · {{ e.name }}, {{ e.title }} ·
+                <a href="{{ url_for('activity.run', run_id=ap.run_id) }}">run #{{ ap.run_id }}</a>{% if run %} ({{ trigger(run) }}){% endif %}</div>
+            <h1>{{ ap.title }}</h1>
+            <p class="lead">{{ badge(ap.status) }}
+                {% if ap.escalated_at %}<span class="badge text-bg-danger">Escalated to TC_ADMIN {{ ap.escalated_at|ago }}</span>{% endif %}
+                <span class="ms-1">Decided by a <span class="tc-chip">{{ ap.required_role }}</span> · asked {{ ap.created_at|ago }}
+                {% if ap.status == 'PENDING' %} · expires {{ ap.expires_at|ago }}{% endif %}</span></p>
+        </div>
+        {% if ap.amount is not none %}<div class="text-end"><div class="tc-stat-label">Amount</div><div class="tc-stat-value">{{ (p.estimatedTotal if p.estimatedTotal is defined else ap.amount)|money }}</div></div>{% endif %}
+    </div>
+
+    {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card tc-card mb-4">
+                <div class="card-header"><i class="bi bi-chat-square-text me-1"></i>What {{ e.name }} proposes</div>
+                <div class="card-body">
+                    <p class="mb-2">{{ ap.summary }}</p>
+                    {% set prop = run.proposal_json|fromjson if run else none %}
+                    {% if prop and prop.summary and prop.summary != ap.summary %}<p class="small tc-muted mb-3"><i class="bi bi-chat-quote me-1"></i>{{ e.name }}'s note on this run: {{ prop.summary }}</p>{% endif %}
+                    {% if ap.reasons %}
+                    <div class="fw-semibold small mb-2">Why a person must decide</div>
+                    {% for r in ap.reasons.split('\n') if r %}<div class="tc-reason">{{ r }}</div>{% endfor %}
+                    {% endif %}
+                </div>
+            </div>
+
+            {% if ap.status == 'PENDING' and can_decide %}
+            <form method="post" action="{{ url_for('inbox.decide', approval_id=ap.id) }}" class="card tc-card mb-4">
+                {{ form.csrf_token }}
+                <div class="card-header"><i class="bi bi-pencil-square me-1"></i>Review, change if needed, decide</div>
+                <div class="card-body">
+                    {% include "payloads/" ~ ap.kind|lower ~ ".html" ignore missing with context %}
+                    {% for f in fields %}
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small" for="f-{{ f.name }}">{{ f.label }}</label>
+                        {% set v = values.get(f.name) if values and values.get(f.name) is not none else f.value %}
+                        {% if f.kind == 'textarea' %}
+                        <textarea class="form-control tc-mono" id="f-{{ f.name }}" name="{{ f.name }}" rows="{{ 24 if f.name == 'body' else 3 }}">{{ v }}</textarea>
+                        {% elif f.kind == 'number' %}
+                        <input class="form-control" type="number" step="any" id="f-{{ f.name }}" name="{{ f.name }}" value="{{ v }}"
+                               {% if f.min is not none %}min="{{ f.min }}"{% endif %} {% if f.max is not none %}max="{{ f.max }}"{% endif %}>
+                        {% else %}
+                        <input class="form-control" type="text" id="f-{{ f.name }}" name="{{ f.name }}" value="{{ v }}">
+                        {% endif %}
+                        {% if f.help %}<div class="form-text">{{ f.help }}</div>{% endif %}
+                    </div>
+                    {% endfor %}
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small" for="comment">Comment <span class="tc-muted fw-normal">(required to reject)</span></label>
+                        <textarea class="form-control" id="comment" name="comment" rows="2">{{ values.get('comment', '') if values else '' }}</textarea>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-primary" name="decision" value="APPROVE"><i class="bi bi-check2-circle me-1"></i>Approve</button>
+                        <button class="btn btn-outline-danger" name="decision" value="REJECT" style="border-radius:999px"><i class="bi bi-x-circle me-1"></i>Reject</button>
+                    </div>
+                    <div class="form-text mt-2">Change any field above before approving - your changes are recorded with the decision. {{ e.name }} carries out an approved action at once as <code>service-account-{{ e.client_id }}</code>.</div>
+                </div>
+            </form>
+            {% else %}
+            <div class="card tc-card mb-4">
+                <div class="card-header"><i class="bi bi-file-earmark-text me-1"></i>{% if edited %}As approved (with the approver's changes){% else %}The proposal{% endif %}</div>
+                <div class="card-body">
+                    {% include "payloads/" ~ ap.kind|lower ~ ".html" ignore missing with context %}
+                    {% if p.body %}<div class="tc-letter">{{ p.body }}</div>{% endif %}
+                    {% if p.reason and ap.kind == 'PLACE_HOLD' %}<p class="mb-0"><strong>Reason recorded:</strong> {{ p.reason }}</p>{% endif %}
+                    {% if ap.status == 'PENDING' %}<p class="tc-muted small mt-3 mb-0">Only a <span class="tc-chip">{{ ap.required_role }}</span> can decide this.</p>{% endif %}
+                </div>
+            </div>
+            {% endif %}
+
+            {% if ap.status != 'PENDING' %}
+            <div class="card tc-card mb-4">
+                <div class="card-header"><i class="bi bi-check2-all me-1"></i>Decision and outcome</div>
+                <div class="card-body">
+                    <dl class="tc-kv mb-3">
+                        <dt>Decision</dt><dd>{{ badge(ap.status) }} by {{ ap.decided_name or ap.decided_by }} on {{ ap.decided_at|dt }}</dd>
+                        {% if ap.decision_comment %}<dt>Comment</dt><dd>{{ ap.decision_comment }}</dd>{% endif %}
+                        {% if edited and edited.edits %}<dt>Changes</dt><dd>{{ edited.edits|join('; ') }}</dd>{% endif %}
+                        {% if action %}
+                        <dt>Outcome</dt><dd>{{ badge(action.status) }} {{ action.erp_reference or '' }}{% if action.error %}<div class="text-danger small">{{ action.error }}</div>{% endif %}</dd>
+                        <dt>Acted as</dt><dd><code>service-account-{{ action.client_id }}</code> at {{ action.updated_at|dt }}</dd>
+                        {% elif ap.status == 'APPROVED' %}<dt>Outcome</dt><dd><span class="spinner-border spinner-border-sm me-1"></span>{{ e.name }} is carrying it out…</dd>{% endif %}
+                        {% for d in docs %}<dt>Letter</dt><dd><a href="{{ url_for('activity.document', doc_id=d.id) }}">{{ d.subject }}</a> → {{ d.recipient or 'no e-mail' }} ({{ d.channel }})</dd>{% endfor %}
+                    </dl>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card tc-card mb-4">
+                <div class="card-header"><i class="bi bi-search me-1"></i>Evidence: what {{ e.name }} looked up</div>
+                {% if tools %}
+                <ul class="list-group list-group-flush small">
+                    {% for t in tools %}
+                    <li class="list-group-item">
+                        <div class="d-flex justify-content-between"><span><span class="tc-module-badge badge">{{ t.module_code }}</span> <code>{{ t.tool_name }}</code></span>
+                            <span>{{ badge(t.status) }}</span></div>
+                        <div class="tc-mono tc-args tc-muted" title="{{ t.arguments }}">{{ t.arguments }}</div>
+                        <div class="tc-muted">{{ t.result_rows or 0 }} row(s) · {{ t.duration_ms }} ms · <a href="{{ url_for('activity.tool_call', call_id=t.id) }}" target="_blank">data</a></div>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}<div class="card-body small tc-muted">No lookups - the proposal was built from the worklist alone.</div>{% endif %}
+            </div>
+            {% if siblings %}
+            <div class="card tc-card mb-4">
+                <div class="card-header"><i class="bi bi-diagram-3 me-1"></i>Same run</div>
+                <ul class="list-group list-group-flush small">
+                    {% for s in siblings %}<li class="list-group-item d-flex justify-content-between align-items-start gap-2"><a href="{{ url_for('inbox.task', approval_id=s.id) }}">{{ s.title }}</a><span class="flex-shrink-0">{{ badge(s.status) }}</span></li>{% endfor %}
+                </ul>
+            </div>
+            {% endif %}
+            <div class="card tc-card">
+                <div class="card-header"><i class="bi bi-shield-check me-1"></i>Controls</div>
+                <div class="card-body small">
+                    <ul class="tc-rules mb-0">{% for rule in e.autonomy %}<li>{{ rule }}</li>{% endfor %}
+                        <li>Escalates to TC_ADMIN after {{ e.escalate_minutes(config.WORKFORCE) }} minutes; expires after {{ e.expire_hours(config.WORKFORCE) }} hours.</li></ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

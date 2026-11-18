@@ -6,13 +6,19 @@ import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.rollingstone.turfclub.common.refdata.RefDataService;
+import com.rollingstone.turfclub.common.security.ActorContext;
 import com.rollingstone.turfclub.core.api.CoreApiDtos.AddressDto;
 import com.rollingstone.turfclub.core.api.CoreApiDtos.CalendarDayDto;
 import com.rollingstone.turfclub.core.api.CoreApiDtos.LegalEntityDto;
@@ -28,6 +34,11 @@ import com.rollingstone.turfclub.core.service.LegalEntityService;
 import com.rollingstone.turfclub.core.service.PartyService;
 import com.rollingstone.turfclub.core.service.VenueService;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+
 /**
  * Read API used by other services and (later) the LangGraph chatbot.
  * Bearer token from Keycloak (client credentials); GET requires SVC_READ or CORE_VIEW
@@ -42,6 +53,8 @@ import com.rollingstone.turfclub.core.service.VenueService;
 @RestController
 @RequestMapping("/api/v1")
 public class CoreApiController {
+
+    private static final Logger log = LoggerFactory.getLogger(CoreApiController.class);
 
     private final LegalEntityService legalEntityService;
     private final VenueService venueService;
@@ -85,6 +98,24 @@ public class CoreApiController {
         Party party = partyService.get(id);
         List<AddressDto> addresses = partyService.addresses(id).stream().map(AddressDto::of).toList();
         return PartyDto.of(party, addresses);
+    }
+
+    /** Body of POST /api/v1/parties/{id}/status. */
+    public record PartyStatusRequest(@NotNull(message = "status is required") PartyStatus status,
+                                     @NotBlank(message = "reason is required") @Size(max = 500) String reason,
+                                     Long versionNo) {
+    }
+
+    /**
+     * Places or lifts an account hold: BLOCKED / ACTIVE / INACTIVE. Needs SVC_ACCOUNT_HOLD (the AI Collections
+     * Officer's service account, only after an AR manager approved it in the workforce inbox) or CORE_MANAGE.
+     */
+    @PostMapping("/parties/{id}/status")
+    @PreAuthorize("hasAnyRole('SVC_ACCOUNT_HOLD', 'CORE_MANAGE')")
+    public PartyDto changeStatus(@PathVariable("id") Long id, @Valid @RequestBody PartyStatusRequest request) {
+        log.info("Party {} status -> {} by {}: {}", id, request.status(), ActorContext.currentActor(), request.reason());
+        Party party = partyService.changeStatus(id, request.status(), request.versionNo());
+        return PartyDto.of(party, partyService.addresses(id).stream().map(AddressDto::of).toList());
     }
 
     @GetMapping("/reference-data/{domainCode}")

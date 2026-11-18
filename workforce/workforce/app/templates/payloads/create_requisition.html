@@ -1,0 +1,13 @@
+{# payload of a CREATE_REQUISITION action: p = edited payload or the proposal #}
+<div class="small tc-muted mb-2">Requester <strong>{{ p.requester }}</strong> · requested on {{ p.requestedOn }} · submitted for a buyer's approval in procurement once raised</div>
+<div class="table-responsive mb-3"><table class="table tc-table small">
+    <thead><tr><th>Item</th><th class="text-end">ERP net</th><th class="text-end">Quantity</th><th class="text-end">Unit cost</th><th class="text-end">Std cost</th><th class="text-end">Line</th><th>Needed by</th><th>Why</th></tr></thead>
+    <tbody>{% for l in p.lines %}<tr>
+        <td><code>{{ l.sku }}</code> {{ l.description }}</td><td class="text-end">{{ l.netToOrder|num }}</td>
+        <td class="text-end fw-semibold">{{ l.quantity|num }} {{ l.uom }}</td><td class="text-end">{{ l.estimatedUnitCost|money(4) }}</td>
+        <td class="text-end tc-muted">{{ l.standardCost|money(4) }}</td><td class="text-end">{{ l.lineTotal|money }}</td>
+        <td>{{ l.neededBy }}</td><td class="small">{{ l.reason }}</td></tr>{% endfor %}
+    <tr class="fw-bold"><td colspan="5">Estimated total</td><td class="text-end">{{ p.estimatedTotal|money }}</td><td colspan="2"></td></tr></tbody>
+</table></div>
+{% if p.notOrdered %}<div class="small mb-2"><strong>Left out on purpose:</strong> {% for n in p.notOrdered %}<code>{{ n.sku }}</code> - {{ n.reason }}{% if not loop.last %}; {% endif %}{% endfor %}</div>{% endif %}
+{% if p.notes %}<div class="small tc-muted mb-3">{% for n in p.notes %}<div>{{ n }}</div>{% endfor %}</div>{% endif %}

@@ -1,0 +1,105 @@
+/* AI Workforce - base layout. The supplied light editorial theme (turfbot-theme.css) is loaded after this file and
+   restyles the shared tc-* surfaces, so the two apps look the same. */
+:root {
+  --tc-navy: #10243e; --tc-blue: #0d6efd; --tc-blue-dark: #0a58ca; --tc-blue-soft: #e7f4ff; --tc-sky: #75bcfb;
+  --tc-surface: #f7fbff; --tc-card: #ffffff; --tc-border: #d7e7f3; --tc-text: #10243e; --tc-muted: #65768a;
+  --tc-amber: #b26a00; --tc-amber-soft: #fff4dd; --tc-green: #13795b; --tc-green-soft: #e3f6ee;
+  --bs-border-radius: .6rem;
+}
+body { background: var(--tc-surface); color: var(--tc-text); font-size: .93rem; min-height: 100vh; display: flex; flex-direction: column; }
+main { flex: 1 0 auto; }
+
+/* navbar */
+.tc-navbar { min-height: 64px; position: sticky; top: 0; z-index: 1030; }
+.tc-brand-sub { font-size: .75rem; opacity: .75; margin-left: .25rem; font-weight: 500; }
+.tc-logo { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 10px; font-size: 1.05rem; }
+.tc-logo-lg { width: 56px; height: 56px; border-radius: 16px; font-size: 1.7rem; display: inline-flex; align-items: center; justify-content: center; }
+.tc-nav-badge { font-size: .65rem; vertical-align: top; margin-left: .2rem; }
+.tc-navbar .nav-link { border-radius: .5rem; padding: .45rem .7rem !important; }
+
+/* page header */
+.tc-page-head { padding: 1.6rem 0 1rem; }
+.tc-page-head h1 { font-family: 'Libre Baskerville', Georgia, serif; font-size: 1.7rem; margin: 0; }
+.tc-page-head .lead { font-size: 1rem; color: var(--tc-muted); margin: .35rem 0 0; }
+
+/* cards, tables, stats */
+.tc-card { background: var(--tc-card); border: 1px solid var(--tc-border); border-radius: 1rem; }
+.tc-card > .card-header { background: #f0f7ff; border-bottom: 1px solid var(--tc-border); font-weight: 600; padding: .7rem 1rem;
+  border-radius: 1rem 1rem 0 0; }
+.tc-table { margin: 0; }
+.tc-table th { font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; }
+.tc-table td, .tc-table th { padding: .5rem .75rem; vertical-align: middle; }
+.tc-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .78rem; }
+.tc-args { max-width: 340px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tc-stat { background: #fff; border-radius: 1rem; padding: 1rem 1.1rem; height: 100%; }
+.tc-stat-label { font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; color: var(--tc-muted); }
+.tc-stat-value { font-size: 1.55rem; font-weight: 800; line-height: 1.25; }
+.tc-stat-sub { font-size: .78rem; color: var(--tc-muted); }
+.tc-bar { height: 10px; border-radius: 5px; min-width: 2px; }
+.tc-bar-track { background: #eef5fc; border-radius: 5px; }
+.tc-pre { background: #f6f9fd; border: 1px solid var(--tc-border); border-radius: .7rem; padding: .8rem 1rem; font-size: .78rem;
+  max-height: 420px; overflow: auto; white-space: pre-wrap; word-break: break-word; margin: 0; }
+.tc-letter { background: #fff; border: 1px solid var(--tc-border); border-radius: .8rem; padding: 1.4rem 1.6rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .82rem; white-space: pre-wrap; line-height: 1.55; }
+.tc-module-badge { font-weight: 600; font-size: .68rem; }
+.tc-chip { display: inline-block; font-size: .72rem; font-weight: 600; padding: .2rem .55rem; border-radius: 999px;
+  background: var(--tc-blue-soft); color: var(--tc-blue-dark); margin: 0 .25rem .25rem 0; }
+.tc-chip-amber { background: var(--tc-amber-soft); color: var(--tc-amber); }
+.tc-chip-green { background: var(--tc-green-soft); color: var(--tc-green); }
+.tc-muted { color: var(--tc-muted); }
+
+/* AI employees */
+.tc-avatar { width: 52px; height: 52px; border-radius: 16px; display: inline-flex; align-items: center; justify-content: center;
+  font-size: 1.5rem; background: var(--tc-blue-soft); color: var(--tc-blue); flex-shrink: 0; position: relative; }
+.tc-avatar .tc-dot { position: absolute; right: -3px; bottom: -3px; width: 14px; height: 14px; border-radius: 50%; border: 2px solid #fff; }
+.tc-dot-on { background: #20c997; } .tc-dot-off { background: #adb5bd; }
+.tc-employee h2 { font-size: 1.15rem; margin: 0; }
+.tc-kv { display: grid; grid-template-columns: 150px 1fr; gap: .35rem .8rem; font-size: .86rem; }
+.tc-kv dt { color: var(--tc-muted); font-weight: 500; } .tc-kv dd { margin: 0; }
+.tc-rules { padding-left: 1.1rem; margin: 0; } .tc-rules li { margin-bottom: .3rem; }
+
+/* inbox and timeline */
+.tc-task { display: block; color: inherit !important; text-decoration: none; border-bottom: 1px solid var(--tc-border); padding: .85rem 1rem; }
+.tc-task:last-child { border-bottom: 0; }
+.tc-task:hover { background: #f4f9ff; }
+.tc-reason { border-left: 3px solid #f0ad4e; background: var(--tc-amber-soft); padding: .45rem .75rem; border-radius: 0 .5rem .5rem 0;
+  margin-bottom: .4rem; font-size: .86rem; }
+.tc-timeline { list-style: none; padding: 0; margin: 0; position: relative; }
+.tc-timeline::before { content: ""; position: absolute; left: 13px; top: 6px; bottom: 6px; width: 2px; background: var(--tc-border); }
+.tc-timeline li { position: relative; padding: 0 0 1rem 2.4rem; }
+.tc-timeline .tc-node { position: absolute; left: 4px; top: 1px; width: 20px; height: 20px; border-radius: 50%; background: #fff;
+  border: 2px solid var(--tc-blue); display: flex; align-items: center; justify-content: center; font-size: .62rem; color: var(--tc-blue); }
+.tc-timeline .tc-node.n-approval, .tc-timeline .tc-node.n-escalation { border-color: #f0ad4e; color: #b26a00; }
+.tc-timeline .tc-node.n-execute, .tc-timeline .tc-node.n-decision { border-color: #20c997; color: #13795b; }
+.tc-timeline .tc-node.n-error { border-color: #dc3545; color: #dc3545; }
+.tc-timeline .tc-step-detail { white-space: pre-wrap; font-size: .8rem; color: var(--tc-muted); margin-top: .15rem; }
+
+/* landing */
+.tc-hero { padding: 3.2rem 1rem 2.8rem; }
+.tc-eyebrow { display: inline-block; font-size: .78rem; letter-spacing: .1em; text-transform: uppercase; font-weight: 800; }
+.tc-hero-title { font-size: clamp(2.3rem, 5.4vw, 3.7rem); margin: .8rem 0 .7rem; }
+.tc-hero-lead { font-size: 1.1rem; line-height: 1.65; max-width: 720px; }
+.tc-hero-stat { padding: 1rem 1.1rem; height: 100%; }
+.tc-hero-stat .v { font-size: 1.9rem; font-weight: 800; line-height: 1.1; }
+.tc-hero-stat .l { font-size: .74rem; text-transform: uppercase; letter-spacing: .06em; }
+.tc-subnav { position: sticky; top: 64px; z-index: 1020; backdrop-filter: blur(8px); }
+.tc-subnav a { padding: .7rem .8rem; text-decoration: none; font-weight: 600; font-size: .86rem; display: inline-block; }
+.tc-section { margin: 3.2rem 0; scroll-margin-top: 130px; }
+.tc-h2 { font-size: 1.6rem; margin-bottom: 1rem; }
+.tc-section p { line-height: 1.7; }
+.tc-module { padding: 1.3rem 1.4rem; height: 100%; transition: box-shadow .15s, transform .15s; }
+.tc-module:hover { transform: translateY(-1px); }
+.tc-module-icon { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
+  font-size: 1.3rem; flex-shrink: 0; }
+.tc-steps { counter-reset: step; list-style: none; padding: 0; display: grid; gap: .9rem; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+.tc-steps li { counter-increment: step; position: relative; background: #fff; border: 1px solid var(--tc-border); border-radius: 1rem;
+  padding: 1rem 1rem 1rem 3.4rem; line-height: 1.6; }
+.tc-steps li::before { content: counter(step); position: absolute; left: 1rem; top: 1rem; width: 1.75rem; height: 1.75rem; border-radius: 50%;
+  background: var(--tc-blue); color: #fff; font-weight: 700; font-size: .85rem; display: flex; align-items: center; justify-content: center; }
+.tc-diagram { text-align: center; }
+.tc-diagram-empty { border: 2px dashed var(--tc-border); border-radius: 1rem; padding: 3rem 1rem; color: var(--tc-muted); }
+.tc-feature-list { padding: .4rem 1.1rem; }
+.tc-feature-list > div { display: flex; gap: .8rem; padding: .75rem 0; border-bottom: 1px dashed var(--tc-border); }
+.tc-feature-list > div:last-child { border-bottom: 0; }
+.tc-feature-list i { color: var(--tc-blue); font-size: 1.15rem; margin-top: .1rem; }
+.tc-footer { padding: 1.4rem 0; font-size: .85rem; margin-top: 3rem; }

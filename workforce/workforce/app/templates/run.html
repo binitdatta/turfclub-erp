@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% from "macros.html" import badge, avatar, trigger, empty %}
+{% block title %}Run #{{ r.id }}{% endblock %}
+{% block head %}{% if r.status == 'RUNNING' %}<meta http-equiv="refresh" content="4">{% endif %}{% endblock %}
+{% block content %}
+{% set facts = r.facts_json|fromjson %}
+<div class="container-xl">
+    <div class="tc-page-head d-flex gap-3 align-items-start">
+        {{ avatar(e) }}
+        <div class="flex-grow-1">
+            <div class="small tc-muted"><a href="{{ url_for('activity.index') }}">Activity</a> · <a href="{{ url_for('employees.detail', code=e.code) }}">{{ e.name }}, {{ e.title }}</a></div>
+            <h1>Run #{{ r.id }} {{ badge(r.status) }}</h1>
+            <p class="lead">{{ trigger(r) }} · started {{ r.created_at|dt }}{% if r.finished_at %} · finished {{ r.finished_at|dt }}{% endif %} · <code>{{ r.model }}</code> · thread <code>{{ r.thread_id }}</code></p>
+        </div>
+        {% if r.status == 'RUNNING' %}<div class="spinner-border text-primary" role="status"></div>{% endif %}
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3"><div class="tc-stat tc-card"><div class="tc-stat-label">Claude rounds</div><div class="tc-stat-value">{{ usage|length }}</div><div class="tc-stat-sub">{{ tools|length }} lookups</div></div></div>
+        <div class="col-6 col-md-3"><div class="tc-stat tc-card"><div class="tc-stat-label">Cost</div><div class="tc-stat-value">{{ totals.cost|money(4) }}</div><div class="tc-stat-sub">{{ (totals.input_tokens + totals.cache_creation_tokens + totals.cache_read_tokens)|num }} in · {{ totals.output_tokens|num }} out</div></div></div>
+        <div class="col-6 col-md-3"><div class="tc-stat tc-card"><div class="tc-stat-label">Actions</div><div class="tc-stat-value">{{ actions|selectattr('status', 'equalto', 'DONE')|list|length }} / {{ actions|length }}</div><div class="tc-stat-sub">done / recorded</div></div></div>
+        <div class="col-6 col-md-3"><div class="tc-stat tc-card"><div class="tc-stat-label">Approvals</div><div class="tc-stat-value">{{ approvals|length }}</div><div class="tc-stat-sub">{{ approvals|selectattr('status', 'equalto', 'PENDING')|list|length }} pending</div></div></div>
+    </div>
+
+    {% if r.summary or r.error %}
+    <div class="card tc-card mb-4"><div class="card-body">
+        {% if r.summary %}<p class="mb-0" style="white-space: pre-wrap">{{ r.summary }}</p>{% endif %}
+        {% if r.error %}<div class="alert alert-danger mt-2 mb-0 small">{{ r.error }}</div>{% endif %}
+    </div></div>
+    {% endif %}
+
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <div class="card tc-card mb-4">
+                <div class="card-header"><i class="bi bi-signpost-split me-1"></i>Timeline</div>
+                <div class="card-body">
+                    <ul class="tc-timeline">
+                        {% for s in steps %}
+                        <li><span class="tc-node n-{{ s.node }}"><i class="bi bi-dot"></i></span>
+                            <div class="small"><strong>{{ s.title }}</strong> <span class="tc-muted">· {{ s.created_at|dt('%H:%M:%S') }} · {{ s.node }}</span></div>
+                            {% if s.detail %}<div class="tc-step-detail">{{ s.detail }}</div>{% endif %}</li>
+                        {% else %}<li class="tc-muted small">Starting…</li>{% endfor %}
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-7">
+            {% if approvals %}
+            <div class="card tc-card mb-4">
+                <div class="card-header"><i class="bi bi-person-check me-1"></i>Approvals</div>
+                <table class="table tc-table small">
+                    <thead><tr><th>Approval</th><th>Role</th><th>Status</th><th>Decided by</th></tr></thead>
+                    <tbody>{% for a in approvals %}<tr><td><a href="{{ url_for('inbox.task', approval_id=a.id) }}">{{ a.title }}</a>{% if a.escalated_at %} <span class="badge text-bg-danger">Escalated</span>{% endif %}</td>
+                        <td><span class="tc-chip">{{ a.required_role }}</span></td><td>{{ badge(a.status) }}</td><td>{{ a.decided_name or '' }}{% if a.decided_at %} · {{ a.decided_at|dt }}{% endif %}</td></tr>{% endfor %}</tbody>
+                </table>
+            </div>
+            {% endif %}
+            <div class="card tc-card mb-4">
+                <div class="card-header"><i class="bi bi-lightning-charge me-1"></i>Actions on the ERP</div>
+                {% if actions %}
+                <table class="table tc-table small">
+                    <thead><tr><th>Action</th><th>Mode</th><th>Status</th><th>ERP reference</th><th class="text-end">Amount</th></tr></thead>
+                    <tbody>{% for a in actions %}<tr><td>{{ a.title }}<div class="tc-muted">as <code>service-account-{{ a.client_id }}</code></div>{% if a.error %}<div class="text-danger">{{ a.error }}</div>{% endif %}</td>
+                        <td>{{ badge(a.mode) }}</td><td>{{ badge(a.status) }}</td><td>{{ a.erp_reference or '' }}</td><td class="text-end">{{ a.amount|money }}</td></tr>{% endfor %}</tbody>
+                </table>
+                {% else %}{{ empty("No actions." if r.status not in ('RUNNING',) else "Working…", "bi-dash-circle") }}{% endif %}
+            </div>
+            {% if docs %}
+            <div class="card tc-card mb-4">
+                <div class="card-header"><i class="bi bi-envelope-paper me-1"></i>Letters</div>
+                <table class="table tc-table small"><tbody>{% for d in docs %}<tr><td><a href="{{ url_for('activity.document', doc_id=d.id) }}">{{ d.subject }}</a></td>
+                    <td>{{ d.party_name }}</td><td>{{ d.recipient or '' }}</td><td>{{ d.channel }}</td></tr>{% endfor %}</tbody></table>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="card tc-card mb-4">
+        <div class="card-header"><i class="bi bi-search me-1"></i>Lookups (the data Claude saw)</div>
+        {% if tools %}
+        <div class="table-responsive"><table class="table tc-table small">
+            <thead><tr><th>Round</th><th>Tool</th><th>Arguments</th><th>Status</th><th class="text-end">Rows</th><th class="text-end">ms</th><th>Result</th></tr></thead>
+            <tbody>{% for t in tools %}<tr><td>{{ t.round_no }}</td><td><span class="tc-module-badge badge">{{ t.module_code }}</span> <code>{{ t.tool_name }}</code></td>
+                <td class="tc-mono tc-args" title="{{ t.arguments }}">{{ t.arguments }}</td><td>{{ badge(t.status) }}</td>
+                <td class="text-end">{{ t.result_rows or 0 }}</td><td class="text-end">{{ t.duration_ms }}</td>
+                <td class="tc-mono tc-args" title="{{ t.error or '' }}">{% if t.error %}<span class="text-danger">{{ t.error }}</span>{% else %}<a href="{{ url_for('activity.tool_call', call_id=t.id) }}" target="_blank">{{ (t.preview or '')|truncate(60) }}</a>{% endif %}</td></tr>{% endfor %}</tbody>
+        </table></div>
+        {% else %}{{ empty("No lookups in this run.", "bi-search") }}{% endif %}
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="card tc-card h-100">
+                <div class="card-header"><i class="bi bi-list-check me-1"></i>Worklist (prepared by code from the ERP)</div>
+                <div class="card-body">{% if facts %}<p class="small">{{ facts.headline }}</p><pre class="tc-pre">{{ facts.data|pretty }}</pre>{% else %}<span class="tc-muted small">Not prepared yet.</span>{% endif %}</div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card tc-card h-100">
+                <div class="card-header"><i class="bi bi-chat-square-text me-1"></i>Claude's proposal (submit_proposal)</div>
+                <div class="card-body">{% if r.proposal_json %}<pre class="tc-pre">{{ r.proposal_json|pretty }}</pre>{% else %}<span class="tc-muted small">No proposal.</span>{% endif %}</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card tc-card mt-4">
+        <div class="card-header"><i class="bi bi-cpu me-1"></i>Messages API calls</div>
+        {% if usage %}
+        <div class="table-responsive"><table class="table tc-table small">
+            <thead><tr><th>Round</th><th>When</th><th class="text-end">Input</th><th class="text-end">Cache write</th><th class="text-end">Cache read</th><th class="text-end">Output</th><th>Stop</th><th class="text-end">ms</th><th class="text-end">Cost</th><th>Request id</th></tr></thead>
+            <tbody>{% for u in usage %}<tr><td>{{ u.round_no }}</td><td>{{ u.created_at|dt('%H:%M:%S') }}</td><td class="text-end">{{ u.input_tokens|num }}</td>
+                <td class="text-end">{{ u.cache_creation_tokens|num }}</td><td class="text-end">{{ u.cache_read_tokens|num }}</td><td class="text-end">{{ u.output_tokens|num }}</td>
+                <td>{{ u.stop_reason or '' }}</td><td class="text-end">{{ u.latency_ms }}</td><td class="text-end">{{ u.cost_usd|money(4) }}</td><td class="tc-mono">{{ u.request_id or '' }}</td></tr>{% endfor %}</tbody>
+        </table></div>
+        {% else %}{{ empty("No model calls - nothing needed investigating.", "bi-cpu") }}{% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -39,6 +39,19 @@ MODULES = [
     ("TREASURY", "Treasury", "treasury-service", 8114, "svc-treasury"),
 ]
 CHATBOT_PORT = 8120
+WORKFORCE_PORT = 8121
+
+# AI Workforce (workforce/, port 8121): one confidential client per AI employee, least privilege -
+# SVC_READ for the read APIs plus only the one write role that employee's job needs.
+AI_EMPLOYEES = [
+    # client id, name, write roles
+    ("ai-replenisher", "AI Stores Replenisher", ["SVC_REQUISITION_CREATE"]),
+    ("ai-collections", "AI Collections Officer", ["SVC_ACCOUNT_HOLD"]),
+]
+AI_WRITE_ROLES = [
+    ("SVC_REQUISITION_CREATE", "Service account may create and submit purchase requisitions (POST /api/v1/requisitions)"),
+    ("SVC_ACCOUNT_HOLD", "Service account may place or lift an account hold (POST /api/v1/parties/{id}/status)"),
+]
 
 # Service clients that are allowed to post accounting events to the GL (everything but GL itself)
 GL_POSTERS = [m[4] for m in MODULES if m[0] != "GL"]
@@ -116,8 +129,10 @@ def build():
     })
     roles.append({"name": "SVC_GL_POST", "description": "Service account may post accounting events to the GL"})
     roles.append({"name": "SVC_READ", "description": "Service account may call read-only APIs"})
+    for name, description in AI_WRITE_ROLES:
+        roles.append({"name": name, "description": description})
 
-    ports = [m[3] for m in MODULES] + [CHATBOT_PORT]
+    ports = [m[3] for m in MODULES] + [CHATBOT_PORT, WORKFORCE_PORT]
     web_client = {
         "clientId": "turfclub-web",
         "name": "Turf Club ERP Web (all module UIs)",
@@ -142,6 +157,8 @@ def build():
     for code, display, artifact, port, svc in MODULES:
         clients.append(service_client(svc, f"{display} service account"))
     clients.append(service_client("svc-chatbot", "LangGraph chatbot service account"))
+    for client_id, name, _ in AI_EMPLOYEES:
+        clients.append(service_client(client_id, f"{name} (AI Workforce)"))
 
     users = []
     for username, first, last, user_roles in USERS:
@@ -159,6 +176,8 @@ def build():
         svc_roles = ["SVC_READ"] + (["SVC_GL_POST"] if svc in GL_POSTERS else [])
         users.append(service_account_user(svc, svc_roles))
     users.append(service_account_user("svc-chatbot", ["SVC_READ"]))
+    for client_id, _, write_roles in AI_EMPLOYEES:
+        users.append(service_account_user(client_id, ["SVC_READ", *write_roles]))
 
     return {
         "realm": REALM,

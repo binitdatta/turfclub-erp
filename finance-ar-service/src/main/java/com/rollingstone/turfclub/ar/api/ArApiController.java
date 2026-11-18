@@ -27,6 +27,8 @@ import com.rollingstone.turfclub.ar.service.ReceiptService;
  *   <li>GET /api/v1/invoices?status=&amp;customerPartyId=&amp;sourceModule= (latest 200), /api/v1/invoices/{id}</li>
  *   <li>GET /api/v1/customers/{partyId}/balance - open invoices and the total a customer owes</li>
  *   <li>GET /api/v1/ageing?asOf= - buckets and the 1200 / 1210 sub-ledger checks</li>
+ *   <li>GET /api/v1/ageing/rows?asOf=&amp;minDaysOverdue=&amp;customerPartyId= - every open invoice with its balance and
+ *       days overdue (the collections worklist of the AI Collections Officer)</li>
  * </ul>
  */
 @RestController
@@ -54,6 +56,17 @@ public class ArApiController {
     }
 
     public record BucketDto(String bucket, BigDecimal amount) {
+    }
+
+    public record AgeingRowDto(Long invoiceId, String invoiceNumber, Long customerPartyId, String customer, String sourceModule,
+                               String sourceReference, LocalDate invoiceDate, LocalDate dueDate, String currency, BigDecimal grossAmount,
+                               BigDecimal received, BigDecimal balance, long daysOverdue, String bucket) {
+        static AgeingRowDto of(AgeingService.Row r) {
+            ArInvoice i = r.invoice();
+            return new AgeingRowDto(i.getId(), i.getInvoiceNumber(), i.getCustomer().getId(), i.getCustomer().getDisplayName(),
+                    i.getSourceModule(), i.getSourceReference(), i.getInvoiceDate(), i.getDueDate(), i.getCurrency(), i.getGrossAmount(),
+                    r.received(), r.balance(), r.daysOverdue(), r.bucket());
+        }
     }
 
     public record AgeingDto(LocalDate asOf, BigDecimal total, List<BucketDto> buckets, List<AgeingService.GlCheck> glChecks) {
@@ -94,6 +107,16 @@ public class ArApiController {
         AgeingService.Ageing a = ageing.ageing(asOf, null);
         return new AgeingDto(a.asOf(), a.total(), a.totals().entrySet().stream().map(e -> new BucketDto(e.getKey(), e.getValue())).toList(),
                 ageing.glCheck());
+    }
+
+    @GetMapping("/ageing/rows")
+    public List<AgeingRowDto> ageingRows(@RequestParam(name = "asOf", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate asOf,
+                                         @RequestParam(name = "minDaysOverdue", defaultValue = "0") long minDaysOverdue,
+                                         @RequestParam(name = "customerPartyId", required = false) Long customerPartyId) {
+        return ageing.ageing(asOf, customerPartyId).rows().stream()
+                .filter(r -> r.daysOverdue() >= minDaysOverdue)
+                .sorted((a, b) -> Long.compare(b.daysOverdue(), a.daysOverdue()))
+                .map(AgeingRowDto::of).toList();
     }
 
     private InvoiceDto dto(ArInvoice i, List<LineDto> lines, List<ReceiptDto> rs) {

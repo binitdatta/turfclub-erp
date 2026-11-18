@@ -65,6 +65,17 @@ public class PartyService {
         return repository.save(party);
     }
 
+    /** ACTIVE / INACTIVE / BLOCKED (an account hold). Audited with the caller as updated_by. */
+    @Transactional
+    public Party changeStatus(Long id, PartyStatus status, Long versionNo) {
+        Party party = get(id);
+        if (versionNo != null) {
+            party.assertVersion(versionNo);
+        }
+        party.setStatus(status);
+        return repository.save(party);
+    }
+
     @Transactional
     public PartyAddress saveAddress(Long partyId, PartyAddressForm form) {
         Party party = get(partyId);

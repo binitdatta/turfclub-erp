@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% from "macros.html" import badge, trigger, empty %}
+{% block title %}Activity &amp; audit{% endblock %}
+{% block content %}
+<div class="container-xl">
+    <div class="tc-page-head">
+        <h1>Activity &amp; audit</h1>
+        <p class="lead">Every run of every AI employee you can see, the letters they sent and what people did here.</p>
+    </div>
+    <form class="d-flex flex-wrap gap-2 mb-3" method="get">
+        <select class="form-select form-select-sm w-auto" name="employee">
+            <option value="">All AI employees</option>
+            {% for c in codes %}<option value="{{ c }}" {% if employee == c %}selected{% endif %}>{{ roster[c].name }} · {{ roster[c].title }}</option>{% endfor %}
+        </select>
+        <select class="form-select form-select-sm w-auto" name="status">
+            <option value="">Any status</option>
+            {% for s in ['RUNNING', 'WAITING_APPROVAL', 'COMPLETED', 'NOTHING_TO_DO', 'FAILED'] %}<option value="{{ s }}" {% if status == s %}selected{% endif %}>{{ s|label }}</option>{% endfor %}
+        </select>
+        <button class="btn btn-sm btn-outline-primary">Filter</button>
+        <span class="small tc-muted align-self-center ms-2">{{ total }} run(s)</span>
+    </form>
+    <div class="card tc-card mb-4">
+        {% if runs %}
+        <div class="table-responsive"><table class="table tc-table small">
+            <thead><tr><th>Run</th><th>Started</th><th>AI employee</th><th>Trigger</th><th>Status</th><th>Summary</th><th class="text-end">Done</th><th class="text-end">Waiting</th><th class="text-end">Cost</th></tr></thead>
+            <tbody>{% for r in runs %}<tr>
+                <td><a href="{{ url_for('activity.run', run_id=r.id) }}">#{{ r.id }}</a></td><td>{{ r.created_at|dt }}</td>
+                <td>{{ roster[r.employee_code].name }}</td><td>{{ trigger(r) }}</td><td>{{ badge(r.status) }}</td>
+                <td class="tc-args" title="{{ r.summary or r.error or '' }}">{{ (r.summary or r.error or '')|truncate(80) }}</td>
+                <td class="text-end">{{ r.done }}</td><td class="text-end">{{ r.pending or '' }}</td><td class="text-end">{{ r.cost|money(4) }}</td></tr>{% endfor %}</tbody>
+        </table></div>
+        {% if pages > 1 %}
+        <div class="card-body py-2 d-flex gap-2 small">
+            {% if page > 1 %}<a href="?employee={{ employee or '' }}&status={{ status or '' }}&page={{ page - 1 }}">&larr; Newer</a>{% endif %}
+            <span class="tc-muted">page {{ page }} of {{ pages }}</span>
+            {% if page < pages %}<a href="?employee={{ employee or '' }}&status={{ status or '' }}&page={{ page + 1 }}">Older &rarr;</a>{% endif %}
+        </div>
+        {% endif %}
+        {% else %}{{ empty("No runs yet. Use Run now on the AI employees page, or wait for their schedule.", "bi-hourglass") }}{% endif %}
+    </div>
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="card tc-card h-100">
+                <div class="card-header"><i class="bi bi-envelope-paper me-1"></i>Letters sent</div>
+                {% if letters %}
+                <table class="table tc-table small">
+                    <thead><tr><th>Sent</th><th>To</th><th>Kind</th><th class="text-end">Amount</th></tr></thead>
+                    <tbody>{% for d in letters %}<tr><td>{{ d.created_at|dt }}</td><td><a href="{{ url_for('activity.document', doc_id=d.id) }}">{{ d.party_name }}</a></td>
+                        <td>{{ d.kind|label }}</td><td class="text-end">{{ d.amount|money }}</td></tr>{% endfor %}</tbody>
+                </table>
+                {% else %}{{ empty("No letters yet.", "bi-envelope") }}{% endif %}
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card tc-card h-100">
+                <div class="card-header"><i class="bi bi-people me-1"></i>What people (and the engine) did</div>
+                {% if people %}
+                <table class="table tc-table small">
+                    <thead><tr><th>When</th><th>Who</th><th>Event</th><th>Detail</th></tr></thead>
+                    <tbody>{% for a in people %}<tr><td>{{ a.created_at|dt }}</td><td>{{ a.actor_name or a.actor }}</td><td>{{ badge(a.event) }}</td>
+                        <td>{{ a.detail }}{% if a.approval_id %} · <a href="{{ url_for('inbox.task', approval_id=a.approval_id) }}">approval</a>{% elif a.run_id %} · <a href="{{ url_for('activity.run', run_id=a.run_id) }}">run</a>{% endif %}</td></tr>{% endfor %}</tbody>
+                </table>
+                {% else %}{{ empty("Nothing yet.", "bi-hourglass") }}{% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

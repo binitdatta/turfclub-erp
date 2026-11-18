@@ -1,0 +1,216 @@
+{% extends "base.html" %}
+{% block title %}AI employees for the turf club{% endblock %}
+{% block body_class %}tc-landing{% endblock %}
+{% block content %}
+<section class="tc-hero">
+    <div class="container-xl">
+        <div class="row g-4 align-items-center">
+            <div class="col-lg-7">
+                <span class="tc-eyebrow">Stage 10 · Agentic AI on the Turf Club ERP</span>
+                <h1 class="tc-hero-title">AI employees that work around the clock - and ask before it matters.</h1>
+                <p class="tc-hero-lead">The AI Workforce gives the Rollingstone Turf Club digital employees that do real back-office
+                    work on the ERP: they watch stock and raise requisitions, chase overdue accounts and write the letters.
+                    Each has its own Keycloak service account with only the roles its job needs, works to its own schedule,
+                    and hands anything the policy reserves for a person to the right manager's inbox - then carries out
+                    the decision.</p>
+                <div class="d-flex flex-wrap gap-2 mt-4">
+                    {% if signed_in %}
+                    <a class="btn btn-light btn-lg" href="{{ url_for('inbox.inbox') }}"><i class="bi bi-inbox me-1"></i>Open the inbox</a>
+                    <a class="btn btn-outline-light btn-lg" href="{{ url_for('employees.index') }}"><i class="bi bi-person-workspace me-1"></i>Meet the AI employees</a>
+                    {% else %}
+                    <a class="btn btn-light btn-lg" href="{{ url_for('auth.login', next='/inbox') }}"><i class="bi bi-box-arrow-in-right me-1"></i>Sign in with Keycloak</a>
+                    <a class="btn btn-outline-light btn-lg" href="#employees"><i class="bi bi-person-workspace me-1"></i>Meet the AI employees</a>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="col-lg-5">
+                <div class="row g-3">
+                    <div class="col-6"><div class="tc-hero-stat"><div class="v">{{ employees|length }}</div><div class="l">AI employees</div></div></div>
+                    <div class="col-6"><div class="tc-hero-stat"><div class="v">24/7</div><div class="l">schedules &amp; watches</div></div></div>
+                    <div class="col-6"><div class="tc-hero-stat"><div class="v">{{ tool_count }}</div><div class="l">read tools</div></div></div>
+                    <div class="col-6"><div class="tc-hero-stat"><div class="v">1</div><div class="l">write role each</div></div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<nav class="tc-subnav">
+    <div class="container-xl">
+        <a href="#overview">Overview</a><a href="#employees">AI employees</a><a href="#run">How a run works</a>
+        <a href="#hitl">Human in the loop</a><a href="#security">Security &amp; audit</a><a href="#architecture">Architecture</a>
+        <a href="#technology">Technology</a>
+    </div>
+</nav>
+
+<div class="container-xl">
+    <section class="tc-section" id="overview">
+        <h2 class="tc-h2">Digital employees, not a chat window</h2>
+        <div class="row g-4">
+            <div class="col-lg-6">
+                <p>TurfBot answers questions when someone asks. The AI Workforce is the other half of agentic AI: software
+                    employees that <em>start work on their own</em> - on a schedule, or when something changes in the ERP -
+                    investigate with the same kind of read tools TurfBot uses, decide what should be done, and do it.</p>
+                <p>They never act on the model's word alone. Claude investigates and proposes; a deterministic policy in
+                    code checks the proposal against the ERP's own figures and decides, action by action, whether it runs
+                    automatically, waits for a person, or is skipped. Whatever reaches the ERP goes through a deterministic
+                    executor, as the employee's own service account, through the same REST APIs and role checks as every
+                    other integration.</p>
+            </div>
+            <div class="col-lg-6">
+                <div class="tc-feature-list tc-card">
+                    <div><i class="bi bi-alarm"></i><span><strong>Works to a schedule and on events.</strong> Working hours as cron
+                        in the club's time zone, plus watches that re-read the worklist every few minutes and start a run when it changes.</span></div>
+                    <div><i class="bi bi-person-check"></i><span><strong>Human in the loop where it counts.</strong> Approvals go to the
+                        role that owns the decision, can be edited before approval, escalate to TC_ADMIN and expire.</span></div>
+                    <div><i class="bi bi-shield-lock"></i><span><strong>Least privilege.</strong> One Keycloak client per employee: SVC_READ
+                        plus exactly one write role. The ERP refuses anything else with HTTP 403.</span></div>
+                    <div><i class="bi bi-journal-check"></i><span><strong>Fully audited.</strong> Every step, lookup, token, proposal,
+                        decision and ERP call is recorded in append-only tables, and the ERP's own audit shows the service account.</span></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="tc-section" id="employees">
+        <h2 class="tc-h2">The AI employees</h2>
+        <div class="row g-4">
+            {% for x in employees %}{% set e = x.e %}
+            <div class="col-lg-6">
+                <div class="tc-module tc-employee">
+                    <div class="d-flex gap-3 align-items-start mb-3">
+                        <span class="tc-module-icon"><i class="bi {{ e.icon }}"></i></span>
+                        <div>
+                            <h3 class="h5 mb-0">{{ e.name }} · {{ e.title }}</h3>
+                            <div class="tc-muted small">Service account <code>service-account-{{ e.client_id }}</code></div>
+                        </div>
+                    </div>
+                    <p>{{ e.description }}</p>
+                    <dl class="tc-kv mb-3">
+                        <dt>Schedule</dt><dd><code>{{ x.cron }}</code> ({{ cfg.CLUB_TIMEZONE }}){% if x.next %}, next {{ x.next.strftime('%a %d %b %H:%M') }}{% endif %}</dd>
+                        <dt>Watch</dt><dd>{% if x.watch %}every {{ x.watch }} minutes - starts a run when its worklist changes{% else %}none{% endif %}</dd>
+                        <dt>Keycloak roles</dt><dd><span class="tc-chip">SVC_READ</span><span class="tc-chip tc-chip-amber">{{ e.write_role }}</span></dd>
+                        <dt>Reads</dt><dd>{% for code, name in x.reads %}<span class="tc-chip">{{ name }}</span>{% endfor %}</dd>
+                        <dt>May change</dt><dd>{% for w in e.writes %}<div>{{ w }}</div>{% endfor %}</dd>
+                        <dt>Approver</dt><dd>{{ e.approver_label }}</dd>
+                    </dl>
+                    <div class="fw-semibold small mb-1">Autonomy policy</div>
+                    <ul class="tc-rules small mb-3">{% for rule in e.autonomy %}<li>{{ rule }}</li>{% endfor %}</ul>
+                    <div class="fw-semibold small mb-1">Settings</div>
+                    <ul class="tc-rules small mb-3">{% for k, v in x.settings %}<li>{{ k }}: {{ v }}</li>{% endfor %}</ul>
+                    <div class="fw-semibold small mb-1">Read tools ({{ x.tools|length }})</div>
+                    <div>{% for t in x.tools %}<span class="tc-chip" title="{{ t.description }}">{{ t.name }}</span>{% endfor %}<span class="tc-chip tc-chip-green">submit_proposal</span></div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <section class="tc-section" id="run">
+        <h2 class="tc-h2">How a run works</h2>
+        <p>Every piece of work is one LangGraph thread, checkpointed in MySQL after every step - so a run can wait days for
+            an approval, survive restarts and be resumed by whichever process records the decision.</p>
+        <ol class="tc-steps">
+            <li><strong>Prepare</strong> - code reads the worklist from the ERP: items below reorder point that nothing covers yet,
+                or customers due a letter. Nothing to do means no model call and no cost.</li>
+            <li><strong>Investigate</strong> - Claude looks around with the employee's read tools: upcoming racedays and events,
+                price history, payment history, membership, prize money owed.</li>
+            <li><strong>Propose</strong> - Claude calls <code>submit_proposal</code> with structured output: quantities with reasons,
+                or the personal paragraph of each letter. It never writes to the ERP.</li>
+            <li><strong>Policy</strong> - code validates the proposal against the ERP's figures (caps, price tolerance, amounts quoted in
+                letters) and decides per action: automatic, approval by a named role, or skip.</li>
+            <li><strong>Act or wait</strong> - automatic actions go to the ERP at once as the employee's service account; the rest wait in
+                the inbox while the graph is paused with <code>interrupt()</code>.</li>
+            <li><strong>Report</strong> - approved actions are carried out (with the approver's edits), rejected and expired ones are
+                recorded, and the run closes with a summary and its full timeline.</li>
+        </ol>
+    </section>
+
+    <section class="tc-section" id="hitl">
+        <h2 class="tc-h2">Human in the loop</h2>
+        <div class="row g-4">
+            <div class="col-md-6 col-xl-3"><div class="tc-card p-3 h-100"><h3 class="h6"><i class="bi bi-inbox me-1"></i>Inbox by role</h3>
+                <p class="small mb-0">Each approval names the role that decides it - a buyer for requisitions, an AR manager for final
+                    notices and account holds. TC_AUDITOR sees everything and decides nothing.</p></div></div>
+            <div class="col-md-6 col-xl-3"><div class="tc-card p-3 h-100"><h3 class="h6"><i class="bi bi-pencil-square me-1"></i>Edit, then approve</h3>
+                <p class="small mb-0">The approver sees the AI's reasoning, the policy's reasons and every lookup behind it, and can change
+                    quantities or the letter before approving. Rejections need a reason.</p></div></div>
+            <div class="col-md-6 col-xl-3"><div class="tc-card p-3 h-100"><h3 class="h6"><i class="bi bi-arrow-up-right-circle me-1"></i>Escalation</h3>
+                <p class="small mb-0">An approval nobody picks up in time is escalated to TC_ADMIN; one that is still open at its expiry
+                    expires and the AI does not carry it out.</p></div></div>
+            <div class="col-md-6 col-xl-3"><div class="tc-card p-3 h-100"><h3 class="h6"><i class="bi bi-lock me-1"></i>Decided once</h3>
+                <p class="small mb-0">The first decision wins (guarded in SQL and by a trigger), a decided approval can never change,
+                    and a run is only ever advanced by one process at a time (MySQL named locks).</p></div></div>
+        </div>
+    </section>
+
+    <section class="tc-section" id="security">
+        <h2 class="tc-h2">Security &amp; audit</h2>
+        <div class="row g-4">
+            <div class="col-lg-6">
+                <ul class="tc-rules">
+                    <li><strong>People</strong> sign in with Keycloak (authorization code + PKCE S256, the shared <code>turfclub-web</code>
+                        client); their realm roles decide what they see and approve.</li>
+                    <li><strong>AI employees</strong> are confidential Keycloak clients (<code>ai-replenisher</code>, <code>ai-collections</code>)
+                        using client credentials. The ERP audits their changes as <code>service-account-ai-…</code>.</li>
+                    <li><strong>Least privilege</strong>: SVC_READ for the read APIs plus one write role -
+                        <code>SVC_REQUISITION_CREATE</code> guards <code>POST /api/v1/requisitions</code>,
+                        <code>SVC_ACCOUNT_HOLD</code> guards <code>POST /api/v1/parties/{id}/status</code>.</li>
+                    <li><strong>CSRF</strong> protection (Flask-WTF) on every approve, reject, run-now and switch.</li>
+                </ul>
+            </div>
+            <div class="col-lg-6">
+                <ul class="tc-rules">
+                    <li><strong>Append-only trail</strong> in the <code>workforce</code> schema: runs, steps, tool calls with the data the
+                        model saw, LLM usage and cost, approvals, actions and letters - guarded by MySQL triggers.</li>
+                    <li><strong>Write-ahead actions</strong>: each ERP write is recorded before the call; if a process stops mid-call the
+                        action is marked for a person to check instead of being repeated.</li>
+                    <li><strong>On / off switch</strong> per employee for TC_ADMIN, and a usage dashboard with cost, cache efficiency,
+                        autonomy rate and estimated hours saved.</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <section class="tc-section" id="architecture">
+        <h2 class="tc-h2">Architecture</h2>
+        <div class="tc-diagram">
+            {% if has_architecture %}
+            <img src="{{ url_for('static', filename='img/architecture.png') }}?v={{ app_version }}" alt="AI Workforce architecture">
+            {% else %}
+            <div class="tc-diagram-empty"><i class="bi bi-image fs-2 d-block mb-2"></i>
+                Put your architecture diagram at <code>workforce/workforce/app/static/img/architecture.png</code> and it appears here.</div>
+            {% endif %}
+        </div>
+    </section>
+
+    <section class="tc-section" id="technology">
+        <h2 class="tc-h2">Technology</h2>
+        <div class="row g-4">
+            <div class="col-lg-4">
+                <div class="tc-card p-3 h-100">
+                    <ul class="tc-rules small mb-0">
+                        <li>Python 3.12, Flask 3 (app factory, blueprints), Jinja, Bootstrap 5.3</li>
+                        <li>LangGraph state graphs with <code>interrupt()</code> / <code>Command(resume=…)</code></li>
+                        <li>MySQL checkpointer (PyMySQLSaver) in the <code>workforce</code> schema</li>
+                        <li>Claude on the Anthropic Messages API: tool use, forced tool choice, prompt caching</li>
+                        <li>APScheduler: cron, interval watches, escalation, leader election via MySQL named lock</li>
+                        <li>Keycloak 26: PKCE for people, client credentials per AI employee</li>
+                        <li>14 Spring Boot 3.5 ERP services on ports 8101-8114</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="col-lg-8">
+                <div class="tc-card">
+                    <table class="table tc-table small">
+                        <thead><tr><th>Python package</th><th>Version</th><th>What it does here</th></tr></thead>
+                        <tbody>
+                        {% for d in deps %}<tr><td><code>{{ d.name }}</code></td><td>{{ d.version }}</td><td>{{ d.purpose }}</td></tr>{% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}

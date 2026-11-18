@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Usage &amp; cost{% endblock %}
+{% block content %}
+<div class="container-xl">
+    <div class="tc-page-head d-flex flex-wrap justify-content-between align-items-end gap-3">
+        <div>
+            <h1>Usage &amp; cost</h1>
+            <p class="lead">What the AI Workforce cost, what it did, and how much of it needed a person - last {{ days }} days.</p>
+        </div>
+        <div class="d-flex gap-2">
+            {% for d in [1, 7, 30, 90] %}<a class="btn btn-sm {{ 'btn-primary' if d == days else 'btn-outline-primary' }}" href="?days={{ d }}">{{ d }}d</a>{% endfor %}
+            <a class="btn btn-sm btn-outline-primary" href="{{ url_for('usage.export', days=days) }}"><i class="bi bi-file-earmark-excel me-1"></i>Excel</a>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-lg-3"><div class="tc-stat tc-card"><div class="tc-stat-label">Cost</div><div class="tc-stat-value">{{ s.cost|money }}</div>
+            <div class="tc-stat-sub">{{ s.api_calls }} Messages API calls · {{ s.cost_per_action|money(4) }} per action</div></div></div>
+        <div class="col-6 col-lg-3"><div class="tc-stat tc-card"><div class="tc-stat-label">Runs</div><div class="tc-stat-value">{{ s.runs }}</div>
+            <div class="tc-stat-sub">{{ s.completed }} completed · {{ s.nothing }} nothing to do · {{ s.failed }} failed · {{ s.waiting }} waiting</div></div></div>
+        <div class="col-6 col-lg-3"><div class="tc-stat tc-card"><div class="tc-stat-label">Actions done</div><div class="tc-stat-value">{{ s.done }}</div>
+            <div class="tc-stat-sub">{{ s.autonomy_pct }}% without a person · {{ s.auto_done }} automatic · {{ s.approved_done }} approved</div></div></div>
+        <div class="col-6 col-lg-3"><div class="tc-stat tc-card"><div class="tc-stat-label">Time saved (estimate)</div><div class="tc-stat-value">{{ (s.minutes_saved / 60)|round(1) }} h</div>
+            <div class="tc-stat-sub">actions done × minutes a person needs for each</div></div></div>
+        <div class="col-6 col-lg-3"><div class="tc-stat tc-card"><div class="tc-stat-label">Approvals</div><div class="tc-stat-value">{{ s.approvals }}</div>
+            <div class="tc-stat-sub">{{ s.rejected }} rejected · {{ s.expired }} expired · {{ s.escalated }} escalated{% if s.avg_minutes is not none %} · {{ s.avg_minutes|round|int }} min to decide{% endif %}</div></div></div>
+        <div class="col-6 col-lg-3"><div class="tc-stat tc-card"><div class="tc-stat-label">Prompt cache</div><div class="tc-stat-value">{{ s.cache_hit_pct }}%</div>
+            <div class="tc-stat-sub">{{ s.cache_read|num }} cached of {{ (s.input_tokens + s.cache_write + s.cache_read)|num }} prompt tokens</div></div></div>
+        <div class="col-6 col-lg-3"><div class="tc-stat tc-card"><div class="tc-stat-label">Tokens</div><div class="tc-stat-value">{{ s.output_tokens|num }}</div>
+            <div class="tc-stat-sub">output · {{ s.input_tokens|num }} uncached input · {{ s.cache_write|num }} cache writes</div></div></div>
+        <div class="col-6 col-lg-3"><div class="tc-stat tc-card"><div class="tc-stat-label">Lookups</div><div class="tc-stat-value">{{ s.tool_calls }}</div>
+            <div class="tc-stat-sub">{{ s.tool_errors }} errors · {{ s.failed_actions }} failed ERP actions · {{ s.avg_latency|round|int }} ms per model call</div></div></div>
+    </div>
+
+    <div class="card tc-card mb-4">
+        <div class="card-header"><i class="bi bi-person-workspace me-1"></i>By AI employee</div>
+        {% set maxc = (by_employee|map(attribute='cost')|map('float')|max) if by_employee else 0 %}
+        <div class="table-responsive"><table class="table tc-table small">
+            <thead><tr><th>AI employee</th><th class="text-end">Runs</th><th class="text-end">Nothing to do</th><th class="text-end">Automatic</th><th class="text-end">Approved</th>
+                <th class="text-end">Rejected / expired</th><th class="text-end">Prompt tokens</th><th class="text-end">Output</th><th class="text-end">Cost</th><th style="width: 18%"></th></tr></thead>
+            <tbody>{% for r in by_employee %}<tr><td>{{ r.name }}</td><td class="text-end">{{ r.runs }}</td><td class="text-end">{{ r.nothing }}</td>
+                <td class="text-end">{{ r.auto_done }}</td><td class="text-end">{{ r.approved_done }}</td><td class="text-end">{{ r.not_approved }}</td>
+                <td class="text-end">{{ r.prompt_tokens|num }}</td><td class="text-end">{{ r.output_tokens|num }}</td><td class="text-end">{{ r.cost|money(4) }}</td>
+                <td><div class="tc-bar-track"><div class="tc-bar" style="width: {{ (100 * r.cost|float / maxc)|round(1) if maxc else 0 }}%"></div></div></td></tr>
+            {% else %}<tr><td colspan="10" class="tc-muted text-center py-3">No runs in this period.</td></tr>{% endfor %}</tbody>
+        </table></div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="card tc-card h-100">
+                <div class="card-header"><i class="bi bi-calendar3 me-1"></i>By day</div>
+                {% set maxd = (by_day|map(attribute='cost')|map('float')|max) if by_day else 0 %}
+                <table class="table tc-table small">
+                    <thead><tr><th>Day (UTC)</th><th class="text-end">Runs</th><th class="text-end">Calls</th><th class="text-end">Cost</th><th style="width: 35%"></th></tr></thead>
+                    <tbody>{% for d in by_day %}<tr><td>{{ d.day }}</td><td class="text-end">{{ d.runs }}</td><td class="text-end">{{ d.api_calls }}</td><td class="text-end">{{ d.cost|money(4) }}</td>
+                        <td><div class="tc-bar-track"><div class="tc-bar" style="width: {{ (100 * d.cost|float / maxd)|round(1) if maxd else 0 }}%"></div></div></td></tr>
+                    {% else %}<tr><td colspan="5" class="tc-muted text-center py-3">No model calls in this period.</td></tr>{% endfor %}</tbody>
+                </table>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card tc-card mb-4">
+                <div class="card-header"><i class="bi bi-cpu me-1"></i>By model</div>
+                <table class="table tc-table small"><thead><tr><th>Model</th><th class="text-end">Calls</th><th class="text-end">Cost</th></tr></thead>
+                    <tbody>{% for m in by_model %}<tr><td><code>{{ m.model }}</code></td><td class="text-end">{{ m.api_calls }}</td><td class="text-end">{{ m.cost|money(4) }}</td></tr>
+                    {% else %}<tr><td colspan="3" class="tc-muted text-center py-3">-</td></tr>{% endfor %}</tbody></table>
+            </div>
+            <div class="card tc-card">
+                <div class="card-header"><i class="bi bi-tools me-1"></i>Lookups by tool</div>
+                <table class="table tc-table small"><thead><tr><th>Tool</th><th>Employee</th><th class="text-end">Calls</th><th class="text-end">Errors</th><th class="text-end">Avg ms</th><th class="text-end">Rows</th></tr></thead>
+                    <tbody>{% for t in tools %}<tr><td><span class="tc-module-badge badge">{{ t.module_code }}</span> <code>{{ t.tool_name }}</code></td><td>{{ roster[t.employee_code].name if t.employee_code in roster else t.employee_code }}</td>
+                        <td class="text-end">{{ t.calls }}</td><td class="text-end">{{ t.errors }}</td><td class="text-end">{{ t.avg_ms }}</td><td class="text-end">{{ t.rows_returned|num }}</td></tr>
+                    {% else %}<tr><td colspan="6" class="tc-muted text-center py-3">-</td></tr>{% endfor %}</tbody></table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

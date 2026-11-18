@@ -1,0 +1,38 @@
+{# one AI employee: c = card dict from employees.routes._card #}
+{% from "macros.html" import avatar, badge %}
+{% set e = c.e %}{% set on = c.row.enabled %}
+<div class="card tc-card h-100 tc-employee">
+    <div class="card-body">
+        <div class="d-flex gap-3 align-items-start mb-3">
+            {{ avatar(e, on) }}
+            <div class="flex-grow-1">
+                <h2><a href="{{ url_for('employees.detail', code=e.code) }}" class="text-decoration-none">{{ e.name }}</a> <span class="tc-muted fw-normal">· {{ e.title }}</span></h2>
+                <div class="small">{% if on %}<span class="tc-chip tc-chip-green">On duty</span>{% else %}<span class="tc-chip">Switched off</span>{% endif %}
+                    {% if c.stats.pending %}<span class="tc-chip tc-chip-amber">{{ c.stats.pending }} waiting for approval</span>{% endif %}</div>
+            </div>
+            <div class="d-flex flex-column gap-2 align-items-end">
+                {% if e.can_operate(user) and on %}
+                <form method="post" action="{{ url_for('employees.run_now', code=e.code) }}">{{ form.csrf_token }}
+                    <button class="btn btn-sm btn-primary"><i class="bi bi-play-fill me-1"></i>Run now</button></form>
+                {% endif %}
+                {% if user.is_admin %}
+                <form method="post" action="{{ url_for('employees.toggle', code=e.code) }}">{{ form.csrf_token }}
+                    <button class="btn btn-sm btn-outline-primary">{% if on %}<i class="bi bi-pause-fill me-1"></i>Switch off{% else %}<i class="bi bi-power me-1"></i>Switch on{% endif %}</button></form>
+                {% endif %}
+            </div>
+        </div>
+        <p class="small">{{ e.description }}</p>
+        <dl class="tc-kv mb-3">
+            <dt>Service account</dt><dd><code>{{ e.client_id }}</code> · <span class="tc-chip">SVC_READ</span><span class="tc-chip tc-chip-amber">{{ e.write_role }}</span></dd>
+            <dt>Schedule</dt><dd><code>{{ c.cron }}</code>{% if c.next %} · next {{ c.next.strftime('%a %d %b %H:%M') }}{% endif %}</dd>
+            <dt>Watch</dt><dd>{% if c.watch %}every {{ c.watch }} min (on a change in the ERP){% else %}-{% endif %}</dd>
+            <dt>Approver</dt><dd>{{ e.approver_label }}</dd>
+            <dt>Scheduler here</dt><dd>{{ c.scheduler }}</dd>
+            <dt>Last 30 days</dt><dd>{{ c.stats.runs or 0 }} runs · {{ c.stats.done or 0 }} actions ({{ c.stats.auto_done or 0 }} automatic) · {{ c.stats.cost|money(4) }}</dd>
+            <dt>Last run</dt><dd>{% if c.stats.last %}<a href="{{ url_for('activity.run', run_id=c.stats.last.id) }}">#{{ c.stats.last.id }}</a> {{ badge(c.stats.last.status) }} {{ c.stats.last.created_at|ago }}{% else %}never{% endif %}</dd>
+        </dl>
+        <div class="fw-semibold small mb-1">Autonomy policy</div>
+        <ul class="tc-rules small mb-2">{% for rule in e.autonomy %}<li>{{ rule }}</li>{% endfor %}</ul>
+        <div class="small">{% for k, v in c.settings %}<span class="tc-chip">{{ k }}: {{ v }}</span>{% endfor %}</div>
+    </div>
+</div>

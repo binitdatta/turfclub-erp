@@ -263,6 +263,14 @@
       {
         "name": "SVC_READ",
         "description": "Service account may call read-only APIs"
+      },
+      {
+        "name": "SVC_REQUISITION_CREATE",
+        "description": "Service account may create and submit purchase requisitions (POST /api/v1/requisitions)"
+      },
+      {
+        "name": "SVC_ACCOUNT_HOLD",
+        "description": "Service account may place or lift an account hold (POST /api/v1/parties/{id}/status)"
       }
     ]
   },
@@ -293,7 +301,8 @@
         "http://localhost:8112/*",
         "http://localhost:8113/*",
         "http://localhost:8114/*",
-        "http://localhost:8120/*"
+        "http://localhost:8120/*",
+        "http://localhost:8121/*"
       ],
       "webOrigins": [
         "+"
@@ -961,6 +970,90 @@
           }
         }
       ]
+    },
+    {
+      "clientId": "ai-replenisher",
+      "name": "AI Stores Replenisher (AI Workforce)",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "ai-replenisher-secret",
+      "protocol": "openid-connect",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "realm-roles-flat",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "multivalued": "true",
+            "claim.name": "roles",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "turfclub-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "turfclub-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "ai-collections",
+      "name": "AI Collections Officer (AI Workforce)",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "ai-collections-secret",
+      "protocol": "openid-connect",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "realm-roles-flat",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "multivalued": "true",
+            "claim.name": "roles",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "turfclub-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "turfclub-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
     }
   ],
   "users": [
@@ -1314,6 +1407,24 @@
       "serviceAccountClientId": "svc-chatbot",
       "realmRoles": [
         "SVC_READ"
+      ]
+    },
+    {
+      "username": "service-account-ai-replenisher",
+      "enabled": true,
+      "serviceAccountClientId": "ai-replenisher",
+      "realmRoles": [
+        "SVC_READ",
+        "SVC_REQUISITION_CREATE"
+      ]
+    },
+    {
+      "username": "service-account-ai-collections",
+      "enabled": true,
+      "serviceAccountClientId": "ai-collections",
+      "realmRoles": [
+        "SVC_READ",
+        "SVC_ACCOUNT_HOLD"
       ]
     }
   ]

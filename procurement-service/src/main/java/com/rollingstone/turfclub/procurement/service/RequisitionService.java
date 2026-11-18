@@ -30,6 +30,10 @@ import com.rollingstone.turfclub.procurement.repository.RequisitionLineRepositor
 import com.rollingstone.turfclub.procurement.repository.RequisitionRepository;
 
 import jakarta.persistence.EntityManager;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 
 /**
  * Purchase requisitions (REQ-YYYY-nnnnnn): DRAFT (lines change) -> SUBMITTED -> APPROVED / REJECTED (SUBMITTED can be
@@ -43,6 +47,12 @@ public class RequisitionService {
     public static final String PREFIX = "REQ";
 
     public record RequisitionFilter(String q, String status, LocalDate from, LocalDate to) {
+    }
+
+    /** POST /api/v1/requisitions: a requisition with its lines, submitted for approval in one transaction. */
+    public record RequisitionRequest(@NotNull(message = "requesterPartyId is required") Long requesterPartyId,
+                                     LocalDate requestedOn,
+                                     @NotEmpty(message = "at least one line is required") @Size(max = 200) List<@Valid RequisitionLineForm> lines) {
     }
 
     private final RequisitionRepository repository;
@@ -121,6 +131,21 @@ public class RequisitionService {
             lineRepository.save(l);
         }
         return r;
+    }
+
+    /** Creates the requisition, adds every line and submits it (status SUBMITTED) - all or nothing. */
+    @Transactional
+    public PurchaseRequisition createSubmitted(RequisitionRequest request) {
+        RequisitionForm form = new RequisitionForm();
+        form.setRequesterPartyId(request.requesterPartyId());
+        form.setRequestedOn(request.requestedOn());
+        form.setFromReorder(false);
+        PurchaseRequisition r = create(form);
+        for (RequisitionLineForm line : request.lines()) {
+            addLine(r.getId(), line);
+        }
+        entityManager.flush();
+        return changeStatus(r.getId(), "SUBMIT", get(r.getId()).getVersionNo());
     }
 
     @Transactional

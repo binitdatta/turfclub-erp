@@ -1,0 +1,21 @@
+{% macro badge(status) -%}
+<span class="badge text-bg-{{ status|status_class }}">{{ status|label }}</span>
+{%- endmacro %}
+
+{% macro avatar(e, enabled=True) -%}
+<span class="tc-avatar"><i class="bi {{ e.icon }}"></i><span class="tc-dot {{ 'tc-dot-on' if enabled else 'tc-dot-off' }}"></span></span>
+{%- endmacro %}
+
+{% macro who(e) -%}
+<strong>{{ e.name }}</strong> <span class="tc-muted">· {{ e.title }}</span>
+{%- endmacro %}
+
+{% macro trigger(r) -%}
+{% if r.trigger_type == 'SCHEDULE' %}<i class="bi bi-alarm me-1"></i>Schedule
+{%- elif r.trigger_type == 'WATCH' %}<i class="bi bi-broadcast me-1"></i>Watch
+{%- else %}<i class="bi bi-hand-index me-1"></i>{{ r.triggered_by }}{% endif %}
+{%- endmacro %}
+
+{% macro empty(text, icon='bi-check2-circle') -%}
+<div class="text-center tc-muted py-4"><i class="bi {{ icon }} fs-3 d-block mb-1"></i>{{ text }}</div>
+{%- endmacro %}

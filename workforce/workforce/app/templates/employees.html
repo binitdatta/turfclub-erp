@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}AI employees{% endblock %}
+{% block content %}
+<div class="container-xl">
+    <div class="tc-page-head">
+        <h1>AI employees</h1>
+        <p class="lead">Who works for the club, with which service account, when, and what they may do without asking.</p>
+    </div>
+    <div class="row g-4">
+        {% for c in cards %}<div class="col-lg-6">{% include "_employee_card.html" %}</div>{% endfor %}
+    </div>
+</div>
+{% endblock %}
