@@ -47,10 +47,21 @@ AI_EMPLOYEES = [
     # client id, name, write roles
     ("ai-replenisher", "AI Stores Replenisher", ["SVC_REQUISITION_CREATE"]),
     ("ai-collections", "AI Collections Officer", ["SVC_ACCOUNT_HOLD"]),
+    ("ai-steward-aide", "AI Raceday Steward's Aide", ["SVC_ENTRY_SCRATCH"]),
+    ("ai-ap-clerk", "AI Accounts Payable Clerk", ["SVC_AP_INVOICE_STATUS"]),
+    ("ai-reconciler", "AI Treasury Reconciler", ["SVC_BANK_RECON"]),
+    ("ai-membership", "AI Membership Officer", ["SVC_MEMBER_SUSPEND"]),
+    ("ai-licensing", "AI Licensing Officer", []),            # read only: it writes letters, never to the ERP
+    ("ai-events", "AI Events Coordinator", []),              # read only
 ]
 AI_WRITE_ROLES = [
     ("SVC_REQUISITION_CREATE", "Service account may create and submit purchase requisitions (POST /api/v1/requisitions)"),
     ("SVC_ACCOUNT_HOLD", "Service account may place or lift an account hold (POST /api/v1/parties/{id}/status)"),
+    ("SVC_ENTRY_SCRATCH", "Service account may scratch a race entry (POST /api/v1/races/{raceId}/entries/{entryId}/scratch)"),
+    ("SVC_AP_INVOICE_STATUS", "Service account may approve / reopen / void a supplier invoice (POST /api/v1/invoices/{id}/status)"),
+    ("SVC_BANK_RECON", "Service account may match bank statement lines and send bank charges to the GL "
+                       "(POST /api/v1/reconciliations/{id}/matches, /api/v1/bank-transactions/{id}/post-to-gl)"),
+    ("SVC_MEMBER_SUSPEND", "Service account may suspend a membership (POST /api/v1/members/{id}/suspend)"),
 ]
 
 # Service clients that are allowed to post accounting events to the GL (everything but GL itself)

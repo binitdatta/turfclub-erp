@@ -1,7 +1,8 @@
 {% extends "base.html" %}
 {% from "macros.html" import badge, avatar, trigger %}
 {% block title %}{{ ap.title }}{% endblock %}
-{% block head %}{% if ap.status != 'PENDING' and run and run.status == 'RUNNING' %}<meta http-equiv="refresh" content="4">{% endif %}{% endblock %}
+{# refresh while an approved action is still being carried out (the decision resumes the run in the background) #}
+{% block head %}{% if (ap.status == 'APPROVED' and not action) or (ap.status != 'PENDING' and run and run.status == 'RUNNING') %}<meta http-equiv="refresh" content="3">{% endif %}{% endblock %}
 {% block content %}
 {% set p = edited or payload %}<div class="container-xl">
     <div class="tc-page-head d-flex gap-3 align-items-start">
@@ -73,7 +74,7 @@
                 <div class="card-body">
                     {% include "payloads/" ~ ap.kind|lower ~ ".html" ignore missing with context %}
                     {% if p.body %}<div class="tc-letter">{{ p.body }}</div>{% endif %}
-                    {% if p.reason and ap.kind == 'PLACE_HOLD' %}<p class="mb-0"><strong>Reason recorded:</strong> {{ p.reason }}</p>{% endif %}
+                    {% if p.reason %}<p class="mb-0"><strong>Reason recorded:</strong> {{ p.reason }}</p>{% endif %}
                     {% if ap.status == 'PENDING' %}<p class="tc-muted small mt-3 mb-0">Only a <span class="tc-chip">{{ ap.required_role }}</span> can decide this.</p>{% endif %}
                 </div>
             </div>

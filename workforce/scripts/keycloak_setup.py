@@ -2,10 +2,12 @@
 """Adds the AI Workforce to an EXISTING turfclub realm (Keycloak's --import-realm skips a realm that already exists, so
 a realm imported before Stage 10 lacks it). Idempotent - safe to run again.
 
-  * realm roles SVC_REQUISITION_CREATE and SVC_ACCOUNT_HOLD
-  * confidential clients ai-replenisher and ai-collections (client credentials, secret <client>-secret), with the same
+  * the AI write roles: SVC_REQUISITION_CREATE, SVC_ACCOUNT_HOLD, SVC_ENTRY_SCRATCH, SVC_AP_INVOICE_STATUS,
+    SVC_BANK_RECON, SVC_MEMBER_SUSPEND
+  * one confidential client per AI employee - ai-replenisher, ai-collections, ai-steward-aide, ai-ap-clerk,
+    ai-reconciler, ai-membership, ai-licensing, ai-events (client credentials, secret <client>-secret), with the same
     protocol mappers as the other service clients (flat roles claim, ERP audience)
-  * their service accounts get SVC_READ + exactly one write role
+  * their service accounts get SVC_READ + at most one write role (ai-licensing and ai-events: SVC_READ only)
   * http://localhost:8121/* as a redirect URI of turfclub-web (people sign in to the workforce app with PKCE)
   * then it proves it: a client-credentials token for each AI employee, and the roles inside it
 

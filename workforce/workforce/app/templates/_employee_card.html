@@ -23,7 +23,7 @@
         </div>
         <p class="small">{{ e.description }}</p>
         <dl class="tc-kv mb-3">
-            <dt>Service account</dt><dd><code>{{ e.client_id }}</code> · <span class="tc-chip">SVC_READ</span><span class="tc-chip tc-chip-amber">{{ e.write_role }}</span></dd>
+            <dt>Service account</dt><dd><code>{{ e.client_id }}</code> · <span class="tc-chip">SVC_READ</span>{% if e.write_role %}<span class="tc-chip tc-chip-amber">{{ e.write_role }}</span>{% else %}<span class="tc-chip">read only</span>{% endif %}</dd>
             <dt>Schedule</dt><dd><code>{{ c.cron }}</code>{% if c.next %} · next {{ c.next.strftime('%a %d %b %H:%M') }}{% endif %}</dd>
             <dt>Watch</dt><dd>{% if c.watch %}every {{ c.watch }} min (on a change in the ERP){% else %}-{% endif %}</dd>
             <dt>Approver</dt><dd>{{ e.approver_label }}</dd>

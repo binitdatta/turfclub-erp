@@ -1,0 +1,6 @@
+{# payload of a TRAINER_NOTICE action (Nova) #}
+<dl class="tc-kv mb-3">
+    <dt>Runner</dt><dd>{{ p.horse }} · {{ p.race }}</dd>
+    <dt>Problems</dt><dd>{% for x in p.problems %}<div>{{ x }}</div>{% endfor %}</dd>
+</dl>
+{% include "payloads/_notice.html" %}

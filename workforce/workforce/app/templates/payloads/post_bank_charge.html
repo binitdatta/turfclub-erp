@@ -1,0 +1,6 @@
+{# payload of a POST_BANK_CHARGE action (Theo) #}
+<dl class="tc-kv mb-3">
+    <dt>Statement line</dt><dd>{{ p.bankReference }} · {{ p.valueDate }} · {{ p.amount|money }}{% if p.description %} · {{ p.description }}{% endif %}</dd>
+    <dt>Bank account</dt><dd>{{ p.bankAccount }}</dd>
+    <dt>Effect</dt><dd>A <strong>{{ p.eventType|label }}</strong> accounting event is sent to the GL as <code>service-account-ai-reconciler</code>; the line is matched once the GL has posted it.</dd>
+</dl>

@@ -1,0 +1,5 @@
+{# shared head of a message action: p.partyName / p.recipient / p.subject #}
+<dl class="tc-kv mb-3">
+    <dt>To</dt><dd>{{ p.partyName }} · {{ p.recipient or 'no e-mail address on file' }}</dd>
+    {% if p.subject and not can_decide %}<dt>Subject</dt><dd>{{ p.subject }}</dd>{% endif %}
+</dl>

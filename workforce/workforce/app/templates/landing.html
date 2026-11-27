@@ -89,7 +89,7 @@
                     <dl class="tc-kv mb-3">
                         <dt>Schedule</dt><dd><code>{{ x.cron }}</code> ({{ cfg.CLUB_TIMEZONE }}){% if x.next %}, next {{ x.next.strftime('%a %d %b %H:%M') }}{% endif %}</dd>
                         <dt>Watch</dt><dd>{% if x.watch %}every {{ x.watch }} minutes - starts a run when its worklist changes{% else %}none{% endif %}</dd>
-                        <dt>Keycloak roles</dt><dd><span class="tc-chip">SVC_READ</span><span class="tc-chip tc-chip-amber">{{ e.write_role }}</span></dd>
+                        <dt>Keycloak roles</dt><dd><span class="tc-chip">SVC_READ</span>{% if e.write_role %}<span class="tc-chip tc-chip-amber">{{ e.write_role }}</span>{% else %}<span class="tc-chip">read only</span>{% endif %}</dd>
                         <dt>Reads</dt><dd>{% for code, name in x.reads %}<span class="tc-chip">{{ name }}</span>{% endfor %}</dd>
                         <dt>May change</dt><dd>{% for w in e.writes %}<div>{{ w }}</div>{% endfor %}</dd>
                         <dt>Approver</dt><dd>{{ e.approver_label }}</dd>
@@ -151,11 +151,11 @@
                 <ul class="tc-rules">
                     <li><strong>People</strong> sign in with Keycloak (authorization code + PKCE S256, the shared <code>turfclub-web</code>
                         client); their realm roles decide what they see and approve.</li>
-                    <li><strong>AI employees</strong> are confidential Keycloak clients (<code>ai-replenisher</code>, <code>ai-collections</code>)
+                    <li><strong>AI employees</strong> are confidential Keycloak clients ({% for x in employees %}<code>{{ x.e.client_id }}</code>{% if not loop.last %}, {% endif %}{% endfor %})
                         using client credentials. The ERP audits their changes as <code>service-account-ai-…</code>.</li>
-                    <li><strong>Least privilege</strong>: SVC_READ for the read APIs plus one write role -
-                        <code>SVC_REQUISITION_CREATE</code> guards <code>POST /api/v1/requisitions</code>,
-                        <code>SVC_ACCOUNT_HOLD</code> guards <code>POST /api/v1/parties/{id}/status</code>.</li>
+                    <li><strong>Least privilege</strong>: SVC_READ for the read APIs plus at most one write role, checked by the ERP
+                        itself ({% for x in employees if x.e.write_role %}<code>{{ x.e.write_role }}</code>{% if not loop.last %}, {% endif %}{% endfor %});
+                        {% for x in employees if not x.e.write_role %}{{ x.e.name }}{% if not loop.last %} and {% endif %}{% endfor %} can only read.</li>
                     <li><strong>CSRF</strong> protection (Flask-WTF) on every approve, reject, run-now and switch.</li>
                 </ul>
             </div>

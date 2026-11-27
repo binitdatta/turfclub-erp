@@ -1,0 +1,6 @@
+{# payload of a SUPPLIER_QUERY action (Ava) #}
+<dl class="tc-kv mb-3">
+    <dt>Invoice</dt><dd>{{ p.invoiceNumber }} · {{ p.amount|money }}</dd>
+    {% if p.problems %}<dt>ERP match</dt><dd>{% for x in p.problems %}<div>{{ x }}</div>{% endfor %}</dd>{% endif %}
+</dl>
+{% include "payloads/_notice.html" %}

@@ -271,6 +271,22 @@
       {
         "name": "SVC_ACCOUNT_HOLD",
         "description": "Service account may place or lift an account hold (POST /api/v1/parties/{id}/status)"
+      },
+      {
+        "name": "SVC_ENTRY_SCRATCH",
+        "description": "Service account may scratch a race entry (POST /api/v1/races/{raceId}/entries/{entryId}/scratch)"
+      },
+      {
+        "name": "SVC_AP_INVOICE_STATUS",
+        "description": "Service account may approve / reopen / void a supplier invoice (POST /api/v1/invoices/{id}/status)"
+      },
+      {
+        "name": "SVC_BANK_RECON",
+        "description": "Service account may match bank statement lines and send bank charges to the GL (POST /api/v1/reconciliations/{id}/matches, /api/v1/bank-transactions/{id}/post-to-gl)"
+      },
+      {
+        "name": "SVC_MEMBER_SUSPEND",
+        "description": "Service account may suspend a membership (POST /api/v1/members/{id}/suspend)"
       }
     ]
   },
@@ -1054,6 +1070,258 @@
           }
         }
       ]
+    },
+    {
+      "clientId": "ai-steward-aide",
+      "name": "AI Raceday Steward's Aide (AI Workforce)",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "ai-steward-aide-secret",
+      "protocol": "openid-connect",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "realm-roles-flat",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "multivalued": "true",
+            "claim.name": "roles",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "turfclub-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "turfclub-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "ai-ap-clerk",
+      "name": "AI Accounts Payable Clerk (AI Workforce)",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "ai-ap-clerk-secret",
+      "protocol": "openid-connect",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "realm-roles-flat",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "multivalued": "true",
+            "claim.name": "roles",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "turfclub-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "turfclub-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "ai-reconciler",
+      "name": "AI Treasury Reconciler (AI Workforce)",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "ai-reconciler-secret",
+      "protocol": "openid-connect",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "realm-roles-flat",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "multivalued": "true",
+            "claim.name": "roles",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "turfclub-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "turfclub-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "ai-membership",
+      "name": "AI Membership Officer (AI Workforce)",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "ai-membership-secret",
+      "protocol": "openid-connect",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "realm-roles-flat",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "multivalued": "true",
+            "claim.name": "roles",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "turfclub-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "turfclub-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "ai-licensing",
+      "name": "AI Licensing Officer (AI Workforce)",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "ai-licensing-secret",
+      "protocol": "openid-connect",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "realm-roles-flat",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "multivalued": "true",
+            "claim.name": "roles",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "turfclub-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "turfclub-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "ai-events",
+      "name": "AI Events Coordinator (AI Workforce)",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "ai-events-secret",
+      "protocol": "openid-connect",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "realm-roles-flat",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "multivalued": "true",
+            "claim.name": "roles",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "turfclub-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "turfclub-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
     }
   ],
   "users": [
@@ -1425,6 +1693,58 @@
       "realmRoles": [
         "SVC_READ",
         "SVC_ACCOUNT_HOLD"
+      ]
+    },
+    {
+      "username": "service-account-ai-steward-aide",
+      "enabled": true,
+      "serviceAccountClientId": "ai-steward-aide",
+      "realmRoles": [
+        "SVC_READ",
+        "SVC_ENTRY_SCRATCH"
+      ]
+    },
+    {
+      "username": "service-account-ai-ap-clerk",
+      "enabled": true,
+      "serviceAccountClientId": "ai-ap-clerk",
+      "realmRoles": [
+        "SVC_READ",
+        "SVC_AP_INVOICE_STATUS"
+      ]
+    },
+    {
+      "username": "service-account-ai-reconciler",
+      "enabled": true,
+      "serviceAccountClientId": "ai-reconciler",
+      "realmRoles": [
+        "SVC_READ",
+        "SVC_BANK_RECON"
+      ]
+    },
+    {
+      "username": "service-account-ai-membership",
+      "enabled": true,
+      "serviceAccountClientId": "ai-membership",
+      "realmRoles": [
+        "SVC_READ",
+        "SVC_MEMBER_SUSPEND"
+      ]
+    },
+    {
+      "username": "service-account-ai-licensing",
+      "enabled": true,
+      "serviceAccountClientId": "ai-licensing",
+      "realmRoles": [
+        "SVC_READ"
+      ]
+    },
+    {
+      "username": "service-account-ai-events",
+      "enabled": true,
+      "serviceAccountClientId": "ai-events",
+      "realmRoles": [
+        "SVC_READ"
       ]
     }
   ]

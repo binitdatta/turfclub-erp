@@ -134,9 +134,9 @@ def test_activity_run_letters_and_usage(app, fake_llm, erp):
     assert usage.status_code == 200 and "Cleo - AI Collections Officer" in usage.get_data(as_text=True)
     xlsx = c.get("/usage/export.xlsx")
     assert xlsx.status_code == 200 and xlsx.data[:2] == b"PK"
-    steward = app.test_client()
-    login(steward, "steward")
-    assert steward.get("/activity").status_code == 403
+    tote = app.test_client()
+    login(tote, "tote")                                   # wagering has no AI employee
+    assert tote.get("/activity").status_code == 403
 
 
 def test_inbox_badge_counts_pending(app, fake_llm):

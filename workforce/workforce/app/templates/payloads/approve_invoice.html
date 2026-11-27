@@ -1,0 +1,15 @@
+{# payload of an APPROVE_INVOICE action (Ava) #}
+<dl class="tc-kv mb-3">
+    <dt>Invoice</dt><dd>{{ p.invoiceNumber }} ({{ p.reference }}) from {{ p.supplier }}</dd>
+    <dt>Gross</dt><dd>{{ p.grossAmount|money }}{% if p.dueDate %}, due {{ p.dueDate }}{% endif %}</dd>
+    <dt>Purchase order</dt><dd>{{ p.poNumber or 'none' }}</dd>
+    <dt>Effect</dt><dd>Status <strong>DRAFT &rarr; APPROVED</strong> in accounts payable as <code>service-account-ai-ap-clerk</code>; an AP user still posts and pays it.</dd>
+</dl>
+{% if p.match %}<div class="table-responsive mb-3"><table class="table tc-table small">
+    <thead><tr><th>PO line</th><th class="text-end">Received</th><th class="text-end">Invoiced elsewhere</th><th class="text-end">Open</th><th class="text-end">This invoice</th><th class="text-end">Limit</th><th></th></tr></thead>
+    <tbody>{% for r in p.match %}<tr><td>{{ r.poLine }} <span class="tc-muted">{{ r.description }}</span></td>
+        <td class="text-end">{{ r.received|money }}</td><td class="text-end">{{ r.invoicedElsewhere|money }}</td><td class="text-end">{{ r.open|money }}</td>
+        <td class="text-end fw-semibold">{{ r.thisInvoice|money }}</td><td class="text-end tc-muted">{{ r.limit|money }}</td>
+        <td>{% if r.ok %}<i class="bi bi-check2 text-success"></i>{% else %}<i class="bi bi-exclamation-triangle text-danger"></i>{% endif %}</td></tr>{% endfor %}</tbody>
+</table></div>{% endif %}
+{% if p.possibleDuplicates %}<div class="small mb-3"><strong>Possible duplicates:</strong> {% for x in p.possibleDuplicates %}{{ x.invoiceNumber }} ({{ x.invoiceDate }}, {{ x.grossAmount|money }}, {{ x.status }} - {{ x.why }}){% if not loop.last %}; {% endif %}{% endfor %}</div>{% endif %}

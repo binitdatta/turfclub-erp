@@ -1,0 +1,8 @@
+{# payload of a SCRATCH_RUNNER action (Nova) #}
+<dl class="tc-kv mb-3">
+    <dt>Runner</dt><dd>{{ p.horse }} · {{ p.race }}{% if p.meetingCode %} ({{ p.meetingCode }}){% endif %}</dd>
+    {% if p.trainer or p.jockey %}<dt>Connections</dt><dd>{% if p.trainer %}trainer {{ p.trainer }}{% endif %}{% if p.jockey %} · jockey {{ p.jockey }}{% endif %}</dd>{% endif %}
+    {% if p.problems %}<dt>Pre-race checks</dt><dd>{% for x in p.problems %}<div>{{ x }}</div>{% endfor %}</dd>{% endif %}
+    {% if p.scratchDeadline %}<dt>Scratch deadline</dt><dd>{{ p.scratchDeadline|replace('T', ' ') }}</dd>{% endif %}
+    <dt>Effect</dt><dd>The entry is set to <strong>SCRATCHED</strong> in race operations as <code>service-account-ai-steward-aide</code>; entry fees are not refunded.</dd>
+</dl>

@@ -1,0 +1,8 @@
+{# payload of a MATCH_BANK_LINE action (Theo) #}
+<dl class="tc-kv mb-3">
+    <dt>Statement line</dt><dd>{{ p.bankReference }} · {{ p.valueDate }} · {{ p.amount|money }}{% if p.description %} · {{ p.description }}{% endif %}</dd>
+    <dt>Bank account</dt><dd>{{ p.bankAccount }}</dd>
+    {% if p.journalNo %}<dt>GL line</dt><dd>{{ p.journalNo }} ({{ p.journalDate }}){% if p.sourceModule %} · {{ p.sourceModule }} {{ p.sourceReference }}{% endif %}{% if p.glDescription %} · {{ p.glDescription }}{% endif %}</dd>
+    <dt>Candidates</dt><dd>{{ p.candidates }} GL line(s) with the same amount</dd>
+    <dt>Effect</dt><dd>Matched in the open reconciliation as <code>service-account-ai-reconciler</code>; treasury completes the reconciliation.</dd>{% endif %}
+</dl>

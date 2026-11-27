@@ -1,0 +1,6 @@
+{# payload of a LICENCE_URGENT action (Lena) #}
+<dl class="tc-kv mb-3">
+    <dt>Licence</dt><dd>{{ p.licenceType|label }} licence {{ p.licenceNo }} · valid until {{ p.validTo }}</dd>
+    <dt>Engaged after</dt><dd>{% for x in p.engagements %}<div>{{ x.meetingDate }} {{ x.meetingCode }} {{ x.race }}: {{ x.horse }}</div>{% endfor %}</dd>
+</dl>
+{% include "payloads/_notice.html" %}

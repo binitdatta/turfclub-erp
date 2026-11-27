@@ -1,0 +1,6 @@
+{# payload of a RENEWAL_REMINDER action (Iris) #}
+<dl class="tc-kv mb-3">
+    <dt>Member</dt><dd>{{ p.partyName }} ({{ p.memberNumber }}) · {{ p.plan }}</dd>
+    <dt>Expires</dt><dd>{{ p.expiresOn }} · annual fee {{ p.amount|money }}</dd>
+</dl>
+{% include "payloads/_notice.html" %}
