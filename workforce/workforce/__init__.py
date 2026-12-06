@@ -74,11 +74,12 @@ def create_app(config: Config | None = None, **overrides) -> Flask:
 
     from .app.activity.routes import bp as activity_bp
     from .app.auth.routes import bp as auth_bp
+    from .app.calls.routes import bp as calls_bp
     from .app.employees.routes import bp as employees_bp
     from .app.home.routes import bp as home_bp
     from .app.inbox.routes import bp as inbox_bp
     from .app.usage.routes import bp as usage_bp
-    for bp in (home_bp, auth_bp, inbox_bp, employees_bp, activity_bp, usage_bp):
+    for bp in (home_bp, auth_bp, inbox_bp, employees_bp, activity_bp, calls_bp, usage_bp):
         app.register_blueprint(bp)
 
     from .app.auth.session import current_user

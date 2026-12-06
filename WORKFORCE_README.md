@@ -255,7 +255,20 @@ draft quotes any price but the event's, it is flagged."
 2. Open any run: the **Timeline** shows every step of the LangGraph graph; **Lookups** shows each tool call with the
    exact data Claude saw (click one for the JSON); **Messages API calls** shows tokens and cost.
 3. **http://localhost:8121/usage** - cost per employee, cache savings, and the **Excel** export.
-4. In the ERP, every row an AI employee changed carries its service account (`service-account-ai-ap-clerk`, ...) as
+4. **http://localhost:8121/api-calls** - *the gut of the system*: every HTTP call the AI employees made to the Claude
+   Messages API, exactly as it travelled. Open a run of Nova or Rex and click **API call #...** next to a model round,
+   then walk the audience through the numbered cards:
+   * **1 - The HTTP request**: `POST .../v1/messages`, the headers (`anthropic-version`, the redacted API key).
+   * **2 - Anatomy**: the settings (`model`, `max_tokens`, `stream`), the system prompt (the employee's `prompt.md`,
+     marked for prompt caching), the tools Claude may call, and the conversation - the green rows are what is new
+     since the previous call. *"The API is stateless: every call sends the whole conversation again."*
+   * **3 - The body**: *Readable* shows every value in full, *Raw bytes as sent* is the one line of JSON on the wire.
+   * **4/5 - The response**: the `request-id`, the rate-limit headers, and each streamed event (`message_start`,
+     `content_block_delta`, ... `message_delta` with the stop reason and token usage).
+   * **6 - The assembled message**: `stop_reason: tool_use` - Claude asked for a tool; *Next call* shows the tool
+     result going back in the following request.
+   * **As curl** replays the same request from a terminal; **Exchange .json** downloads the whole call.
+5. In the ERP, every row an AI employee changed carries its service account (`service-account-ai-ap-clerk`, ...) as
    `updated_by`, and the ERP's own audit trail (`audit_compliance.audit_event`) records it - the ERP knows exactly
    which AI employee did what, independently of the workforce app.
 
@@ -330,4 +343,5 @@ working, not a fault.
 | `WORKFORCE_README.md` | This guide |
 | `scripts/reset-workforce-demo.sh` | The reset: stop, save and empty the workforce history, stage, start |
 | `database/sql/33_workforce_demo.sql` | The staging procedure; can also be run on its own: `mysql -uroot -p < database/sql/33_workforce_demo.sql` |
-| `workforce/README.md` | How the AI Workforce is built: engine, policies, security, settings |
+| `workforce/README.md` | How the AI Workforce is built: engine, policies, security, settings, the wire capture |
+| `database/sql/34_workforce_api_capture.sql` | The `api_exchange` table behind **API calls**; the reset re-applies it |

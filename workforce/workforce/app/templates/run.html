@@ -107,12 +107,16 @@
         <div class="card-header"><i class="bi bi-cpu me-1"></i>Messages API calls</div>
         {% if usage %}
         <div class="table-responsive"><table class="table tc-table small">
-            <thead><tr><th>Round</th><th>When</th><th class="text-end">Input</th><th class="text-end">Cache write</th><th class="text-end">Cache read</th><th class="text-end">Output</th><th>Stop</th><th class="text-end">ms</th><th class="text-end">Cost</th><th>Request id</th></tr></thead>
+            <thead><tr><th>Round</th><th>When</th><th class="text-end">Input</th><th class="text-end">Cache write</th><th class="text-end">Cache read</th><th class="text-end">Output</th><th>Stop</th><th class="text-end">ms</th><th class="text-end">Cost</th><th>Message id</th><th>On the wire</th></tr></thead>
             <tbody>{% for u in usage %}<tr><td>{{ u.round_no }}</td><td>{{ u.created_at|dt('%H:%M:%S') }}</td><td class="text-end">{{ u.input_tokens|num }}</td>
                 <td class="text-end">{{ u.cache_creation_tokens|num }}</td><td class="text-end">{{ u.cache_read_tokens|num }}</td><td class="text-end">{{ u.output_tokens|num }}</td>
-                <td>{{ u.stop_reason or '' }}</td><td class="text-end">{{ u.latency_ms }}</td><td class="text-end">{{ u.cost_usd|money(4) }}</td><td class="tc-mono">{{ u.request_id or '' }}</td></tr>{% endfor %}</tbody>
+                <td>{{ u.stop_reason or '' }}</td><td class="text-end">{{ u.latency_ms }}</td><td class="text-end">{{ u.cost_usd|money(4) }}</td><td class="tc-mono">{{ u.request_id or '' }}</td>
+                <td>{% if wire_by_round.get(u.round_no) %}<a href="{{ url_for('calls.detail', call_id=wire_by_round[u.round_no].id) }}"><i class="bi bi-hdd-network me-1"></i>API call #{{ wire_by_round[u.round_no].id }}</a>{% endif %}</td></tr>{% endfor %}</tbody>
         </table></div>
         {% else %}{{ empty("No model calls - nothing needed investigating.", "bi-cpu") }}{% endif %}
+        {% if wire %}<div class="card-footer small"><i class="bi bi-hdd-network me-1"></i>{{ wire|length }} HTTP exchange(s) captured on the wire
+            {% if wire|length > usage|length %}(including SDK retries or a failed call){% endif %} -
+            <a href="{{ url_for('calls.index', run=r.id) }}">see every request and response of this run</a></div>{% endif %}
     </div>
 </div>
 {% endblock %}

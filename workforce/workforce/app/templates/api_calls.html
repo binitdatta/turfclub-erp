@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% from "macros.html" import empty %}
+{% block title %}API calls{% endblock %}
+{% block content %}
+<div class="container-xl">
+    <div class="tc-page-head">
+        <h1><i class="bi bi-hdd-network me-2"></i>Claude API calls</h1>
+        <p class="lead">Every request the AI employees sent to the Claude Messages API, exactly as it travelled - and the answer that
+            streamed back. Open one to walk through it: the request line and headers, the body Claude received (system prompt, tools,
+            the conversation so far), every streamed event, and the message the SDK built from them.</p>
+    </div>
+
+    <form class="row g-2 align-items-end mb-3" method="get">
+        <div class="col-auto"><label class="form-label small mb-1">AI employee</label>
+            <select class="form-select form-select-sm" name="employee" onchange="this.form.submit()">
+                <option value="">All</option>
+                {% for c in codes %}<option value="{{ c }}" {{ 'selected' if c == employee else '' }}>{{ roster[c].name }} - {{ roster[c].title }}</option>{% endfor %}
+            </select></div>
+        {% if run_id %}<div class="col-auto"><span class="badge text-bg-secondary">Run #{{ run_id }}</span>
+            <a class="small ms-1" href="{{ url_for('calls.index', employee=employee) }}">all runs</a></div>{% endif %}
+        <div class="col-auto ms-auto small tc-muted">{{ total }} call(s)</div>
+    </form>
+
+    <div class="card tc-card">
+        {% if calls %}
+        <div class="table-responsive"><table class="table tc-table small mb-0">
+            <thead><tr><th>Call</th><th>When (UTC)</th><th>AI employee</th><th>Run</th><th>Round</th><th>Request</th><th>Status</th>
+                <th class="text-end">Sent</th><th class="text-end">Received</th><th class="text-end">ms</th><th>Stop</th><th class="text-end">Cost</th></tr></thead>
+            <tbody>{% for c in calls %}<tr>
+                <td><a href="{{ url_for('calls.detail', call_id=c.id) }}">#{{ c.id }}</a></td>
+                <td>{{ c.created_at|dt('%m-%d %H:%M:%S') }}</td>
+                <td>{{ roster[c.employee_code].name }}</td>
+                <td><a href="{{ url_for('activity.run', run_id=c.run_id) }}">#{{ c.run_id }}</a></td>
+                <td>{{ c.round_no }}{% if c.attempt > 1 %} <span class="badge text-bg-warning">retry {{ c.attempt }}</span>{% endif %}</td>
+                <td class="tc-mono">{{ c.method }} {{ c.url.split('://', 1)[-1].split('/', 1)[-1] and '/' ~ c.url.split('://', 1)[-1].split('/', 1)[-1] }}</td>
+                <td><span class="badge text-bg-{{ 'success' if c.status_code and c.status_code < 300 else ('secondary' if not c.status_code else 'danger') }}">{{ c.status_code or 'none' }}</span></td>
+                <td class="text-end">{{ c.request_bytes|num }}</td><td class="text-end">{{ c.response_bytes|num }}</td><td class="text-end">{{ c.duration_ms or '' }}</td>
+                <td>{{ c.stop_reason or '' }}</td><td class="text-end">{{ c.cost|money(4) if c.cost is not none else '' }}</td></tr>{% endfor %}
+            </tbody>
+        </table></div>
+        {% else %}{{ empty("No API calls captured yet - run an AI employee (and check WORKFORCE_CAPTURE_API is on).", "bi-hdd-network") }}{% endif %}
+    </div>
+    {% if pages > 1 %}
+    <nav class="mt-3"><ul class="pagination pagination-sm">
+        {% for p in range(1, pages + 1) %}<li class="page-item {{ 'active' if p == page else '' }}"><a class="page-link"
+            href="{{ url_for('calls.index', employee=employee, run=run_id, page=p) }}">{{ p }}</a></li>{% endfor %}
+    </ul></nav>
+    {% endif %}
+</div>
+{% endblock %}

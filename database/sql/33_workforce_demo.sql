@@ -20,8 +20,9 @@
 --                            renewal invoiced 46 days ago and still unpaid in AR (suspension -> membership manager)
 --   Felix (events)           a Members' Gala Dinner in 2 days, 104 of 120 booked (team briefing) and Jazz on the Lawn
 --                            in 9 days, 40 of 200 booked (member promotion -> hospitality manager)
---   Rex / Cleo               requisitions Rex raised that are still SUBMITTED are rejected and accounts Cleo put on
---                            hold are lifted, so both can work again
+--   Rex / Cleo               requisitions Rex raised that are still SUBMITTED are rejected; the ones a buyer APPROVED
+--                            are closed (orders raised from them with nothing received yet are cancelled); accounts
+--                            Cleo put on hold are lifted - so both can work again
 --
 -- Amounts in the bank scenario change by a few cents with every batch, so GL lines of earlier batches (posted
 -- journals are never deleted) can never be candidates for the new statement lines.
@@ -122,6 +123,15 @@ BEGIN
   -- ================================================================== Rex and Cleo: let them work again
   UPDATE `procurement`.`purchase_requisition` SET status = 'REJECTED', updated_by = v_who
    WHERE created_by = 'service-account-ai-replenisher' AND status = 'SUBMITTED';
+  -- a requisition of Rex a buyer APPROVED in an earlier demo still covers its items: orders raised from it that have
+  -- no goods received yet are cancelled, then the requisition is closed - so Rex sees those items as uncovered again
+  UPDATE `procurement`.`purchase_order` SET status = 'CANCELLED', updated_by = v_who
+   WHERE status IN ('DRAFT', 'APPROVED', 'SENT')
+     AND requisition_id IN (SELECT id FROM (SELECT id FROM `procurement`.`purchase_requisition`
+                                            WHERE created_by = 'service-account-ai-replenisher') AS rex)
+     AND NOT EXISTS (SELECT 1 FROM `procurement`.`goods_receipt` g WHERE g.po_id = `purchase_order`.id AND g.status = 'POSTED');
+  UPDATE `procurement`.`purchase_requisition` SET status = 'CLOSED', updated_by = v_who
+   WHERE created_by = 'service-account-ai-replenisher' AND status = 'APPROVED';
   UPDATE `enterprise_core`.`party` SET status = 'ACTIVE', updated_by = v_who
    WHERE status = 'BLOCKED' AND updated_by = 'service-account-ai-collections';
 

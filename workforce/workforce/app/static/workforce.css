@@ -103,3 +103,20 @@ main { flex: 1 0 auto; }
 .tc-feature-list > div:last-child { border-bottom: 0; }
 .tc-feature-list i { color: var(--tc-blue); font-size: 1.15rem; margin-top: .1rem; }
 .tc-footer { padding: 1.4rem 0; font-size: .85rem; margin-top: 3rem; }
+
+/* API calls pages (wire capture) */
+.tc-step { display: inline-flex; align-items: center; justify-content: center; width: 1.45rem; height: 1.45rem; border-radius: 50%;
+  background: #0d6efd; color: #fff; font-size: .75rem; font-weight: 700; margin-right: .5rem; }
+.tc-sub { font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; color: #5b6b7f; font-weight: 700; margin-bottom: .5rem; }
+.tc-wire { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .78rem; line-height: 1.45; background: #f6f8fb;
+  border: 1px solid #e3e8ef; border-radius: .5rem; padding: .8rem 1rem; white-space: pre; overflow: auto; max-height: 75vh; margin: 0;
+  color: #1e293b; }
+.tc-wire-wrap { white-space: pre-wrap; word-break: break-all; }
+.tc-wire-line { max-height: none; white-space: pre-wrap; word-break: break-all; }
+.tc-events { white-space: normal; }
+.tc-event { white-space: pre; padding: .35rem 0 .35rem 2.4rem; position: relative; border-bottom: 1px dashed #e3e8ef; }
+.tc-event:last-child { border-bottom: 0; }
+.tc-event-no { position: absolute; left: 0; width: 2rem; text-align: right; color: #94a3b8; }
+.tc-break { word-break: break-all; }
+tr.tc-new > td { background: #f0fdf4; }
+.nav-sm .nav-link { padding: .2rem .6rem; font-size: .8rem; }

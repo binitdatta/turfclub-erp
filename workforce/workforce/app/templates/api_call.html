@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+{% from "macros.html" import avatar, empty %}
+{% block title %}API call #{{ x.id }}{% endblock %}
+{% block content %}
+{% set ok = x.status_code and x.status_code < 300 %}
+<div class="container-xl">
+    <div class="tc-page-head d-flex gap-3 align-items-start">
+        {{ avatar(e) }}
+        <div class="flex-grow-1">
+            <div class="small tc-muted"><a href="{{ url_for('calls.index') }}">API calls</a> ·
+                <a href="{{ url_for('employees.detail', code=e.code) }}">{{ e.name }}, {{ e.title }}</a> ·
+                <a href="{{ url_for('activity.run', run_id=x.run_id) }}">Run #{{ x.run_id }}</a></div>
+            <h1>API call #{{ x.id }}
+                <span class="badge text-bg-{{ 'success' if ok else ('secondary' if not x.status_code else 'danger') }}">{{ x.status_code or 'no response' }}</span></h1>
+            <p class="lead mb-0">Claude round {{ x.round_no }}{% if x.attempt > 1 %}, attempt {{ x.attempt }} (an SDK retry){% endif %} ·
+                started {{ x.started_at|dt('%Y-%m-%d %H:%M:%S') }} UTC · {{ x.duration_ms or '?' }} ms ·
+                call {{ pos + 1 }} of {{ siblings|length }} in this run</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2 justify-content-end">
+            {% if prev_id %}<a class="btn btn-sm btn-outline-secondary" href="{{ url_for('calls.detail', call_id=prev_id) }}"><i class="bi bi-chevron-left"></i> Previous call</a>{% endif %}
+            {% if next_id %}<a class="btn btn-sm btn-outline-secondary" href="{{ url_for('calls.detail', call_id=next_id) }}">Next call <i class="bi bi-chevron-right"></i></a>{% endif %}
+            <a class="btn btn-sm btn-outline-primary" href="{{ url_for('calls.download', call_id=x.id) }}"><i class="bi bi-download me-1"></i>Exchange .json</a>
+            <a class="btn btn-sm btn-outline-primary" href="{{ url_for('calls.curl', call_id=x.id) }}" target="_blank"><i class="bi bi-terminal me-1"></i>As curl</a>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3"><div class="tc-stat tc-card"><div class="tc-stat-label">Request</div><div class="tc-stat-value">{{ x.request_bytes|num }} B</div>
+            <div class="tc-stat-sub">{% if anatomy %}{{ anatomy.tools|length }} tools · {{ anatomy.messages|length }} messages{% else %}body{% endif %}</div></div></div>
+        <div class="col-6 col-md-3"><div class="tc-stat tc-card"><div class="tc-stat-label">Response</div><div class="tc-stat-value">{{ x.response_bytes|num }} B</div>
+            <div class="tc-stat-sub">{% if is_stream %}{{ events|length }} streamed events{% else %}one JSON body{% endif %}</div></div></div>
+        <div class="col-6 col-md-3"><div class="tc-stat tc-card"><div class="tc-stat-label">Tokens</div>
+            <div class="tc-stat-value">{% if usage %}{{ (usage.input_tokens + usage.cache_creation_tokens + usage.cache_read_tokens)|num }} / {{ usage.output_tokens|num }}{% else %}-{% endif %}</div>
+            <div class="tc-stat-sub">in / out{% if usage %} · {{ usage.cache_read_tokens|num }} read from cache{% endif %}</div></div></div>
+        <div class="col-6 col-md-3"><div class="tc-stat tc-card"><div class="tc-stat-label">Outcome</div>
+            <div class="tc-stat-value">{{ (message.stop_reason if message else None) or (usage.stop_reason if usage else None) or ('error' if not ok else '-') }}</div>
+            <div class="tc-stat-sub">{% if usage %}{{ usage.cost_usd|money(4) }}{% endif %}{% if x.request_id %} · <span class="tc-mono">{{ x.request_id }}</span>{% endif %}</div></div></div>
+    </div>
+
+    {% if x.error %}<div class="alert alert-danger"><i class="bi bi-exclamation-triangle me-1"></i>{{ x.error }}</div>{% endif %}
+
+    <!-- 1. the request line and headers -->
+    <div class="card tc-card mb-4">
+        <div class="card-header"><span class="tc-step">1</span>The HTTP request</div>
+        <div class="card-body">
+            <div class="tc-wire tc-wire-line mb-3"><strong>{{ x.method }}</strong> {{ x.url }}</div>
+            <p class="small tc-muted mb-2">No query parameters: everything Claude needs travels in the JSON body. The headers carry the
+                authentication and the API version. The API key was redacted before the exchange was stored.</p>
+            <table class="table tc-table small mb-0"><thead><tr><th>Request header</th><th>Value</th></tr></thead><tbody>
+                {% for k, v in req_headers.items() %}<tr><td class="tc-mono">{{ k }}</td><td class="tc-mono tc-break">{{ v }}</td></tr>{% endfor %}
+            </tbody></table>
+        </div>
+    </div>
+
+    {% if anatomy %}
+    <!-- 2. anatomy -->
+    <div class="card tc-card mb-4">
+        <div class="card-header"><span class="tc-step">2</span>Anatomy of the request body</div>
+        <div class="card-body">
+            <div class="row g-4">
+                <div class="col-lg-4">
+                    <h6 class="tc-sub">Settings</h6>
+                    <dl class="tc-kv mb-3">{% for k, v in anatomy.settings.items() %}<dt class="tc-mono">{{ k }}</dt><dd class="tc-mono tc-break">{{ v|tojson }}</dd>{% endfor %}</dl>
+                    <h6 class="tc-sub">System prompt</h6>
+                    {% for s in anatomy.system %}<div class="small mb-2">{{ s.chars|num }} characters
+                        {% if s.cached %}<span class="badge text-bg-info">cache_control</span>{% endif %}
+                        <div class="tc-muted">{{ s.preview }}</div></div>{% else %}<div class="small tc-muted">none</div>{% endfor %}
+                    <p class="small tc-muted mb-0">The job description from <code>employees/{{ e.code }}/prompt.md</code>. Marked for prompt
+                        caching: from the second call on it is read from Anthropic's cache - cheaper and faster.</p>
+                </div>
+                <div class="col-lg-8">
+                    <h6 class="tc-sub">Tools Claude may call ({{ anatomy.tools|length }})</h6>
+                    <table class="table tc-table small mb-3"><thead><tr><th>Tool</th><th>Parameters</th><th></th></tr></thead><tbody>
+                        {% for t in anatomy.tools %}<tr><td class="tc-mono">{{ t.name }}</td>
+                            <td class="tc-mono">{% for p in t.params %}{{ p }}{% if p in t.required %}*{% endif %}{% if not loop.last %}, {% endif %}{% endfor %}</td>
+                            <td>{% if t.cached %}<span class="badge text-bg-info">cache_control</span>{% endif %}{% if t.name == 'submit_proposal' %} <span class="badge text-bg-warning">the answer</span>{% endif %}</td></tr>{% endfor %}
+                    </tbody></table>
+                    <h6 class="tc-sub">Messages ({{ anatomy.messages|length }}){% if anatomy.new_count is not none %} - {{ anatomy.new_count }} new since the previous call{% endif %}</h6>
+                    <table class="table tc-table small mb-2"><thead><tr><th>#</th><th>Role</th><th>Blocks</th><th>Content</th></tr></thead><tbody>
+                        {% for m in anatomy.messages %}<tr class="{{ 'tc-new' if m.new else '' }}"><td>{{ m.no }}</td><td>{{ m.role }}{% if m.new %} <span class="badge text-bg-success">new</span>{% endif %}</td>
+                            <td class="tc-mono">{{ m.blocks|join(', ') }}</td><td class="small tc-break">{{ m.preview }}</td></tr>{% endfor %}
+                    </tbody></table>
+                    <p class="small tc-muted mb-0">The API is stateless: every call sends the whole conversation again - the worklist, each tool
+                        call Claude made and each result the workforce sent back. That is how Claude "remembers" within a run.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- 3. the body -->
+    <div class="card tc-card mb-4">
+        <div class="card-header d-flex justify-content-between align-items-center"><span><span class="tc-step">3</span>The request body ({{ x.request_bytes|num }} bytes)</span>
+            <ul class="nav nav-pills nav-sm" role="tablist">
+                {% if req_readable %}<li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#req-readable" type="button">Readable</button></li>
+                <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#req-pretty" type="button">Pretty JSON</button></li>{% endif %}
+                <li class="nav-item"><button class="nav-link {{ '' if req_readable else 'active' }}" data-bs-toggle="tab" data-bs-target="#req-raw" type="button">Raw bytes as sent</button></li>
+            </ul></div>
+        <div class="card-body tab-content">
+            {% if req_readable %}
+            <div class="tab-pane fade show active" id="req-readable"><p class="small tc-muted">Every value in full. Text the wire carries as one JSON string
+                with escaped line breaks is shown between triple quotes; text that is itself JSON (the worklist, a tool result) is expanded.</p>
+                <pre class="tc-wire">{{ req_readable }}</pre></div>
+            <div class="tab-pane fade" id="req-pretty"><p class="small tc-muted">Valid JSON, indented - exactly the same content.</p><pre class="tc-wire tc-wire-wrap">{{ req_pretty }}</pre></div>
+            {% endif %}
+            <div class="tab-pane fade {{ '' if req_readable else 'show active' }}" id="req-raw"><p class="small tc-muted">The bytes the SDK put on the wire - one line of compact JSON.</p>
+                <pre class="tc-wire tc-wire-wrap">{{ x.request_body or '' }}</pre></div>
+        </div>
+    </div>
+
+    <!-- 4. response headers -->
+    <div class="card tc-card mb-4">
+        <div class="card-header"><span class="tc-step">4</span>The HTTP response</div>
+        <div class="card-body">
+            <div class="tc-wire tc-wire-line mb-3"><strong>HTTP {{ x.status_code or '-' }}</strong> after {{ x.duration_ms or '?' }} ms</div>
+            {% if resp_headers %}
+            <table class="table tc-table small mb-0"><thead><tr><th>Response header</th><th>Value</th></tr></thead><tbody>
+                {% for k, v in resp_headers.items() %}<tr class="{{ 'tc-new' if k in ('request-id', 'content-type') or k.startswith('anthropic-ratelimit') else '' }}">
+                    <td class="tc-mono">{{ k }}</td><td class="tc-mono tc-break">{{ v }}</td></tr>{% endfor %}
+            </tbody></table>
+            <p class="small tc-muted mt-2 mb-0"><code>request-id</code> identifies this call at Anthropic (quote it to support);
+                <code>anthropic-ratelimit-*</code> show how much of your rate limit is left.</p>
+            {% else %}{{ empty("No response - the request did not reach the API.", "bi-wifi-off") }}{% endif %}
+        </div>
+    </div>
+
+    {% if is_stream %}
+    <!-- 5. the stream -->
+    <div class="card tc-card mb-4">
+        <div class="card-header d-flex justify-content-between align-items-center"><span><span class="tc-step">5</span>The streamed response ({{ events|length }} events, {{ x.response_bytes|num }} bytes)</span>
+            <ul class="nav nav-pills nav-sm" role="tablist">
+                <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#ev-readable" type="button">Events</button></li>
+                <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#ev-raw" type="button">Raw stream as received</button></li>
+            </ul></div>
+        <div class="card-body tab-content">
+            <div class="tab-pane fade show active" id="ev-readable">
+                <p class="small tc-muted mb-2">Claude's answer arrives piece by piece as server-sent events:
+                    {% for name, n in event_counts %}<span class="badge text-bg-light border me-1">{{ name }} &times; {{ n }}</span>{% endfor %}<br>
+                    <code>message_start</code> opens the message, each content block (text or a tool call) starts, grows delta by delta and stops,
+                    and <code>message_delta</code> brings the stop reason and the final token usage.</p>
+                <div class="tc-wire tc-events">{% for ev in events %}<div class="tc-event"><span class="tc-event-no">{{ ev.no }}</span><strong>event: {{ ev.event }}</strong>
+<span>data: </span>{{ ev.readable }}</div>{% endfor %}</div>
+            </div>
+            <div class="tab-pane fade" id="ev-raw"><p class="small tc-muted">The response body byte for byte, as the SDK read it from the socket.</p>
+                <pre class="tc-wire tc-wire-wrap">{{ x.response_body or '' }}</pre></div>
+        </div>
+    </div>
+
+    <!-- 6. the assembled message -->
+    <div class="card tc-card mb-4">
+        <div class="card-header"><span class="tc-step">6</span>The message the SDK assembled from the stream</div>
+        <div class="card-body">
+            <p class="small tc-muted">What LangChain hands to the workforce graph - the same JSON a non-streaming call would return.
+                {% if message and message.stop_reason == 'tool_use' %}<code>stop_reason: tool_use</code> - Claude stopped to call a tool; the graph runs it
+                (or, for <code>submit_proposal</code>, hands the proposal to the policy) and, if needed, makes the next call.{% endif %}</p>
+            {% if message_readable %}<pre class="tc-wire">{{ message_readable }}</pre>{% else %}{{ empty("The stream ended before a message started.", "bi-question-circle") }}{% endif %}
+        </div>
+    </div>
+    {% elif x.response_body %}
+    <div class="card tc-card mb-4">
+        <div class="card-header"><span class="tc-step">5</span>The response body</div>
+        <div class="card-body">
+            {% if resp_readable %}<pre class="tc-wire">{{ resp_readable }}</pre>{% else %}<pre class="tc-wire tc-wire-wrap">{{ x.response_body }}</pre>{% endif %}
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="card tc-card mb-4">
+        <div class="card-header"><i class="bi bi-diagram-3 me-1"></i>All API calls of run #{{ x.run_id }}</div>
+        <table class="table tc-table small mb-0"><thead><tr><th>Call</th><th>Round</th><th>Attempt</th><th>Status</th></tr></thead><tbody>
+            {% for s in siblings %}<tr class="{{ 'tc-new' if s.id == x.id else '' }}"><td><a href="{{ url_for('calls.detail', call_id=s.id) }}">#{{ s.id }}</a></td>
+                <td>{{ s.round_no }}</td><td>{{ s.attempt }}</td><td>{{ s.status_code or '-' }}</td></tr>{% endfor %}
+        </tbody></table>
+    </div>
+</div>
+{% endblock %}

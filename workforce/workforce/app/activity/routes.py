@@ -61,6 +61,14 @@ def run(run_id: int):
     tools = db().query("SELECT id, created_at, round_no, tool_name, module_code, arguments, status, result_rows, error, duration_ms, "
                        "LEFT(result_json, 600) AS preview FROM tool_call WHERE run_id = %s ORDER BY id", (run_id,))
     usage = db().query("SELECT * FROM llm_usage WHERE run_id = %s ORDER BY id", (run_id,))
+    try:                                   # the wire capture (database/sql/34) - absent on an install without it
+        wire = db().query("SELECT id, round_no, attempt, status_code, request_bytes, response_bytes, duration_ms "
+                          "FROM api_exchange WHERE run_id = %s ORDER BY id", (run_id,))
+    except Exception:  # noqa: BLE001
+        wire = []
+    wire_by_round = {}
+    for w in wire:
+        wire_by_round.setdefault(w["round_no"], w)
     approvals = store().approvals_of_run(run_id)
     actions = db().query("SELECT * FROM action WHERE run_id = %s ORDER BY id", (run_id,))
     docs = db().query("SELECT id, kind, party_name, recipient, subject, amount, channel, created_at FROM document "
@@ -68,7 +76,7 @@ def run(run_id: int):
     totals = {k: sum(int(u[k]) for u in usage) for k in ("input_tokens", "output_tokens", "cache_creation_tokens", "cache_read_tokens")}
     totals["cost"] = sum(float(u["cost_usd"]) for u in usage)
     return render_template("run.html", r=r, e=e, steps=steps, tools=tools, usage=usage, approvals=approvals, actions=actions,
-                           docs=docs, totals=totals)
+                           docs=docs, totals=totals, wire=wire, wire_by_round=wire_by_round)
 
 
 @bp.get("/tool-calls/<int:call_id>.json")

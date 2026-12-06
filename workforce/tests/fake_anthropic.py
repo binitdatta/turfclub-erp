@@ -21,11 +21,22 @@ def error_reply(status: int, error_type: str, message: str) -> dict:
     return {"error": {"status": status, "type": error_type, "message": message}}
 
 
+def compress(data: bytes, encoding: str) -> bytes:
+    if encoding == "gzip":
+        import gzip
+        return gzip.compress(data)
+    if encoding == "br":
+        import brotli
+        return brotli.compress(data)
+    raise ValueError(encoding)
+
+
 class FakeAnthropic:
     def __init__(self):
         self.script: list[dict] = []
         self.requests: list[dict[str, Any]] = []
         self.counter = 0
+        self.encoding: str | None = None      # "gzip" / "br": compress the stream like a real server may
         fake = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -47,13 +58,19 @@ class FakeAnthropic:
                     self.wfile.write(payload)
                     return
                 fake.counter += 1
+                stream = b"".join(f"event: {event}\ndata: {json.dumps(data)}\n\n".encode()
+                                  for event, data in fake.events(reply, body.get("model", "fake")))
+                if fake.encoding:
+                    stream = compress(stream, fake.encoding)
                 self.send_response(200)
-                self.send_header("content-type", "text/event-stream")
-                self.send_header("request-id", f"req_fake_{fake.counter}")
+                self.send_header("Content-Type", "text/event-stream")      # capitalised, as real servers may send them
+                self.send_header("Request-Id", f"req_fake_{fake.counter}")
+                if fake.encoding:
+                    self.send_header("Content-Encoding", fake.encoding)
+                self.send_header("Content-Length", str(len(stream)))
                 self.end_headers()
-                for event, data in fake.events(reply, body.get("model", "fake")):
-                    self.wfile.write(f"event: {event}\ndata: {json.dumps(data)}\n\n".encode())
-                    self.wfile.flush()
+                self.wfile.write(stream)
+                self.wfile.flush()
 
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         self.url = f"http://127.0.0.1:{self.server.server_address[1]}"

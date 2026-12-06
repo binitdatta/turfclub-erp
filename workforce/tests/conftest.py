@@ -15,6 +15,7 @@ from workforce.config import Config
 
 ROOT = Path(__file__).resolve().parents[2]
 SQL = ROOT / "database" / "sql" / "32_workforce.sql"
+CAPTURE_SQL = ROOT / "database" / "sql" / "34_workforce_api_capture.sql"
 TEST_DB = "workforce_test"
 
 ROLES = {
@@ -69,7 +70,8 @@ def mysql_schema(test_config):
                                password=test_config.MYSQL_PASSWORD, autocommit=True, connect_timeout=3)
     except pymysql.err.OperationalError as e:
         pytest.skip(f"MySQL not reachable: {e}")
-    sql = SQL.read_text().replace("`workforce`", f"`{TEST_DB}`").replace("'workforce'", f"'{TEST_DB}'")
+    sql = (SQL.read_text() + "\n" + CAPTURE_SQL.read_text()).replace("`workforce`", f"`{TEST_DB}`").replace(
+        "'workforce'", f"'{TEST_DB}'")
     with conn.cursor() as cur:
         cur.execute(f"DROP DATABASE IF EXISTS `{TEST_DB}`")
         for stmt in statements(sql):

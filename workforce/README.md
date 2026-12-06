@@ -34,6 +34,29 @@ prepare (code, no LLM) -> agent <-> tools (Claude + read tools) -> submit_propos
 * A paused run survives restarts; whichever process records the decision resumes it (MySQL named lock per run).
 * Approvals escalate to TC_ADMIN, expire, are decided once (SQL + trigger), and can be edited before approval.
 
+## The Claude API calls, on the wire (`/api-calls`)
+
+For training, the workforce keeps every HTTP exchange with the Claude Messages API exactly as it travelled:
+
+* **How it is captured** - `platform/capture.py`. `instrument(model)` gives the ChatAnthropic model its own Anthropic
+  client whose httpx transport is a `RecordingTransport`: it records the request (method, URL, headers, the exact body
+  bytes) and tees the streamed response chunk by chunk while LangChain reads it - nothing is buffered, delayed or
+  changed. The `x-api-key` header is redacted before anything is stored. The agent node of the graph opens
+  `collect()` around each `model.stream(...)` and stores what was recorded, one row per HTTP attempt (an SDK retry is
+  a second row with `attempt = 2`). Capture can never fail a run: an error in it is logged and the call goes on.
+* **Where it is stored** - `workforce.api_exchange` (`database/sql/34_workforce_api_capture.sql`), append-only like the
+  rest of the audit (triggers refuse UPDATE and DELETE): run, employee, round, attempt, timing, method, URL, request
+  headers and body, status, response headers and body (the raw server-sent events), and Anthropic's `request-id`.
+* **How it is shown** - **API calls** in the menu (`app/calls/`): a list filtered by employee or run, and per call
+  1. the request line and headers, 2. the anatomy of the body (settings, the cached system prompt, the tools, the
+  conversation with the messages that are new since the previous call), 3. the body - *Readable* (long text in full,
+  embedded JSON expanded, no escaped `\n`), *Pretty JSON* and *Raw bytes as sent*, 4. the response headers,
+  5. every streamed event and the raw stream, 6. the message the SDK assembled from them. Each call can be
+  downloaded as one JSON file or copied as a `curl` command (with `$ANTHROPIC_API_KEY` in place of the key). Each run
+  page links its model rounds to their calls. Anyone who may see a run may see its calls.
+* **Settings** - `WORKFORCE_CAPTURE_API=true|false`, `WORKFORCE_CAPTURE_MAX_BYTES` (default 5,000,000 per body).
+  Without the table the app starts anyway and logs a warning naming `database/sql/34_workforce_api_capture.sql`.
+
 ## Layout
 
 ```
@@ -45,20 +68,23 @@ workforce/
     worker.py                      python -m workforce.worker   (stand-alone 24/7 scheduler)
     config.py, db.py
     app/        auth (PKCE), home (landing), inbox (/inbox, /tasks/<id>), employees, activity (/activity, /runs/<id>),
-                usage (/usage + Excel), templates/, static/ (workforce.css + turfbot-theme.css, img/architecture.png)
+                usage (/usage + Excel), calls (/api-calls - the captured Claude API calls), readable.py,
+                templates/, static/ (workforce.css + turfbot-theme.css, img/architecture.png)
     engine/     graph.py (the LangGraph), runner.py (start / resume, checkpointer, locks), scheduler.py (APScheduler,
                 leader election, escalation, sweeper), store.py, executor.py, usage.py
-    platform/   keycloak.py, api.py (GET + POST per service account), tools.py (Toolbox), mailer.py
+    platform/   keycloak.py, api.py (GET + POST per service account), tools.py (Toolbox), mailer.py,
+                capture.py (records every Claude API exchange on the wire)
     employees/  base.py, common.py (money, inbox / cool-down lookups, the letter pattern) and one folder per employee:
                 replenisher/, collections_officer/, steward_aide/, ap_clerk/, reconciler/, membership_officer/,
                 licensing_officer/, events_coordinator/  (employee.py, tools.py, prompt.md)
-  tests/        67 tests: policies, the graph on MySQL with a fake Messages API and a fake ERP, every page
+  tests/        72 tests: policies, the graph on MySQL with a fake Messages API and a fake ERP, every page,
+                the wire capture (test_api_capture.py)
 ```
 
 ERP changes in this stage: `procurement-service` `RequisitionApiController` (GET/POST `/api/v1/requisitions`) and
 `RequisitionService.createSubmitted`; `core-service` `POST /api/v1/parties/{id}/status` and `PartyService.changeStatus`;
 `finance-ar-service` `GET /api/v1/ageing/rows`; `keycloak/generate_realm.py` (roles, clients, 8121 redirect);
-`database/sql/32_workforce.sql`; `scripts/run-all.sh`; `scripts/smoke-test-workforce.sh`.
+`database/sql/32_workforce.sql` (+ `34_workforce_api_capture.sql` for the wire capture); `scripts/run-all.sh`; `scripts/smoke-test-workforce.sh`.
 
 ERP changes for the six later employees (thin REST controllers over the existing service methods, so every rule of
 the screens applies): `racing-operations-service` `StewardsApiController` (GET `/races/{id}/runner-checks`, POST
@@ -98,3 +124,6 @@ Production: `WORKFORCE_SCHEDULER=off gunicorn -w 2 -k gthread --threads 8 -b 0.0
 ## Architecture image
 
 Put your diagram at `workforce/app/static/img/architecture.png`; the landing page shows it in the Architecture section.
+
+
+https://github.com/ersansingh/ai-solution-architecture
