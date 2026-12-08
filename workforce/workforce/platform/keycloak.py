@@ -28,13 +28,14 @@ class KeycloakMetadata:
         self._loaded_at = 0.0
         self._jwks: jwt.PyJWKClient | None = None
         self._lock = threading.Lock()
+        self.session = requests.Session()       # platform/wire.py may mount a recording adapter on it
 
     def document(self) -> dict[str, Any]:
         with self._lock:
             if self._doc is None or time.time() - self._loaded_at > self.TTL_SECONDS:
                 url = f"{self.issuer}/.well-known/openid-configuration"
                 try:
-                    resp = requests.get(url, timeout=self.timeout)
+                    resp = self.session.get(url, timeout=self.timeout)
                     resp.raise_for_status()
                 except requests.RequestException as e:
                     raise KeycloakError(f"Keycloak is not reachable at {url} ({e.__class__.__name__})") from e
@@ -74,13 +75,14 @@ class ServiceTokenProvider:
         self._token: str | None = None
         self._expires_at = 0.0
         self._lock = threading.Lock()
+        self.session = requests.Session()       # platform/wire.py may mount a recording adapter on it
 
     def token(self, force_refresh: bool = False) -> str:
         with self._lock:
             if force_refresh or self._token is None or time.time() >= self._expires_at:
                 url = self.metadata.endpoint("token_endpoint")
                 try:
-                    resp = requests.post(url, data={"grant_type": "client_credentials"},
+                    resp = self.session.post(url, data={"grant_type": "client_credentials"},
                                          auth=(self.client_id, self.client_secret), timeout=self.timeout)
                 except requests.RequestException as e:
                     raise KeycloakError(f"Keycloak is not reachable at {url} ({e.__class__.__name__})") from e

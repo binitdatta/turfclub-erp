@@ -1,13 +1,19 @@
 {% extends "base.html" %}
 {% from "macros.html" import empty %}
 {% block title %}API calls{% endblock %}
+{% macro kind_badge(k) -%}
+{%- if k == 'CLAUDE' %}<span class="badge tc-kind tc-kind-claude"><i class="bi bi-stars me-1"></i>Claude</span>
+{%- elif k == 'KEYCLOAK' %}<span class="badge tc-kind tc-kind-keycloak"><i class="bi bi-key me-1"></i>Keycloak</span>
+{%- else %}<span class="badge tc-kind tc-kind-erp"><i class="bi bi-database me-1"></i>ERP</span>{% endif -%}
+{%- endmacro %}
 {% block content %}
 <div class="container-xl">
     <div class="tc-page-head">
-        <h1><i class="bi bi-hdd-network me-2"></i>Claude API calls</h1>
-        <p class="lead">Every request the AI employees sent to the Claude Messages API, exactly as it travelled - and the answer that
-            streamed back. Open one to walk through it: the request line and headers, the body Claude received (system prompt, tools,
-            the conversation so far), every streamed event, and the message the SDK built from them.</p>
+        <h1><i class="bi bi-hdd-network me-2"></i>Every HTTP call of the AI employees</h1>
+        <p class="lead">Exactly what went over the wire while the AI employees worked: the calls to the <strong>Claude Messages
+            API</strong> (what Claude was asked and what it answered), the <strong>ERP REST calls</strong> their code made - the
+            worklist, the lookups Claude asked for, the writes the policy allowed - and the <strong>Keycloak</strong> calls that
+            got their service account its token. Open any call to see it in full.</p>
     </div>
 
     <form class="row g-2 align-items-end mb-3" method="get">
@@ -16,34 +22,45 @@
                 <option value="">All</option>
                 {% for c in codes %}<option value="{{ c }}" {{ 'selected' if c == employee else '' }}>{{ roster[c].name }} - {{ roster[c].title }}</option>{% endfor %}
             </select></div>
-        {% if run_id %}<div class="col-auto"><span class="badge text-bg-secondary">Run #{{ run_id }}</span>
-            <a class="small ms-1" href="{{ url_for('calls.index', employee=employee) }}">all runs</a></div>{% endif %}
+        <div class="col-auto"><label class="form-label small mb-1">Talking to</label>
+            <select class="form-select form-select-sm" name="kind" onchange="this.form.submit()">
+                <option value="">Everything</option>
+                <option value="CLAUDE" {{ 'selected' if kind == 'CLAUDE' else '' }}>Claude Messages API</option>
+                <option value="ERP" {{ 'selected' if kind == 'ERP' else '' }}>ERP services</option>
+                <option value="KEYCLOAK" {{ 'selected' if kind == 'KEYCLOAK' else '' }}>Keycloak</option>
+            </select></div>
+        {% if run_id %}<input type="hidden" name="run" value="{{ run_id }}">
+        <div class="col-auto"><span class="badge text-bg-secondary">Run #{{ run_id }}</span>
+            <a class="small ms-1" href="{{ url_for('calls.index', employee=employee, kind=kind) }}">all runs</a></div>{% endif %}
         <div class="col-auto ms-auto small tc-muted">{{ total }} call(s)</div>
     </form>
+    {% if not has_wire %}<div class="alert alert-warning small">Only the Claude calls are shown: apply
+        <code>database/sql/35_workforce_http_capture.sql</code> and restart to capture the ERP and Keycloak calls too.</div>{% endif %}
 
     <div class="card tc-card">
         {% if calls %}
         <div class="table-responsive"><table class="table tc-table small mb-0">
-            <thead><tr><th>Call</th><th>When (UTC)</th><th>AI employee</th><th>Run</th><th>Round</th><th>Request</th><th>Status</th>
-                <th class="text-end">Sent</th><th class="text-end">Received</th><th class="text-end">ms</th><th>Stop</th><th class="text-end">Cost</th></tr></thead>
+            <thead><tr><th>Call</th><th>When (UTC)</th><th>AI employee</th><th>Run</th><th>To</th><th>Step</th><th>Request</th><th>Status</th>
+                <th class="text-end">Sent</th><th class="text-end">Received</th><th class="text-end">ms</th><th class="text-end">Cost</th></tr></thead>
             <tbody>{% for c in calls %}<tr>
-                <td><a href="{{ url_for('calls.detail', call_id=c.id) }}">#{{ c.id }}</a></td>
-                <td>{{ c.created_at|dt('%m-%d %H:%M:%S') }}</td>
+                <td><a href="{{ c.href }}">#{{ c.id }}</a></td>
+                <td>{{ c.started_at|dt('%m-%d %H:%M:%S') }}</td>
                 <td>{{ roster[c.employee_code].name }}</td>
                 <td><a href="{{ url_for('activity.run', run_id=c.run_id) }}">#{{ c.run_id }}</a></td>
-                <td>{{ c.round_no }}{% if c.attempt > 1 %} <span class="badge text-bg-warning">retry {{ c.attempt }}</span>{% endif %}</td>
-                <td class="tc-mono">{{ c.method }} {{ c.url.split('://', 1)[-1].split('/', 1)[-1] and '/' ~ c.url.split('://', 1)[-1].split('/', 1)[-1] }}</td>
+                <td>{{ kind_badge(c.kind) }} <span class="tc-muted">{{ c.where if c.kind == 'ERP' else '' }}</span></td>
+                <td>{{ c.step }}{% if c.stop_reason %} <span class="tc-muted">&rarr; {{ c.stop_reason }}</span>{% endif %}</td>
+                <td class="tc-mono tc-break">{{ c.method }} {{ c.path|truncate(70) }}</td>
                 <td><span class="badge text-bg-{{ 'success' if c.status_code and c.status_code < 300 else ('secondary' if not c.status_code else 'danger') }}">{{ c.status_code or 'none' }}</span></td>
-                <td class="text-end">{{ c.request_bytes|num }}</td><td class="text-end">{{ c.response_bytes|num }}</td><td class="text-end">{{ c.duration_ms or '' }}</td>
-                <td>{{ c.stop_reason or '' }}</td><td class="text-end">{{ c.cost|money(4) if c.cost is not none else '' }}</td></tr>{% endfor %}
+                <td class="text-end">{{ c.request_bytes|num }}</td><td class="text-end">{{ c.response_bytes|num }}</td><td class="text-end">{{ c.duration_ms if c.duration_ms is not none else '' }}</td>
+                <td class="text-end">{{ c.cost|money(4) if c.cost is not none else '' }}</td></tr>{% endfor %}
             </tbody>
         </table></div>
-        {% else %}{{ empty("No API calls captured yet - run an AI employee (and check WORKFORCE_CAPTURE_API is on).", "bi-hdd-network") }}{% endif %}
+        {% else %}{{ empty("No calls captured yet - run an AI employee.", "bi-hdd-network") }}{% endif %}
     </div>
     {% if pages > 1 %}
     <nav class="mt-3"><ul class="pagination pagination-sm">
         {% for p in range(1, pages + 1) %}<li class="page-item {{ 'active' if p == page else '' }}"><a class="page-link"
-            href="{{ url_for('calls.index', employee=employee, run=run_id, page=p) }}">{{ p }}</a></li>{% endfor %}
+            href="{{ url_for('calls.index', employee=employee, run=run_id, kind=kind, page=p) }}">{{ p }}</a></li>{% endfor %}
     </ul></nav>
     {% endif %}
 </div>

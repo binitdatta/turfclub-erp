@@ -57,6 +57,30 @@ For training, the workforce keeps every HTTP exchange with the Claude Messages A
 * **Settings** - `WORKFORCE_CAPTURE_API=true|false`, `WORKFORCE_CAPTURE_MAX_BYTES` (default 5,000,000 per body).
   Without the table the app starts anyway and logs a warning naming `database/sql/34_workforce_api_capture.sql`.
 
+## Everything on the wire: the ERP and Keycloak calls too
+
+The same idea for every other HTTP call an AI employee makes while it works on a run:
+
+* **How it is captured** - `platform/wire.py`. The ERP client and the Keycloak token client use `requests`; a
+  `RecordingAdapter` is mounted on their sessions (`Platform.api_for`). `Engine._invoke` opens `run_scope(...)` around the
+  run, so every call made inside it is stored; outside a run (the web pages) nothing is recorded. Each call is tagged
+  with where it happened: every graph node runs inside `step(phase=<node>)`, a read tool inside
+  `step(tool_use_id=..., tool_name=...)`, an ERP write inside `step(action_key=...)`. The watch's `prepare()` runs
+  before a run exists - its calls are buffered and stored on the run it starts (phase `watch`).
+* **Secrets** - `Authorization` headers (Bearer and Basic) and `access_token` / `client_secret` values in bodies are
+  redacted before anything is stored. The bearer token's header and claims are kept, decoded (`auth_claims`): who called,
+  as which service account, with which realm roles.
+* **Where it is stored** - `workforce.http_exchange` (`database/sql/35_workforce_http_capture.sql`), append-only.
+* **How it is shown** - every run page opens with **Everything on the wire**: the Claude, ERP and Keycloak calls of the
+  run in the order they went out, with the step that made each one (`prepare()`, `tool price_history`,
+  `executor: requisition`, `Claude round 2` ...). `/http-calls/<id>` shows one ERP or Keycloak call: why it was made
+  (the tool Claude asked for, linked to the Claude call that asked and the one that got the answer; or the executor and
+  the approval behind a write), the request line and query parameters, headers, the token's claims, both bodies, and
+  `.json` / `.curl`. **API calls** lists all three kinds, with a filter.
+* **Settings** - `WORKFORCE_CAPTURE_ERP=true|false`. Without the table the app starts anyway and logs a warning naming
+  `database/sql/35_workforce_http_capture.sql`. Letters go out over SMTP, not HTTP - they are on the run page's
+  **Letters** card.
+
 ## Layout
 
 ```
@@ -73,18 +97,20 @@ workforce/
     engine/     graph.py (the LangGraph), runner.py (start / resume, checkpointer, locks), scheduler.py (APScheduler,
                 leader election, escalation, sweeper), store.py, executor.py, usage.py
     platform/   keycloak.py, api.py (GET + POST per service account), tools.py (Toolbox), mailer.py,
-                capture.py (records every Claude API exchange on the wire)
+                capture.py (records every Claude API exchange on the wire),
+                wire.py (records every ERP and Keycloak call of a run)
     employees/  base.py, common.py (money, inbox / cool-down lookups, the letter pattern) and one folder per employee:
                 replenisher/, collections_officer/, steward_aide/, ap_clerk/, reconciler/, membership_officer/,
                 licensing_officer/, events_coordinator/  (employee.py, tools.py, prompt.md)
-  tests/        72 tests: policies, the graph on MySQL with a fake Messages API and a fake ERP, every page,
-                the wire capture (test_api_capture.py)
+  tests/        82 tests: policies, the graph on MySQL with a fake Messages API and a fake ERP, every page,
+                the wire capture (test_api_capture.py; test_http_capture.py runs the REAL ERP and Keycloak
+                clients over HTTP against tests/fake_http_erp.py)
 ```
 
 ERP changes in this stage: `procurement-service` `RequisitionApiController` (GET/POST `/api/v1/requisitions`) and
 `RequisitionService.createSubmitted`; `core-service` `POST /api/v1/parties/{id}/status` and `PartyService.changeStatus`;
 `finance-ar-service` `GET /api/v1/ageing/rows`; `keycloak/generate_realm.py` (roles, clients, 8121 redirect);
-`database/sql/32_workforce.sql` (+ `34_workforce_api_capture.sql` for the wire capture); `scripts/run-all.sh`; `scripts/smoke-test-workforce.sh`.
+`database/sql/32_workforce.sql` (+ `34_workforce_api_capture.sql` and `35_workforce_http_capture.sql` for the wire capture); `scripts/run-all.sh`; `scripts/smoke-test-workforce.sh`.
 
 ERP changes for the six later employees (thin REST controllers over the existing service methods, so every rule of
 the screens applies): `racing-operations-service` `StewardsApiController` (GET `/races/{id}/runner-checks`, POST

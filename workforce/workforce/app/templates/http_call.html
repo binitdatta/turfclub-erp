@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% from "macros.html" import avatar, empty %}
+{% block title %}HTTP call #{{ h.id }}{% endblock %}
+{% block content %}
+{% set ok = h.status_code and h.status_code < 300 %}
+<div class="container-xl">
+    <div class="tc-page-head d-flex gap-3 align-items-start">
+        {{ avatar(e) }}
+        <div class="flex-grow-1">
+            <div class="small tc-muted"><a href="{{ url_for('calls.index') }}">API calls</a> ·
+                <a href="{{ url_for('employees.detail', code=e.code) }}">{{ e.name }}, {{ e.title }}</a> ·
+                <a href="{{ url_for('activity.run', run_id=h.run_id) }}">Run #{{ h.run_id }}</a></div>
+            <h1>{% if h.target == 'KEYCLOAK' %}<i class="bi bi-key me-2"></i>{% else %}<i class="bi bi-database me-2"></i>{% endif %}{{ where }}
+                <span class="badge text-bg-{{ 'success' if ok else ('secondary' if not h.status_code else 'danger') }}">{{ h.status_code or 'no response' }}</span></h1>
+            <p class="lead mb-0"><span class="tc-mono">{{ h.method }} {{ path|truncate(90) }}</span><br>
+                {{ step }} · started {{ h.started_at|dt('%Y-%m-%d %H:%M:%S') }} UTC · {{ h.duration_ms or '?' }} ms ·
+                call {{ pos + 1 }} of {{ line|length }} on the wire of this run</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2 justify-content-end">
+            {% if prev %}<a class="btn btn-sm btn-outline-secondary" href="{{ prev.href }}"><i class="bi bi-chevron-left"></i> Previous call</a>{% endif %}
+            {% if next %}<a class="btn btn-sm btn-outline-secondary" href="{{ next.href }}">Next call <i class="bi bi-chevron-right"></i></a>{% endif %}
+            <a class="btn btn-sm btn-outline-primary" href="{{ url_for('calls.http_download', call_id=h.id) }}"><i class="bi bi-download me-1"></i>Exchange .json</a>
+            <a class="btn btn-sm btn-outline-primary" href="{{ url_for('calls.http_curl', call_id=h.id) }}" target="_blank"><i class="bi bi-terminal me-1"></i>As curl</a>
+        </div>
+    </div>
+
+    {% if h.error %}<div class="alert alert-danger"><i class="bi bi-exclamation-triangle me-1"></i>{{ h.error }}</div>{% endif %}
+
+    <!-- why -->
+    <div class="card tc-card mb-4 tc-why">
+        <div class="card-header"><i class="bi bi-signpost-split me-1"></i>Why this call was made</div>
+        <div class="card-body">
+            {% if why.kind == 'tool' %}
+                <p class="mb-2"><strong>Claude asked for this.</strong> In Claude round {{ why.round }}
+                    {% if why.asked_in %}(<a href="{{ url_for('calls.detail', call_id=why.asked_in) }}">API call #{{ why.asked_in }}</a>){% endif %}
+                    Claude answered with a <code>tool_use</code> block: <code>{{ h.tool_name }}({{ why.args|tojson }})</code>.</p>
+                <p class="mb-2">The workforce looked the tool up in {{ e.name }}'s toolbox (<code>employees/{{ e.code }}/tools.py</code>) - Claude can
+                    only ask for the tools it was offered - and ran that Python function. The function made this HTTP call to the ERP, as
+                    {{ e.name }}'s own service account.</p>
+                <p class="mb-0">What the ERP answered went back to Claude as a <code>tool_result</code>
+                    {% if why.answered_in %}in Claude round {{ why.round + 1 }} (<a href="{{ url_for('calls.detail', call_id=why.answered_in) }}">API call #{{ why.answered_in }}</a>){% else %}in the next round{% endif %}
+                    - shortened if it was long. Claude never talks to the ERP itself.</p>
+            {% elif why.kind == 'action' %}
+                <p class="mb-2"><strong>The executor carried out an action - code, not AI.</strong>
+                    {% if why.action %}"{{ why.action.title }}" ({{ why.action.kind }}),
+                    {% if why.action.mode == 'AUTO' %}allowed automatically by {{ e.name }}'s policy{% else %}approved by {{ why.action.decided_name or 'a person' }}{% endif %}.
+                    Result: <strong>{{ why.action.status }}</strong>{% if why.action.erp_reference %} - {{ why.action.erp_reference }}{% endif %}.{% endif %}</p>
+                <p class="mb-0">Claude only proposed; <code>plan()</code> checked the proposal and <code>execute()</code> in
+                    <code>employees/{{ e.code }}/employee.py</code> made this write with the one write role {{ e.name }}'s service account has
+                    (<code>{{ e.write_role }}</code>). The ERP checks that role itself.</p>
+            {% elif why.kind == 'token' %}
+                <p class="mb-0"><strong>Getting a token - before talking to the ERP.</strong> {{ e.name }}'s service account
+                    (<code>{{ e.client_id }}</code>) asks Keycloak for an access token with the OAuth 2.0 <em>client credentials</em> grant:
+                    its client id and secret go in the <code>Authorization: Basic</code> header (redacted here). The token is cached and
+                    reused until shortly before it expires, so you see this call only now and then. Every ERP call carries it as
+                    <code>Authorization: Bearer ...</code>.</p>
+            {% elif why.kind == 'discovery' %}
+                <p class="mb-0"><strong>Keycloak discovery.</strong> The OpenID Connect discovery document tells the workforce where
+                    Keycloak's token endpoint is. Cached for an hour.</p>
+            {% elif why.kind == 'prepare' %}
+                <p class="mb-0"><strong>prepare() - plain code, no AI.</strong> Before Claude is asked anything,
+                    <code>employees/{{ e.code }}/employee.py</code> reads the ERP to build the worklist. If there is nothing to do, Claude is
+                    never called (and nothing is paid).</p>
+            {% elif why.kind == 'watch' %}
+                <p class="mb-0"><strong>The watch - before this run existed.</strong> Every few minutes the scheduler runs
+                    <code>prepare()</code> to see whether the worklist changed. It did, so the watch started this run with that worklist.</p>
+            {% elif why.kind in ('request_approvals', 'report') %}
+                <p class="mb-0"><strong>The worklist re-read, after acting.</strong> The engine remembers what the worklist looks like now,
+                    so the watch does not start the same run again for items {{ e.name }} deliberately left out.</p>
+            {% else %}
+                <p class="mb-0">Made in the <code>{{ h.phase or '?' }}</code> step of the run.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- request -->
+    <div class="card tc-card mb-4">
+        <div class="card-header"><span class="tc-step">1</span>The HTTP request</div>
+        <div class="card-body">
+            <div class="tc-wire tc-wire-line mb-3"><strong>{{ h.method }}</strong> {{ h.url }}</div>
+            {% if query %}
+            <h6 class="tc-sub">Query parameters</h6>
+            <table class="table tc-table small mb-3"><thead><tr><th>Name</th><th>Value</th></tr></thead><tbody>
+                {% for k, v in query %}<tr><td class="tc-mono">{{ k }}</td><td class="tc-mono tc-break">{{ v }}</td></tr>{% endfor %}
+            </tbody></table>
+            {% else %}<p class="small tc-muted">Query parameters: none.</p>{% endif %}
+            <h6 class="tc-sub">Request headers</h6>
+            <table class="table tc-table small mb-0"><thead><tr><th>Header</th><th>Value</th></tr></thead><tbody>
+                {% for k, v in req_headers.items() %}<tr class="{{ 'tc-new' if k.lower() in ('authorization', 'x-request-id') else '' }}">
+                    <td class="tc-mono">{{ k }}</td><td class="tc-mono tc-break">{{ v }}</td></tr>{% endfor %}
+            </tbody></table>
+            <p class="small tc-muted mt-2 mb-0">Secrets are redacted before anything is stored. <code>X-Request-Id</code> is the same on every
+                call of this run, so the ERP's own logs can be matched to it.</p>
+        </div>
+    </div>
+
+    {% if claims %}
+    <div class="card tc-card mb-4">
+        <div class="card-header"><span class="tc-step">2</span>{% if h.target == 'KEYCLOAK' %}The token Keycloak handed out{% else %}Who is calling - the bearer token{% endif %}</div>
+        <div class="card-body">
+            <div class="row g-4">
+                <div class="col-lg-5">
+                    <dl class="tc-kv mb-0">{% for k, v in claims_summary %}<dt>{{ k }}</dt><dd class="tc-mono tc-break">{{ v }}</dd>{% endfor %}</dl>
+                    <p class="small tc-muted mt-3 mb-0">The ERP never sees Claude. It sees this token: a service account and its roles.
+                        Spring Security checks the signature and the roles on every call - a write without the right role is refused with 403,
+                        whatever the model asked for.</p>
+                </div>
+                <div class="col-lg-7"><h6 class="tc-sub">The token's header and claims (decoded; the signature is not shown)</h6>
+                    <pre class="tc-wire">{{ claims_readable }}</pre></div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="card tc-card mb-4">
+        <div class="card-header"><span class="tc-step">3</span>The request body{% if h.request_bytes %} ({{ h.request_bytes|num }} bytes){% endif %}</div>
+        <div class="card-body">
+            {% if req_readable %}<pre class="tc-wire">{{ req_readable }}</pre>
+            {% elif req_raw %}<pre class="tc-wire tc-wire-wrap">{{ req_raw }}</pre>
+            {% else %}<p class="small tc-muted mb-0">No body - a {{ h.method }} carries everything in the URL.</p>{% endif %}
+        </div>
+    </div>
+
+    <div class="card tc-card mb-4">
+        <div class="card-header"><span class="tc-step">4</span>The HTTP response</div>
+        <div class="card-body">
+            <div class="tc-wire tc-wire-line mb-3"><strong>HTTP {{ h.status_code or '-' }}</strong> after {{ h.duration_ms or '?' }} ms</div>
+            {% if resp_headers %}
+            <table class="table tc-table small mb-0"><thead><tr><th>Response header</th><th>Value</th></tr></thead><tbody>
+                {% for k, v in resp_headers.items() %}<tr><td class="tc-mono">{{ k }}</td><td class="tc-mono tc-break">{{ v }}</td></tr>{% endfor %}
+            </tbody></table>
+            {% else %}{{ empty("No response - the request did not reach the service.", "bi-wifi-off") }}{% endif %}
+        </div>
+    </div>
+
+    <div class="card tc-card mb-4">
+        <div class="card-header d-flex justify-content-between align-items-center"><span><span class="tc-step">5</span>The response body ({{ h.response_bytes|num }} bytes)</span>
+            {% if resp_readable %}<ul class="nav nav-pills nav-sm" role="tablist">
+                <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#resp-readable" type="button">Readable</button></li>
+                <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#resp-raw" type="button">Raw bytes as received</button></li>
+            </ul>{% endif %}</div>
+        <div class="card-body tab-content">
+            {% if resp_readable %}
+            <div class="tab-pane fade show active" id="resp-readable"><pre class="tc-wire">{{ resp_readable }}</pre></div>
+            <div class="tab-pane fade" id="resp-raw"><pre class="tc-wire tc-wire-wrap">{{ resp_raw }}</pre></div>
+            {% elif resp_raw %}<pre class="tc-wire tc-wire-wrap">{{ resp_raw }}</pre>
+            {% else %}<p class="small tc-muted mb-0">Empty.</p>{% endif %}
+        </div>
+    </div>
+
+    {% include "_wire_timeline.html" %}
+</div>
+{% endblock %}

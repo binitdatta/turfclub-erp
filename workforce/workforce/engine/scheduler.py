@@ -23,6 +23,7 @@ from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.cron import CronTrigger
 from apscheduler.triggers.interval import IntervalTrigger
 
+from ..platform.wire import buffer_scope, step
 from .runner import Engine, RunBusy
 
 
@@ -2693,7 +2694,8 @@ class WorkforceScheduler:
             return
         e = self.engine.roster[code]
         try:
-            facts = e.prepare(self.engine.tool_context(e, None))
+            with buffer_scope() as calls, step(phase="watch"):      # kept and stored on the run it starts, if any
+                facts = e.prepare(self.engine.tool_context(e, None))
         except Exception as ex:  # noqa: BLE001 - an ERP outage must not kill the scheduler
             log.warning("Watch of %s could not read the ERP: %s", code, ex)
             return
@@ -2705,6 +2707,12 @@ class WorkforceScheduler:
         try:
             run_id = self.engine.start(code, "WATCH", "watch", facts)
             log.info("Watch of %s started run %s: %s", code, run_id, facts.headline)
+            if getattr(self.engine, "wire_ready", False):           # the ERP reads that produced this run's worklist
+                for call in calls:
+                    try:
+                        self.store.http_exchange(run_id, code, call, self.cfg.CAPTURE_MAX_BYTES)
+                    except Exception:  # noqa: BLE001 - capture never stops the scheduler
+                        log.exception("Could not store a captured watch call of run %s", run_id)
         except RunBusy as ex:
             log.info("Watch run of %s skipped: %s", code, ex)
 

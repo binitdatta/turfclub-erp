@@ -1,0 +1,31 @@
+{# Every HTTP call of one run, in order. Needs: line (wire.timeline), optional current = (kind, id) to highlight. #}
+{% set cur_kind = h.target if h is defined and h.target is defined else ('CLAUDE' if x is defined else None) %}
+{% set cur_id = h.id if h is defined and h.target is defined else (x.id if x is defined else None) %}
+<div class="card tc-card mb-4" id="wire">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-diagram-3 me-1"></i>Everything on the wire - {{ line|length }} HTTP call(s), in order</span>
+        <span class="small tc-muted">{{ line|selectattr('kind', 'equalto', 'CLAUDE')|list|length }} to Claude ·
+            {{ line|selectattr('kind', 'equalto', 'ERP')|list|length }} to the ERP ·
+            {{ line|selectattr('kind', 'equalto', 'KEYCLOAK')|list|length }} to Keycloak</span>
+    </div>
+    {% if line %}
+    <div class="table-responsive"><table class="table tc-table small mb-0">
+        <thead><tr><th>#</th><th class="text-end">at</th><th>From</th><th></th><th>To</th><th>Step</th><th>Request</th><th>Status</th>
+            <th class="text-end">ms</th><th class="text-end">Sent</th><th class="text-end">Received</th></tr></thead>
+        <tbody>{% for c in line %}<tr class="tc-lane-{{ c.kind|lower }}{{ ' tc-new' if c.kind == cur_kind and c.id == cur_id else '' }}">
+            <td><a href="{{ c.href }}">{{ c.no }}</a></td>
+            <td class="text-end tc-mono">+{{ '%.3f'|format(c.offset_ms / 1000) }}s</td>
+            <td class="text-nowrap">{{ e.name }}{% if c.kind != 'CLAUDE' %} <span class="tc-muted">as {{ e.client_id }}</span>{% endif %}</td>
+            <td><i class="bi bi-arrow-right"></i></td>
+            <td class="text-nowrap">{% if c.kind == 'CLAUDE' %}<i class="bi bi-stars me-1"></i>{% elif c.kind == 'KEYCLOAK' %}<i class="bi bi-key me-1"></i>{% else %}<i class="bi bi-database me-1"></i>{% endif %}{{ c.where }}</td>
+            <td>{{ c.step }}</td>
+            <td class="tc-mono tc-break"><a href="{{ c.href }}">{{ c.method }} {{ c.path|truncate(64) }}</a></td>
+            <td><span class="badge text-bg-{{ 'success' if c.status_code and c.status_code < 300 else ('secondary' if not c.status_code else 'danger') }}">{{ c.status_code or 'none' }}</span></td>
+            <td class="text-end">{{ c.duration_ms if c.duration_ms is not none else '' }}</td><td class="text-end">{{ c.request_bytes|num }}</td><td class="text-end">{{ c.response_bytes|num }}</td>
+        </tr>{% endfor %}</tbody>
+    </table></div>
+    <div class="card-footer small tc-muted">Only the rows marked <i class="bi bi-stars"></i> involve AI. Everything else is code: the worklist
+        (<code>prepare()</code>), the lookups Claude asked for (Python tools), the writes the policy allowed (<code>execute()</code>) - each
+        as the employee's own Keycloak service account.</div>
+    {% else %}<div class="card-body">{{ empty("Nothing captured for this run.", "bi-hdd-network") }}</div>{% endif %}
+</div>

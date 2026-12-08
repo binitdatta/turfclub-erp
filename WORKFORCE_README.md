@@ -268,6 +268,19 @@ draft quotes any price but the event's, it is flagged."
    * **6 - The assembled message**: `stop_reason: tool_use` - Claude asked for a tool; *Next call* shows the tool
      result going back in the following request.
    * **As curl** replays the same request from a terminal; **Exchange .json** downloads the whole call.
+5. **Everything on the wire** - the first card of every run page. Every HTTP call of the run, Claude, ERP and Keycloak,
+   in the order it went out. Walk the audience down it for a Rex run:
+   * **Keycloak** first: Rex's service account (`ai-replenisher`) gets a token (client credentials). Open it: the token's
+     claims show the roles - `SVC_READ`, `SVC_REQUISITION_CREATE`.
+   * **prepare() - building the worklist**: a dozen ERP reads (stock below reorder, open requisitions, open orders) -
+     plain code, no AI. *"If this finds nothing, Claude is never called."*
+   * **Claude round 1** - the only AI so far. Claude answers with `tool_use` blocks.
+   * **tool price_history / upcoming_race_meetings** - the Python tools turn Claude's request into ERP calls. Open one:
+     *Why this call was made* links back to the Claude call that asked and forward to the one that got the answer.
+   * **Claude round 2** - Claude's `submit_proposal`.
+   * **executor: requisition** - the `POST /api/v1/requisitions` that `plan()` allowed (or that a buyer approved), with
+     the body that was sent and the ERP's answer.
+   * The closing line of the card says it: only the rows marked with the stars involve AI.
 5. In the ERP, every row an AI employee changed carries its service account (`service-account-ai-ap-clerk`, ...) as
    `updated_by`, and the ERP's own audit trail (`audit_compliance.audit_event`) records it - the ERP knows exactly
    which AI employee did what, independently of the workforce app.
@@ -345,3 +358,4 @@ working, not a fault.
 | `database/sql/33_workforce_demo.sql` | The staging procedure; can also be run on its own: `mysql -uroot -p < database/sql/33_workforce_demo.sql` |
 | `workforce/README.md` | How the AI Workforce is built: engine, policies, security, settings, the wire capture |
 | `database/sql/34_workforce_api_capture.sql` | The `api_exchange` table behind **API calls**; the reset re-applies it |
+| `database/sql/35_workforce_http_capture.sql` | The `http_exchange` table: every ERP and Keycloak call of a run; the reset re-applies it |

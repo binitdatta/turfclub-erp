@@ -23,6 +23,7 @@ from ..employees.base import Employee, ExecContext, Facts
 from ..platform import Platform
 from ..platform.capture import instrument
 from ..platform.tools import ToolContext
+from ..platform.wire import run_scope
 from .graph import RunContext, build_graph
 from .store import Store, utcnow
 
@@ -2899,9 +2900,19 @@ class Engine:
         if self.cfg.CAPTURE_API and not self.capture_ready:
             log.warning("WORKFORCE_CAPTURE_API is on but workforce.api_exchange is missing - apply "
                         "database/sql/34_workforce_api_capture.sql; Claude API calls are not captured until then")
+        self.wire_ready = bool(getattr(self.cfg, "CAPTURE_ERP", True)) and self._has_table("http_exchange")
+        if getattr(self.cfg, "CAPTURE_ERP", True) and not self.wire_ready:
+            log.warning("WORKFORCE_CAPTURE_ERP is on but workforce.http_exchange is missing - apply "
+                        "database/sql/35_workforce_http_capture.sql; ERP and Keycloak calls are not captured until then")
         stale = self.store.fail_stale_runs()
         if stale:
             log.warning("Marked %s run(s) left RUNNING by a stopped process as FAILED", stale)
+
+    def wire(self, run_id: int, code: str):
+        """Records every ERP and Keycloak HTTP call made inside the block on the run (platform/wire.py)."""
+        if not getattr(self, "wire_ready", False):
+            return contextlib.nullcontext()
+        return run_scope(lambda call: self.store.http_exchange(run_id, code, call, self.cfg.CAPTURE_MAX_BYTES))
 
     def _has_table(self, name: str) -> bool:
         return bool(self.db.scalar("SELECT COUNT(*) AS n FROM information_schema.tables WHERE table_schema = DATABASE() "
@@ -2980,7 +2991,7 @@ class Engine:
                 rc = self._run_context(run)
                 config = {"configurable": {"thread_id": run["thread_id"]},
                           "recursion_limit": 4 * self.cfg.MAX_TOOL_ROUNDS + 40}
-                with self.checkpointer_factory() as saver:
+                with self.checkpointer_factory() as saver, self.wire(run_id, rc.employee.code):
                     graph = build_graph(rc).compile(checkpointer=saver)
                     if is_resume and not graph.get_state(config).next:
                         log.warning("Run %s has no paused step to resume", run_id)

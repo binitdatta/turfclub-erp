@@ -2524,6 +2524,7 @@ from ..db import to_json
 from ..employees.base import APPROVAL, AUTO, SKIP, ActionResult, Employee, ExecContext, Facts, PlannedAction
 from ..platform.capture import collect
 from ..platform.tools import ToolContext, ToolSpec
+from ..platform.wire import in_step, step
 from .executor import run_tool
 from .store import Store, utcnow
 from .usage import Usage
@@ -2675,7 +2676,8 @@ def build_graph(rc: RunContext) -> StateGraph:
                 results.append(ToolMessage(content="Proposal received. Thank you - the workforce policy takes it from here.",
                                            tool_call_id=call["id"], name=PROPOSAL_TOOL))
                 continue
-            outcome = run_tool(call, allowed, rc.tool_ctx)
+            with step(tool_use_id=call["id"], tool_name=call["name"]):     # tags the ERP calls this lookup makes
+                outcome = run_tool(call, allowed, rc.tool_ctx)
             store.tool_call(rc.run_id, rounds, outcome)
             results.append(ToolMessage(content=outcome.model_text, tool_call_id=call["id"], name=call["name"],
                                        status="success" if outcome.status == "OK" else "error"))
@@ -2710,7 +2712,8 @@ def build_graph(rc: RunContext) -> StateGraph:
             return
         rc.exec_ctx.approved_by = approved_by
         try:
-            result = e.execute(rc.exec_ctx, action)
+            with step(action_key=action.key):                   # tags the ERP write(s) this action makes
+                result = e.execute(rc.exec_ctx, action)
         except Exception as ex:  # noqa: BLE001 - a failed action is recorded, the run goes on
             log.exception("Action %s of run %s failed", action.key, rc.run_id)
             result = ActionResult("FAILED", error=f"{ex.__class__.__name__}: {ex}"[:1000])
@@ -2816,7 +2819,7 @@ def build_graph(rc: RunContext) -> StateGraph:
     for name, fn in (("prepare", prepare), ("agent", agent), ("nudge", nudge), ("tools", tools), ("plan", plan),
                      ("execute_auto", execute_auto), ("request_approvals", request_approvals),
                      ("await_approval", await_approval), ("apply_decisions", apply_decisions), ("report", report)):
-        g.add_node(name, fn)
+        g.add_node(name, in_step(name, fn))             # every HTTP call is tagged with the node that made it
     g.add_edge(START, "prepare")
     g.add_conditional_edges("prepare", lambda s: "report" if s.get("outcome") == "NOTHING_TO_DO" else "agent",
                             {"report": "report", "agent": "agent"})

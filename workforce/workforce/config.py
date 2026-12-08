@@ -88,6 +88,7 @@ class Config:
     # training: keep every Claude Messages API call exactly as it travelled (workforce.api_exchange, the API calls pages)
     CAPTURE_API: bool = field(default_factory=lambda: _bool("WORKFORCE_CAPTURE_API", True))
     CAPTURE_MAX_BYTES: int = field(default_factory=lambda: _int("WORKFORCE_CAPTURE_MAX_BYTES", 5_000_000))
+    CAPTURE_ERP: bool = field(default_factory=lambda: _bool("WORKFORCE_CAPTURE_ERP", True))
     RUN_THREADS: int = field(default_factory=lambda: _int("WORKFORCE_RUN_THREADS", 4))
     # embedded: the web process also runs the 24/7 scheduler; off: run `python -m workforce.worker` separately.
     # Either way only ONE process schedules at a time (a MySQL named lock elects the leader).

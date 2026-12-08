@@ -2649,6 +2649,25 @@ class Store:
              text(response) if ex.chunks else None, len(response), (request_id or None) and request_id[:100],
              (ex.error or None) and ex.error[:1000]))
 
+    def http_exchange(self, run_id: int, code: str, call, max_bytes: int) -> int:
+        """One captured HTTP call to the ERP or Keycloak (platform/wire.py), secrets already redacted."""
+        def text(raw: bytes) -> str | None:
+            if not raw:
+                return None
+            body = raw[:max_bytes].decode("utf-8", errors="replace")
+            return body + (f"\n\n[truncated: {len(raw) - max_bytes} more bytes]" if len(raw) > max_bytes else "")
+        request_id = call.request_headers.get("X-Request-Id")
+        return self.db.execute(
+            "INSERT INTO http_exchange (run_id, employee_code, target, phase, tool_use_id, tool_name, action_key, started_at, "
+            "duration_ms, method, url, request_headers, request_body, request_bytes, auth_claims, status_code, response_headers, "
+            "response_body, response_bytes, request_id, error) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+            (run_id, code, call.target[:20], (call.phase or None) and call.phase[:40], (call.tool_use_id or None) and call.tool_use_id[:100],
+             (call.tool_name or None) and call.tool_name[:80], (call.action_key or None) and call.action_key[:120], call.started_at,
+             call.duration_ms, call.method[:10], call.url[:1000], to_json(dict(call.request_headers)), text(call.request_body),
+             len(call.request_body), to_json(call.auth_claims) if call.auth_claims else None, call.status,
+             to_json(dict(call.response_headers)) if call.status is not None else None, text(call.response_body),
+             len(call.response_body), (request_id or None) and request_id[:100], (call.error or None) and call.error[:1000]))
+
     # ------------------------------------------------------------------ approvals
     def create_approval(self, run_id: int, code: str, action, required_role: str, escalate_minutes: int,
                         expire_hours: int) -> int:

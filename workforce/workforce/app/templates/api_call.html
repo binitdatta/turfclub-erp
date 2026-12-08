@@ -165,12 +165,6 @@
     </div>
     {% endif %}
 
-    <div class="card tc-card mb-4">
-        <div class="card-header"><i class="bi bi-diagram-3 me-1"></i>All API calls of run #{{ x.run_id }}</div>
-        <table class="table tc-table small mb-0"><thead><tr><th>Call</th><th>Round</th><th>Attempt</th><th>Status</th></tr></thead><tbody>
-            {% for s in siblings %}<tr class="{{ 'tc-new' if s.id == x.id else '' }}"><td><a href="{{ url_for('calls.detail', call_id=s.id) }}">#{{ s.id }}</a></td>
-                <td>{{ s.round_no }}</td><td>{{ s.attempt }}</td><td>{{ s.status_code or '-' }}</td></tr>{% endfor %}
-        </tbody></table>
-    </div>
+    {% include "_wire_timeline.html" %}
 </div>
 {% endblock %}

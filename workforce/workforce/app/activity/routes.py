@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from flask import Blueprint, Response, abort, render_template, request
 
+from ..calls.wire import timeline
 from ..access import db, require_visible, roster, store, visible_codes
 from ..auth.session import current_user, login_required
 
@@ -76,7 +77,7 @@ def run(run_id: int):
     totals = {k: sum(int(u[k]) for u in usage) for k in ("input_tokens", "output_tokens", "cache_creation_tokens", "cache_read_tokens")}
     totals["cost"] = sum(float(u["cost_usd"]) for u in usage)
     return render_template("run.html", r=r, e=e, steps=steps, tools=tools, usage=usage, approvals=approvals, actions=actions,
-                           docs=docs, totals=totals, wire=wire, wire_by_round=wire_by_round)
+                           docs=docs, totals=totals, wire=wire, wire_by_round=wire_by_round, line=timeline(run_id))
 
 
 @bp.get("/tool-calls/<int:call_id>.json")

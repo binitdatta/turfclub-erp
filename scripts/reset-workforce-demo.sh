@@ -6,8 +6,8 @@
 # It:
 #   1. stops the workforce app (port 8121) if it is running - the ERP services and TurfBot keep running
 #   2. saves the workforce history to logs/workforce-history-<time>.sql, then empties the workforce schema
-#      (database/sql/32_workforce.sql + 34_workforce_api_capture.sql) - every run, approval, letter, cool-down and
-#      captured Claude API call starts from zero
+#      (database/sql/32_workforce.sql + 34 and 35, the wire capture) - every run, approval, letter, cool-down and
+#      captured HTTP call starts from zero
 #   3. stages fresh ERP work for the AI employees, dated relative to today (database/sql/33_workforce_demo.sql)
 #      and retires what the previous demo left behind
 #   4. starts the workforce app again and waits until it is UP
@@ -59,7 +59,10 @@ else
   if [[ -f database/sql/34_workforce_api_capture.sql ]]; then
     "${MYSQL[@]}" < database/sql/34_workforce_api_capture.sql > /dev/null || fail "database/sql/34_workforce_api_capture.sql failed"
   fi
-  echo "emptied the workforce schema (runs, approvals, letters, cool-downs, captured API calls)"
+  if [[ -f database/sql/35_workforce_http_capture.sql ]]; then
+    "${MYSQL[@]}" < database/sql/35_workforce_http_capture.sql > /dev/null || fail "database/sql/35_workforce_http_capture.sql failed"
+  fi
+  echo "emptied the workforce schema (runs, approvals, letters, cool-downs, captured HTTP calls)"
 fi
 
 # 3. fresh ERP work (all or nothing: on an error the staging rolls back and the app is still started below)

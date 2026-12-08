@@ -8,6 +8,7 @@ from typing import Any
 from .api import ApiClient, ApiError
 from .keycloak import KeycloakError, KeycloakMetadata, ServiceTokenProvider
 from .mailer import Mailer, MailError
+from .wire import instrument_session
 
 __all__ = ["ApiClient", "ApiError", "KeycloakError", "KeycloakMetadata", "ServiceTokenProvider", "Mailer", "MailError",
            "Platform"]
@@ -35,5 +36,9 @@ class Platform:
                 else:
                     tokens = ServiceTokenProvider(self.metadata, client_id, secret, self.cfg.HTTP_TIMEOUT)
                     client = ApiClient(self.cfg, tokens, client_id)
+                    if getattr(self.cfg, "CAPTURE_ERP", True):     # records only inside a run (platform/wire.py)
+                        instrument_session(client.session, "ERP")
+                        instrument_session(tokens.session, "KEYCLOAK")
+                        instrument_session(self.metadata.session, "KEYCLOAK")
                 self._clients[client_id] = client
             return client
