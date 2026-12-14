@@ -2295,6 +2295,94 @@ def count_rows(result: Any) -> int:
     return 0 if result is None else 1
 
 
+"""
+=============================================================================
+FUNCTIONAL DOCUMENTATION
+Function: _cut(value, max_rows) -> tuple[Any, bool]
+Purpose: Limit the Number of Records in Nested ERP Results
+=============================================================================
+
+1. FUNCTIONAL PURPOSE
+-----------------------------------------------------------------------------
+This function recursively processes lists and dictionaries,
+retaining at most max_rows elements from each list.
+
+It returns TWO values:
+
+    First:
+        The reduced data (same type as the input).
+
+    Second:
+        Boolean indicating whether any list was truncated.
+
+2. EXAMPLE - INVENTORY API RESPONSE
+-----------------------------------------------------------------------------
+Assume Rex receives five inventory records.
+
+Function call:
+
+    reduced, truncated = _cut(
+        inventory_records,
+        max_rows=2
+    )
+
+Original records:
+    Horse Feed, Straw, Oats, Water, Beer
+
+Returned records:
+    Horse Feed, Straw
+
+Returned data type:
+    list
+
+truncated:
+    True (Boolean)
+
+Explanation:
+    Only the first two records are retained.
+
+3. NESTED DATA EXAMPLE
+-----------------------------------------------------------------------------
+Input:
+
+    {
+        "warehouse": "Main Store",
+        "items": [10, 20, 30, 40]
+    }
+
+Function call:
+
+    reduced, truncated = _cut(data, 2)
+
+Returned value:
+
+    {
+        "warehouse": "Main Store",
+        "items": [10, 20]
+    }
+
+truncated:
+    True (Boolean)
+
+Explanation:
+    Dictionary fields remain intact, but nested lists
+    are limited to two elements.
+
+4. IMPORTANT BEHAVIOR
+-----------------------------------------------------------------------------
+- Processes lists and dictionaries recursively.
+- Applies max_rows independently to every list.
+- Preserves dictionary keys and their order.
+- Leaves ordinary values such as strings and numbers unchanged.
+- Returns False when no list elements are removed.
+- Does not modify the original input lists or dictionaries.
+- Does not serialize data into JSON.
+- Does not apply character or token limits.
+
+=============================================================================
+"""
+
+
 def _cut(value: Any, max_rows: int) -> tuple[Any, bool]:
     if isinstance(value, list):
         cut = len(value) > max_rows
@@ -2313,6 +2401,224 @@ def _cut(value: Any, max_rows: int) -> tuple[Any, bool]:
     return value, False
 
 
+"""
+=============================================================================
+FUNCTIONAL DOCUMENTATION
+Function: shape_for_model(result, max_rows, max_chars)
+Purpose: Limit ERP Tool Results Before Returning Them to Claude
+=============================================================================
+
+1. FUNCTIONAL PURPOSE
+-----------------------------------------------------------------------------
+This function prepares ERP tool results for Anthropic Claude while limiting
+the amount of information returned to the AI model.
+
+For example, Rex may request inventory information and receive 500 records
+from the Spring Boot Inventory REST API.
+
+Sending all 500 records to Claude could consume unnecessary tokens.
+
+This function reduces the result size using two configurable limits:
+
+    max_rows:
+        Maximum number of records retained from each list initially.
+
+    max_chars:
+        Maximum number of characters in the serialized result.
+
+The function returns TWO values:
+
+    First value:
+        A string containing the serialized result.
+
+    Second value:
+        A Boolean indicating whether the result was truncated.
+
+
+2. EXAMPLE 1 - SMALL ERP RESPONSE
+-----------------------------------------------------------------------------
+Function call:
+
+    text, truncated = shape_for_model(
+        result,
+        max_rows=20,
+        max_chars=4000
+    )
+
+Assume the ERP returns three inventory items:
+
+    Horse Feed
+    Bottled Water
+    Straw Bales
+
+Result:
+
+    text:
+        JSON string containing all three inventory records.
+
+    truncated:
+        False (Boolean)
+
+Explanation:
+
+    The complete ERP response fits within both limits.
+    No information needs to be removed.
+
+
+3. EXAMPLE 2 - TOO MANY INVENTORY RECORDS
+-----------------------------------------------------------------------------
+Assume the Inventory API returns 100 inventory records.
+
+Function call:
+
+    text, truncated = shape_for_model(
+        result,
+        max_rows=20,
+        max_chars=4000
+    )
+
+Processing:
+
+    Original records:
+        100
+
+    Maximum initial records per list:
+        20
+
+    Records retained in the top-level list:
+        20
+
+The returned JSON text contains a structure similar to:
+
+    {
+        "truncated": true,
+        "rowCount": 100,
+        "note": "Only the first 20 rows of each list are included.",
+        "data": [
+            ... first 20 records ...
+        ]
+    }
+
+Return values:
+
+    text:
+        JSON string containing the truncated response.
+
+    truncated:
+        True (Boolean)
+
+Explanation:
+
+    Claude receives a limited sample rather than
+    the entire ERP response.
+
+    The original row count is included for context.
+
+    The example above is an illustration;
+    the ellipsis is not literal valid JSON.
+
+
+4. EXAMPLE 3 - RESULT STILL TOO LARGE
+-----------------------------------------------------------------------------
+Assume the first 20 inventory records produce
+a JSON string longer than 4000 characters.
+
+The function progressively reduces the row limit:
+
+    First attempt:
+        20 rows
+
+    Second attempt:
+        10 rows
+
+    Third attempt:
+        5 rows
+
+After each attempt, the result is serialized again.
+
+If the result fits within max_chars:
+
+    The function returns the shortened JSON string.
+
+If the result still exceeds max_chars:
+
+    The function returns the first 4000 characters,
+    followed by:
+
+        ...[cut: the result is too large; use a narrower lookup]
+
+    truncated:
+        True (Boolean)
+
+IMPORTANT:
+
+    This final character-level truncation can produce
+    incomplete JSON.
+
+    The returned text is intended for Claude to read,
+    not necessarily for another application to parse.
+
+
+5. IMPORTANT IMPLEMENTATION DETAILS
+-----------------------------------------------------------------------------
+- count_rows(result) determines the original row count.
+
+- _cut(result, rows) reduces list contents according
+  to the current row limit.
+
+- _dumps(shaped) converts the result into a JSON string.
+
+- The initial row limit is max_rows.
+
+- If the serialized result is too large, the row limit
+  is repeatedly reduced by approximately half.
+
+- The reduction stops when the text fits max_chars
+  or the row limit reaches 5 or fewer.
+
+- The function does not modify the original ERP response
+  directly in the shown implementation.
+
+- A truncated response includes the original row count
+  when _cut() reports that rows were removed.
+
+- A response may be truncated because of the row limit,
+  the character limit, or both.
+
+- If a result is already shorter than max_chars,
+  the function returns it without further reduction.
+
+- The function does not calculate monetary costs or tokens.
+  It controls result size in characters and list rows.
+
+
+6. REAL-WORLD BUSINESS BENEFIT
+-----------------------------------------------------------------------------
+Consider Rex investigating inventory across 50 Turf Club locations.
+
+The Inventory API might return thousands of stock records.
+
+Instead of passing every record to Claude, shape_for_model()
+returns a smaller representation.
+
+This helps:
+
+    - Reduce unnecessary model input.
+    - Control LLM token consumption.
+    - Avoid oversized investigation responses.
+    - Encourage narrower ERP lookups when necessary.
+
+IMPORTANT:
+
+    Reducing characters does not guarantee a particular
+    token count or model processing cost.
+
+    The exact effect depends on the model tokenizer.
+
+=============================================================================
+"""
+
+
 def shape_for_model(result: Any, max_rows: int, max_chars: int) -> tuple[str, bool]:
     total = count_rows(result)
     rows = max_rows
@@ -2329,6 +2635,1610 @@ def shape_for_model(result: Any, max_rows: int, max_chars: int) -> tuple[str, bo
         return text[:max_chars] + " ...[cut: the result is too large; use a narrower lookup]", True
     return text, cut
 
+
+"""
+=============================================================================
+FUNCTIONAL AND TECHNICAL DOCUMENTATION
+Function: run_tool(call, allowed, ctx) -> ToolOutcome
+Module: workforce/engine/executor.py
+Purpose: Safely Dispatch an AI Employee's Tool Request and Return the Result
+=============================================================================
+
+1. FUNCTIONAL PURPOSE
+-----------------------------------------------------------------------------
+The run_tool() function executes a tool requested by an AI employee
+during its LangGraph investigation.
+
+For example, Rex - AI Stores Replenisher - may need to investigate:
+
+    - Upcoming race meetings.
+    - Inventory quantities at different stock locations.
+    - Historical purchasing prices.
+    - Outstanding purchase requisitions.
+    - Supplier information.
+
+Claude identifies which investigation tool to use and provides
+the required arguments.
+
+However, Claude does not directly execute the ERP REST API calls.
+
+Instead, the Workforce Engine receives Claude's tool request
+and passes it to run_tool().
+
+The function:
+
+    1. Identifies the requested tool.
+
+    2. Checks whether that tool is registered for the employee.
+
+    3. Checks whether the supplied argument names are recognized.
+
+    4. Executes the registered Python tool function.
+
+    5. Handles input, API, and execution errors.
+
+    6. Converts successful results into model-readable text.
+
+    7. Applies configured result-size limits.
+
+    8. Prepares a stored representation for auditing.
+
+    9. Measures execution duration.
+
+   10. Returns a structured ToolOutcome object.
+
+IMPORTANT:
+
+    run_tool() executes only registered tools present
+    in the supplied allowed dictionary.
+
+    It does not allow Claude to execute arbitrary Python
+    functions simply by supplying a function name.
+
+    It also does not independently authorize ERP requests.
+
+    ERP authentication and authorization are handled
+    by the ToolContext, registered tool implementation,
+    and downstream ERP security mechanisms.
+
+
+=============================================================================
+2. REAL-LIFE ANALOGY - AN EMPLOYEE REQUESTING INFORMATION
+=============================================================================
+
+Imagine Rex is a human Stores Replenisher.
+
+Rex needs to know whether an upcoming race meeting
+might increase demand for horse feed and stable supplies.
+
+Rex asks:
+
+    "Please check race meetings scheduled during
+     the next 14 days."
+
+A human supervisor would verify:
+
+    - Is this an approved information request?
+
+    - Is the employee allowed to use this information source?
+
+    - What parameters are required?
+
+    - Which system must be consulted?
+
+The supervisor then retrieves the information and
+returns the results.
+
+run_tool() performs a similar technical responsibility.
+
+    Claude:
+        Requests the investigation.
+
+    run_tool():
+        Validates and dispatches the request.
+
+    Registered Tool:
+        Performs the business-specific lookup.
+
+    ToolContext:
+        Provides the execution environment,
+        including access to configured ERP services.
+
+    ERP:
+        Returns the requested business information.
+
+    ToolOutcome:
+        Carries the result or error back
+        to the LangGraph workflow.
+
+
+=============================================================================
+3. FUNCTION SIGNATURE
+=============================================================================
+
+    def run_tool(
+        call: dict[str, Any],
+        allowed: dict[str, ToolSpec],
+        ctx: ToolContext
+    ) -> ToolOutcome:
+
+The function receives three arguments.
+
+ARGUMENT 1 - call
+
+    Data type:
+        dict[str, Any]
+
+    Description:
+        A dictionary representing one tool request.
+
+    Expected fields:
+
+        name:
+            Registered tool name.
+
+        args:
+            Dictionary of tool arguments.
+
+        id:
+            Tool-call identifier.
+
+
+ARGUMENT 2 - allowed
+
+    Data type:
+        dict[str, ToolSpec]
+
+    Description:
+        Dictionary mapping permitted tool names
+        to their registered ToolSpec objects.
+
+    Example keys:
+
+        upcoming_race_meetings
+        stock_on_hand
+        price_history
+
+
+ARGUMENT 3 - ctx
+
+    Data type:
+        ToolContext
+
+    Description:
+        Execution context supplied by the Workforce Engine.
+
+    The supplied code accesses:
+
+        ctx.employee_code
+
+        ctx.cfg.TOOL_RESULT_MAX_ROWS
+
+        ctx.cfg.TOOL_RESULT_MAX_CHARS
+
+        ctx.cfg.STORED_RESULT_MAX_CHARS
+
+    Registered tools receive this context
+    when they are executed.
+
+
+RETURN VALUE
+
+    Data type:
+        ToolOutcome
+
+    Description:
+        Structured information describing
+        one tool execution result.
+
+    It contains the tool identity,
+    arguments, execution status,
+    model-readable response, stored result,
+    error information, execution duration,
+    and truncation indicator.
+
+
+=============================================================================
+4. EXAMPLE 1 - CLAUDE REQUESTS UPCOMING RACE MEETINGS
+=============================================================================
+
+BUSINESS SCENARIO:
+
+    Rex is investigating low inventory quantities.
+
+    The Turf Club has a race meeting approaching.
+
+    Rex wants to identify scheduled meetings
+    over the next 14 days.
+
+STEP 1 - CLAUDE RETURNS A TOOL REQUEST
+
+The model produces a tool-call structure
+containing the tool name and its arguments.
+
+Example Claude tool-use content:
+
+    {
+        "type": "tool_use",
+        "id": "toolu_01R",
+        "name": "upcoming_race_meetings",
+        "input": {
+            "days": 14
+        }
+    }
+
+IMPORTANT:
+
+    This is the Anthropic tool-use representation.
+
+    LangChain normalizes the arguments into
+    a dictionary containing the "args" field.
+
+STEP 2 - LANGGRAPH RECEIVES THE NORMALIZED TOOL CALL
+
+The call passed to run_tool() is:
+
+    {
+        "id": "toolu_01R",
+        "name": "upcoming_race_meetings",
+        "args": {
+            "days": 14
+        }
+    }
+
+STEP 3 - LANGGRAPH INVOKES run_tool()
+
+    result = run_tool(
+        call,
+        allowed,
+        ctx
+    )
+
+STEP 4 - run_tool() EXTRACTS THE NAME
+
+    name = call.get("name") or ""
+
+Result:
+
+    name = "upcoming_race_meetings"
+
+Data type:
+
+    str
+
+STEP 5 - run_tool() EXTRACTS THE ARGUMENTS
+
+    args = call.get("args") or {}
+
+Result:
+
+    {
+        "days": 14
+    }
+
+Data type:
+
+    dict
+
+STEP 6 - run_tool() EXTRACTS THE TOOL IDENTIFIER
+
+    tool_use_id = call.get("id") or ""
+
+Result:
+
+    tool_use_id = "toolu_01R"
+
+STEP 7 - FIND THE REGISTERED TOOL
+
+    spec = allowed.get(name)
+
+The allowed dictionary contains a ToolSpec
+registered under:
+
+    upcoming_race_meetings
+
+The returned ToolSpec provides:
+
+    spec.fn:
+        The registered Python callable.
+
+    spec.module:
+        The ERP module associated with the tool.
+
+    spec.properties:
+        The tool's declared input properties.
+
+STEP 8 - EXECUTE THE REGISTERED FUNCTION
+
+    result = spec.fn(ctx, **args)
+
+Python expands the argument dictionary.
+
+This is equivalent to:
+
+    result = spec.fn(ctx, days=14)
+
+For Rex's race meeting tool, this eventually
+executes its business-specific ERP lookup.
+
+The call is associated with the RACING module.
+
+An illustrative REST request is:
+
+    GET /api/v1/race-meetings
+
+The exact HTTP endpoint and query parameters
+are determined by the registered tool function.
+
+STEP 9 - ERP RETURNS BUSINESS INFORMATION
+
+Illustrative result:
+
+    [
+        {
+            "id": 41,
+            "meetingCode": "RSTC-2026-12-07",
+            "meetingDate": "2026-12-07",
+            "venueCode": "RSTC",
+            "venue": "Rollingstone Park",
+            "status": "OPEN"
+        }
+    ]
+
+Result data type:
+
+    list containing a dictionary
+
+STEP 10 - SHAPE THE RESULT FOR CLAUDE
+
+    text, truncated = shape_for_model(
+        result,
+        ctx.cfg.TOOL_RESULT_MAX_ROWS,
+        ctx.cfg.TOOL_RESULT_MAX_CHARS
+    )
+
+Assuming the result fits within configured limits:
+
+    truncated = False
+
+The model-readable text contains a JSON
+representation of the ERP result.
+
+STEP 11 - PREPARE THE STORED RESULT
+
+    stored = _dumps(result)
+
+The result is serialized for operational storage.
+
+STEP 12 - RETURN ToolOutcome
+
+Illustrative outcome fields:
+
+    tool_use_id:
+        toolu_01R
+
+    name:
+        upcoming_race_meetings
+
+    module:
+        RACING
+
+    arguments:
+        {"days": 14}
+
+    status:
+        OK
+
+    rows:
+        1
+
+    model_text:
+        JSON text containing the meeting information.
+
+    stored_json:
+        Serialized ERP response.
+
+    error:
+        None
+
+    duration_ms:
+        Measured execution duration.
+
+    truncated:
+        False
+
+BUSINESS RESULT:
+
+    Rex receives information about upcoming race meetings.
+
+    Claude can use the information to evaluate whether
+    the replenishment proposal should account for
+    an upcoming race day.
+
+    run_tool() itself does not decide
+    how much inventory to requisition.
+
+
+=============================================================================
+5. EXAMPLE 2 - CLAUDE REQUESTS INVENTORY STOCK INFORMATION
+=============================================================================
+
+BUSINESS SCENARIO:
+
+    Rex wants to investigate where horse feed
+    is physically stored across the Turf Club.
+
+STEP 1 - CLAUDE TOOL REQUEST
+
+    {
+        "id": "toolu_02R",
+        "name": "stock_on_hand",
+        "args": {
+            "item": "FEED-OATS-25"
+        }
+    }
+
+STEP 2 - LANGGRAPH CALLS THE EXECUTOR
+
+    result = run_tool(
+        call,
+        allowed,
+        ctx
+    )
+
+STEP 3 - REGISTERED FUNCTION IS IDENTIFIED
+
+    name = "stock_on_hand"
+
+The allowed dictionary resolves:
+
+    allowed["stock_on_hand"]
+
+The tool belongs to the INVENTORY ERP module.
+
+STEP 4 - ARGUMENT VALIDATION
+
+The registered Python function accepts
+an argument named:
+
+    item
+
+The supplied argument dictionary contains:
+
+    {
+        "item": "FEED-OATS-25"
+    }
+
+The argument name is recognized.
+
+STEP 5 - FUNCTION EXECUTION
+
+    result = spec.fn(
+        ctx,
+        item="FEED-OATS-25"
+    )
+
+STEP 6 - EXAMPLE ERP RESPONSE
+
+    [
+        {
+            "itemId": 3,
+            "sku": "FEED-OATS-25",
+            "location": "MAIN_STORE",
+            "quantity": 3.0
+        },
+        {
+            "itemId": 3,
+            "sku": "FEED-OATS-25",
+            "location": "STABLE_STORE",
+            "quantity": 1.0
+        }
+    ]
+
+This is illustrative ERP data.
+
+The actual structure depends on
+the registered inventory tool and ERP API.
+
+STEP 7 - RESULT ACCOUNTING
+
+Assuming count_rows() recognizes this list:
+
+    rows = 2
+
+The returned ToolOutcome contains:
+
+    status:
+        OK
+
+    module:
+        INVENTORY
+
+    rows:
+        2
+
+    truncated:
+        False
+
+    error:
+        None
+
+BUSINESS INTERPRETATION:
+
+    Rex learns that the item is distributed
+    across two stock locations.
+
+    Total physical quantity in this example:
+
+        3 + 1 = 4 bags.
+
+IMPORTANT:
+
+    run_tool() does not calculate
+    the total of 4 bags.
+
+    It returns the underlying tool result.
+
+    Any subsequent interpretation belongs
+    to Claude or deterministic business code.
+
+
+=============================================================================
+6. EXAMPLE 3 - CLAUDE REQUESTS PRICE HISTORY
+=============================================================================
+
+BUSINESS SCENARIO:
+
+    Rex wants to understand the club's
+    historical purchase price for horse feed.
+
+STEP 1 - CLAUDE TOOL CALL
+
+    {
+        "id": "toolu_03R",
+        "name": "price_history",
+        "args": {
+            "sku": "FEED-OATS-25",
+            "orders_to_scan": 25
+        }
+    }
+
+STEP 2 - REGISTERED TOOL LOOKUP
+
+    spec = allowed.get("price_history")
+
+STEP 3 - ARGUMENT VALIDATION
+
+The Python function is expected to accept:
+
+    sku
+
+    orders_to_scan
+
+Both argument names are recognized.
+
+STEP 4 - FUNCTION EXECUTION
+
+    result = spec.fn(
+        ctx,
+        sku="FEED-OATS-25",
+        orders_to_scan=25
+    )
+
+STEP 5 - ILLUSTRATIVE ERP RESULT
+
+    [
+        {
+            "purchaseOrder": "PO-2026-0091",
+            "sku": "FEED-OATS-25",
+            "unitPrice": 21.50,
+            "supplier": "Regional Feed Supplier",
+            "orderDate": "2026-11-20"
+        },
+        {
+            "purchaseOrder": "PO-2026-0068",
+            "sku": "FEED-OATS-25",
+            "unitPrice": 21.00,
+            "supplier": "Regional Feed Supplier",
+            "orderDate": "2026-10-15"
+        }
+    ]
+
+STEP 6 - SUCCESSFUL ToolOutcome
+
+    status:
+        OK
+
+    rows:
+        2
+
+    module:
+        PROCUREMENT
+
+    error:
+        None
+
+STEP 7 - BUSINESS INTERPRETATION
+
+Claude may compare:
+
+    ERP standard cost:
+        $21.50 per bag.
+
+    Recent purchasing price:
+        $21.50 per bag.
+
+The AI can then propose an estimated unit cost.
+
+IMPORTANT:
+
+    run_tool() performs no price comparison.
+
+    It only dispatches the request
+    and prepares the response.
+
+
+=============================================================================
+7. EXAMPLE 4 - UNKNOWN TOOL REQUEST IS DENIED
+=============================================================================
+
+BUSINESS SCENARIO:
+
+    Suppose a model produces a request
+    for an unregistered tool.
+
+EXAMPLE INPUT:
+
+    {
+        "id": "toolu_04R",
+        "name": "delete_inventory",
+        "args": {
+            "item_id": 3
+        }
+    }
+
+The employee's allowed dictionary
+does not contain:
+
+    delete_inventory
+
+PROCESSING:
+
+    spec = allowed.get(name)
+
+Result:
+
+    spec = None
+
+The function executes:
+
+    if spec is None:
+
+        log.warning(...)
+
+        return outcome(
+            "DENIED",
+            "'delete_inventory' is not one of your tools.",
+            error="not a tool of this employee"
+        )
+
+RETURNED OUTCOME:
+
+    status:
+        DENIED
+
+    module:
+        UNKNOWN
+
+    error:
+        not a tool of this employee
+
+    model_text:
+        'delete_inventory' is not one of your tools.
+
+BUSINESS RESULT:
+
+    The requested function is not executed.
+
+    The model receives information that
+    the tool is unavailable.
+
+SECURITY SIGNIFICANCE:
+
+    Claude cannot make an arbitrary
+    Python function executable simply
+    by naming it in a tool request.
+
+IMPORTANT:
+
+    This is tool dispatch allowlisting.
+
+    It is not a replacement for
+    Keycloak or ERP authorization.
+
+
+=============================================================================
+8. EXAMPLE 5 - UNKNOWN ARGUMENT IS REJECTED
+=============================================================================
+
+BUSINESS SCENARIO:
+
+    Claude requests a valid tool
+    but supplies an unsupported argument.
+
+EXAMPLE INPUT:
+
+    {
+        "id": "toolu_05R",
+        "name": "upcoming_race_meetings",
+        "args": {
+            "days": 14,
+            "include_financials": true
+        }
+    }
+
+IMPORTANT:
+
+    The input above is JSON.
+
+    The value true is a JSON Boolean.
+
+    When decoded into Python,
+    it becomes the Boolean True.
+
+PROCESSING:
+
+    params = inspect.signature(
+        spec.fn
+    ).parameters
+
+The registered function is expected
+to have parameters such as:
+
+    ctx
+    days
+
+The argument name:
+
+    include_financials
+
+is not present in the function signature.
+
+Therefore:
+
+    unknown = ["include_financials"]
+
+The function returns:
+
+    status:
+        ERROR
+
+    error:
+        unknown arguments ['include_financials']
+
+    model_text:
+        Unknown argument(s) ['include_financials']
+        for upcoming_race_meetings;
+        allowed: ['days'].
+
+BUSINESS RESULT:
+
+    The registered tool function
+    is not executed.
+
+IMPORTANT:
+
+    The check validates argument names
+    against the Python function signature.
+
+    It does not independently validate
+    every argument's value or JSON type.
+
+
+=============================================================================
+9. EXAMPLE 6 - MISSING REQUIRED ARGUMENT
+=============================================================================
+
+BUSINESS SCENARIO:
+
+    Claude requests stock information
+    without identifying the stock item.
+
+EXAMPLE INPUT:
+
+    {
+        "id": "toolu_06R",
+        "name": "stock_on_hand",
+        "args": {}
+    }
+
+PROCESSING:
+
+    name = "stock_on_hand"
+
+    args = {}
+
+The argument-name check finds
+no unknown arguments.
+
+The function then calls:
+
+    spec.fn(ctx, **args)
+
+Equivalent to:
+
+    spec.fn(ctx)
+
+If the registered stock_on_hand function
+requires the item argument, Python raises:
+
+    TypeError
+
+The exception handler returns:
+
+    status:
+        ERROR
+
+    model_text:
+        Invalid arguments for stock_on_hand:
+        <Python TypeError message>
+
+    error:
+        <Python TypeError message>
+
+BUSINESS RESULT:
+
+    The model is informed that
+    required input information is missing.
+
+IMPORTANT:
+
+    Missing required arguments are not
+    explicitly checked in the initial
+    unknown-argument validation.
+
+    They are handled through the
+    later TypeError exception path.
+
+
+=============================================================================
+10. EXAMPLE 7 - BUSINESS INPUT VALIDATION ERROR
+=============================================================================
+
+BUSINESS SCENARIO:
+
+    Claude supplies a parameter value
+    rejected by a registered tool.
+
+EXAMPLE INPUT:
+
+    {
+        "id": "toolu_07R",
+        "name": "upcoming_race_meetings",
+        "args": {
+            "days": -5
+        }
+    }
+
+Suppose the registered tool validates:
+
+    1 <= days <= 60
+
+and raises:
+
+    ToolInputError
+
+The executor catches the exception.
+
+RETURNED OUTCOME:
+
+    status:
+        ERROR
+
+    model_text:
+        Invalid input: <validation message>
+
+    error:
+        <validation message>
+
+BUSINESS RESULT:
+
+    The invalid request does not produce
+    a successful ERP lookup.
+
+IMPORTANT:
+
+    The validation rule belongs to
+    the registered tool implementation.
+
+    run_tool() does not itself enforce
+    a minimum or maximum day count.
+
+
+=============================================================================
+11. EXAMPLE 8 - ERP REST API FAILURE
+=============================================================================
+
+BUSINESS SCENARIO:
+
+    Rex requests inventory information.
+
+    The Inventory microservice is unavailable.
+
+EXAMPLE TOOL CALL:
+
+    {
+        "id": "toolu_08R",
+        "name": "stock_on_hand",
+        "args": {
+            "item": "FEED-OATS-25"
+        }
+    }
+
+The registered tool attempts
+an authenticated ERP request.
+
+Suppose the API client raises:
+
+    ApiError
+
+The executor catches the exception.
+
+RETURNED OUTCOME:
+
+    status:
+        ERROR
+
+    model_text:
+        The lookup failed: <API error message>
+
+    error:
+        <API error message>
+
+BUSINESS RESULT:
+
+    The tool failure is converted
+    into a structured ToolOutcome.
+
+    The LangGraph workflow can continue
+    according to its existing routing
+    and model-tool interaction rules.
+
+IMPORTANT:
+
+    An API failure is not treated
+    as a successful empty ERP response.
+
+
+=============================================================================
+12. EXAMPLE 9 - UNEXPECTED PYTHON EXCEPTION
+=============================================================================
+
+BUSINESS SCENARIO:
+
+    A registered tool contains a programming defect.
+
+For example, it raises:
+
+    KeyError
+
+The executor catches the exception using:
+
+    except Exception as e:
+
+It records the exception in the
+application log.
+
+The returned outcome contains:
+
+    status:
+        ERROR
+
+    model_text:
+        The lookup failed with an
+        internal error (KeyError).
+
+    error:
+        A truncated Python representation
+        of the original exception.
+
+IMPORTANT:
+
+    The model-visible response does not
+    include the complete exception traceback.
+
+    The application log receives
+    the exception information.
+
+    This handler catches ordinary
+    Exception subclasses.
+
+    It does not catch every BaseException
+    subclass, such as KeyboardInterrupt.
+
+
+=============================================================================
+13. EXAMPLE 10 - LARGE ERP RESULT IS TRUNCATED FOR CLAUDE
+=============================================================================
+
+BUSINESS SCENARIO:
+
+    A registered ERP tool returns
+    hundreds of inventory records.
+
+Passing every record to Claude
+may increase token consumption.
+
+The executor calls:
+
+    shape_for_model(
+        result,
+        ctx.cfg.TOOL_RESULT_MAX_ROWS,
+        ctx.cfg.TOOL_RESULT_MAX_CHARS
+    )
+
+ILLUSTRATIVE CONFIGURATION:
+
+    TOOL_RESULT_MAX_ROWS:
+        20
+
+    TOOL_RESULT_MAX_CHARS:
+        4000
+
+Suppose the result contains:
+
+    250 inventory rows.
+
+The shaping function prepares
+a shorter model-readable representation.
+
+The returned values are:
+
+    text:
+        Shaped result text.
+
+    truncated:
+        Boolean indicating whether
+        shaping truncated the result.
+
+Assuming truncation occurred:
+
+    truncated = True
+
+BUSINESS BENEFIT:
+
+    Limit the volume of ERP information
+    sent back into the model's context.
+
+IMPORTANT:
+
+    Exact truncation behavior depends
+    on the implementation of shape_for_model().
+
+    The values above are illustrative,
+    not claimed defaults.
+
+
+=============================================================================
+14. EXAMPLE 11 - STORED RESULT IS TOO LARGE
+=============================================================================
+
+The executor prepares a serialized
+representation of the ERP result:
+
+    stored = _dumps(result)
+
+It then checks:
+
+    if len(stored) > ctx.cfg.STORED_RESULT_MAX_CHARS:
+
+If the serialized data exceeds
+the configured limit, the code replaces
+the stored representation with:
+
+    {
+        "truncated": true,
+        "note": "result too large to keep",
+        "preview": "<model-readable preview>"
+    }
+
+IMPORTANT:
+
+    The JSON above illustrates the
+    data structure.
+
+    The preview is actually populated
+    with the value of text.
+
+BUSINESS PURPOSE:
+
+    Avoid storing an excessively large
+    tool result in the operational database.
+
+    Retain a preview when possible.
+
+IMPORTANT DISTINCTION:
+
+    TOOL_RESULT_MAX_CHARS:
+
+        Controls model-readable output.
+
+    STORED_RESULT_MAX_CHARS:
+
+        Controls the size of the
+        serialized result retained
+        for operational storage.
+
+These are separate limits.
+
+The stored representation may therefore
+differ from the result seen by Claude.
+
+
+=============================================================================
+15. EXAMPLE 12 - HOW TOOL RESULTS RETURN TO CLAUDE
+=============================================================================
+
+The executor returns ToolOutcome
+to the LangGraph tools node.
+
+In graph.py, the tools node creates
+a LangChain ToolMessage.
+
+Illustrative flow:
+
+    Claude tool call:
+
+        upcoming_race_meetings(days=14)
+
+                  |
+                  v
+
+    run_tool()
+
+                  |
+                  v
+
+    Registered Python tool
+
+                  |
+                  v
+
+    RACING ERP REST API
+
+                  |
+                  v
+
+    ToolOutcome
+
+                  |
+                  v
+
+    LangGraph ToolMessage
+
+                  |
+                  v
+
+    Next Claude Messages API request
+
+The ToolMessage uses:
+
+    outcome.model_text
+
+as the content returned to the model.
+
+An illustrative Anthropic tool-result block is:
+
+    {
+        "type": "tool_result",
+        "tool_use_id": "toolu_01R",
+        "content": [
+            {
+                "id": 41,
+                "meetingCode": "RSTC-2026-12-07",
+                "meetingDate": "2026-12-07"
+            }
+        ]
+    }
+
+IMPORTANT:
+
+    In the actual Anthropic request,
+    tool_result.content may be serialized
+    as a JSON string rather than the
+    illustrative JSON array shown above.
+
+    run_tool() does not directly construct
+    the Anthropic tool_result envelope.
+
+    LangGraph and LangChain handle
+    the message conversion.
+
+
+=============================================================================
+16. EXAMPLE 13 - AUDITING A TOOL EXECUTION
+=============================================================================
+
+After run_tool() returns, graph.py
+records the ToolOutcome using Store.
+
+Conceptual call:
+
+    store.tool_call(
+        run_id,
+        round_no,
+        outcome
+    )
+
+ILLUSTRATIVE DATABASE RECORD:
+
+    run_id:
+        125
+
+    round_no:
+        2
+
+    tool_use_id:
+        toolu_01R
+
+    tool_name:
+        upcoming_race_meetings
+
+    module_code:
+        RACING
+
+    arguments:
+        {"days": 14}
+
+    status:
+        OK
+
+    result_rows:
+        1
+
+    duration_ms:
+        125
+
+    error:
+        None
+
+BUSINESS PURPOSE:
+
+    Allow operations and audit reviewers
+    to identify:
+
+        Which employee requested information.
+
+        Which registered tool was invoked.
+
+        What arguments were supplied.
+
+        Which ERP module was involved.
+
+        Whether the lookup succeeded.
+
+        How long the lookup took.
+
+IMPORTANT:
+
+    The audit insert is performed
+    by the graph's tools node through Store.
+
+    run_tool() itself does not persist
+    the ToolOutcome to MySQL.
+
+
+=============================================================================
+17. DETAILED EXPLANATION OF THE IMPLEMENTATION
+=============================================================================
+
+STEP A - EXTRACT REQUEST INFORMATION
+
+    name = call.get("name") or ""
+
+    args = call.get("args") or {}
+
+    tool_use_id = call.get("id") or ""
+
+Missing or falsey values are replaced
+with empty strings or an empty dictionary.
+
+
+STEP B - FIND THE REGISTERED ToolSpec
+
+    spec = allowed.get(name)
+
+If the name is missing from allowed:
+
+    spec = None
+
+
+STEP C - START EXECUTION TIMING
+
+    started = time.monotonic()
+
+This provides a monotonic clock value
+for measuring elapsed execution time.
+
+Unlike wall-clock time, a monotonic clock
+is designed for measuring durations.
+
+
+STEP D - DEFINE THE LOCAL OUTCOME FACTORY
+
+    def outcome(...):
+
+This nested helper constructs ToolOutcome
+objects using common request information.
+
+It calculates elapsed time in milliseconds:
+
+    int(
+        (time.monotonic() - started) * 1000
+    )
+
+Because the calculation uses int(),
+fractional milliseconds are discarded.
+
+
+STEP E - DENY UNREGISTERED TOOLS
+
+    if spec is None:
+
+Return a DENIED outcome.
+
+The registered Python function
+is not invoked.
+
+
+STEP F - INSPECT PYTHON FUNCTION PARAMETERS
+
+    params = inspect.signature(
+        spec.fn
+    ).parameters
+
+The function checks whether each supplied
+argument name exists in the signature.
+
+
+STEP G - REJECT UNKNOWN ARGUMENT NAMES
+
+    unknown = [
+        k for k in args
+        if k not in params
+    ]
+
+If unknown names exist:
+
+    Return ERROR.
+
+
+STEP H - EXECUTE THE REGISTERED TOOL
+
+    result = spec.fn(
+        ctx,
+        **args
+    )
+
+The ** operator expands dictionary
+entries into named Python arguments.
+
+
+STEP I - HANDLE ERRORS
+
+The executor distinguishes:
+
+    ToolInputError:
+        Business/tool input validation error.
+
+    ApiError:
+        ERP API access or execution failure.
+
+    TypeError:
+        Invalid Python function arguments.
+
+    Exception:
+        Unexpected tool execution failure.
+
+
+STEP J - PREPARE MODEL-READABLE RESULTS
+
+    text, truncated = shape_for_model(...)
+
+This controls the result representation
+returned to Claude.
+
+
+STEP K - PREPARE STORED RESULTS
+
+    stored = _dumps(result)
+
+This serializes the result for storage.
+
+If too large, the stored representation
+is replaced with a truncated preview.
+
+
+STEP L - COUNT RESULT ROWS
+
+    rows = count_rows(result)
+
+The exact count depends on
+the count_rows() implementation.
+
+
+STEP M - RETURN SUCCESS
+
+    return outcome(
+        "OK",
+        text,
+        rows=count_rows(result),
+        stored=stored,
+        truncated=truncated
+    )
+
+
+=============================================================================
+18. WHAT run_tool() DOES NOT DO
+=============================================================================
+
+The function does not:
+
+    - Decide which business investigation
+      Claude should perform.
+
+    - Construct tool schemas for Anthropic.
+
+    - Call Claude.
+
+    - Define the LangGraph graph.
+
+    - Determine purchasing quantities.
+
+    - Apply requisition approval thresholds.
+
+    - Approve business transactions.
+
+    - Create purchase requisitions itself.
+
+    - Verify human approval roles.
+
+    - Insert tool audit records directly.
+
+    - Guarantee that every tool result
+      contains accurate ERP information.
+
+It is a generic tool dispatcher.
+
+Business-specific capabilities belong
+to the registered ToolSpec functions.
+
+
+=============================================================================
+19. SECURITY DESIGN PRINCIPLES
+=============================================================================
+
+The implementation applies several
+important controls.
+
+A. TOOL ALLOWLIST
+
+    Only tools present in allowed
+    can be executed.
+
+B. ARGUMENT-NAME VALIDATION
+
+    Unknown keyword names are rejected.
+
+C. STRUCTURED ERROR HANDLING
+
+    Expected and unexpected failures
+    produce ToolOutcome records.
+
+D. MODEL RESULT LIMITING
+
+    Tool output can be shaped to reduce
+    the information returned to Claude.
+
+E. STORED RESULT LIMITING
+
+    Large results may be reduced
+    before operational persistence.
+
+F. EXECUTION DURATION TRACKING
+
+    Every returned ToolOutcome includes
+    measured execution duration.
+
+G. AUDIT INTEGRATION
+
+    The graph can persist each ToolOutcome.
+
+IMPORTANT LIMITATIONS:
+
+    Argument validation is not equivalent
+    to complete JSON Schema validation.
+
+    The dispatcher does not independently
+    enforce ERP resource-level permissions.
+
+    The dispatcher does not provide
+    network isolation or data redaction.
+
+    Those controls must be provided
+    by the surrounding architecture.
+
+
+=============================================================================
+20. FINAL FUNCTIONAL AND ARCHITECTURAL SUMMARY
+=============================================================================
+
+run_tool() is the controlled execution
+interface between Claude's requested tools
+and the Enterprise AI Workforce's
+registered Python capabilities.
+
+COMPLETE EXECUTION FLOW:
+
+    Claude requests a tool.
+            |
+            v
+    LangGraph receives the tool call.
+            |
+            v
+    run_tool() checks the allowlist.
+            |
+            v
+    run_tool() validates argument names.
+            |
+            v
+    Registered Python function executes.
+            |
+            v
+    ERP REST API returns business data.
+            |
+            v
+    run_tool() shapes the result.
+            |
+            v
+    ToolOutcome is returned.
+            |
+            v
+    LangGraph records the tool activity.
+            |
+            v
+    LangGraph returns the tool result to Claude.
+            |
+            v
+    Claude continues its investigation.
+
+ENTERPRISE AGENTIC AI DESIGN PRINCIPLE:
+
+    LLMs should not possess unrestricted
+    execution privileges over enterprise systems.
+
+    Instead, the application should expose
+    explicitly registered capabilities
+    through controlled execution interfaces.
+
+    Claude chooses which registered tool
+    to request.
+
+    run_tool() checks and dispatches
+    the request.
+
+    Registered Python code performs
+    the actual operation.
+
+    Keycloak and the ERP enforce
+    downstream security permissions.
+
+    LangGraph coordinates the workflow.
+
+    Store persists the resulting activity.
+
+=============================================================================
+"""
 
 def run_tool(call: dict[str, Any], allowed: dict[str, ToolSpec], ctx: ToolContext) -> ToolOutcome:
     name = call.get("name") or ""
